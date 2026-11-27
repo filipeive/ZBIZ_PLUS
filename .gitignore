@@ -43,3 +43,8 @@ storage/app/public/salary-receipts/*
 /agents/
 /.agents/
 /design-system/
+
+# Builds desktop/mobile
+/dist/
+/mobile/android/build/
+*.keystore

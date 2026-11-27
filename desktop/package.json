@@ -1,0 +1,9 @@
+{
+  "name": "zbiz-plus",
+  "productName": "ZBIZ+ Suite",
+  "version": "1.0.22",
+  "description": "ZBIZ+ Enterprise Cloud & POS Suite - Gestão Comercial e Ponto de Venda",
+  "main": "main.js",
+  "author": "Fdsmultiservices <fdsmultiservices@gmail.com>",
+  "license": "Proprietary"
+}
