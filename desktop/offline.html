@@ -13,7 +13,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      height: 100vh;
+      min-height: 100vh;
       margin: 0;
       text-align: center;
       padding: 20px;
@@ -23,24 +23,25 @@
       background-color: #0f172a;
       border: 1px solid #1e293b;
       border-radius: 20px;
-      padding: 40px;
+      padding: 36px;
+      width: 100%;
       max-width: 480px;
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
     }
     .icon {
       font-size: 48px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     h1 {
       font-size: 22px;
       font-weight: 700;
-      margin-bottom: 10px;
+      margin: 0 0 10px;
     }
     p {
       color: #94a3b8;
       font-size: 14px;
       line-height: 1.5;
-      margin-bottom: 24px;
+      margin: 0 0 22px;
     }
     button {
       background-color: #059669;
@@ -52,9 +53,57 @@
       border-radius: 12px;
       cursor: pointer;
       transition: background 0.2s;
+      width: 100%;
     }
     button:hover {
       background-color: #10b981;
+    }
+    .config-box {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid #1e293b;
+      text-align: left;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+    input[type="url"] {
+      width: 100%;
+      box-sizing: border-box;
+      background-color: #020617;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    input[type="url"]:focus {
+      border-color: #10b981;
+    }
+    .btn-secondary {
+      background-color: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+    }
+    .btn-secondary:hover {
+      background-color: #334155;
+    }
+    .error-msg {
+      color: #f87171;
+      font-size: 12px;
+      margin-top: 8px;
+      display: none;
+    }
+    .hint {
+      color: #64748b;
+      font-size: 11px;
+      margin-top: 16px;
     }
   </style>
 </head>
@@ -62,8 +111,48 @@
   <div class="card">
     <div class="icon">📡</div>
     <h1>Sem Ligação ao Servidor ZBIZ+</h1>
-    <p>Não foi possível estabelecer conexão com o servidor na nuvem. Verifique a sua ligação à internet ou rede local.</p>
-    <button onclick="window.location.reload()">Tentar Novamente (F5)</button>
+    <p>Não foi possível estabelecer conexão com o servidor configurado. Verifique a ligação à rede ou atualize o endereço do servidor abaixo.</p>
+    <button id="retryBtn">Tentar Novamente (F5)</button>
+
+    <div class="config-box">
+      <label for="serverUrl">Endereço do Servidor ZBIZ+ (HTTP ou HTTPS)</label>
+      <input id="serverUrl" type="url" placeholder="https://seu-servidor/zbiz_plus" />
+      <button id="saveBtn" class="btn-secondary">Guardar e Conectar</button>
+      <div id="errorMsg" class="error-msg"></div>
+    </div>
+
+    <div class="hint">Atalhos: F11 (Ecrã Inteiro) • F5 (Recarregar) • Ctrl+Shift+S (Alterar Servidor)</div>
   </div>
+
+  <script>
+    const input = document.getElementById('serverUrl');
+    const errorMsg = document.getElementById('errorMsg');
+
+    async function init() {
+      if (window.zbizDesktop) {
+        input.value = await window.zbizDesktop.getServerUrl();
+      }
+    }
+
+    document.getElementById('retryBtn').addEventListener('click', () => {
+      if (window.zbizDesktop) {
+        window.zbizDesktop.retry();
+      } else {
+        window.location.reload();
+      }
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+      errorMsg.style.display = 'none';
+      if (!window.zbizDesktop) return;
+      const res = await window.zbizDesktop.setServerUrl(input.value);
+      if (!res || !res.ok) {
+        errorMsg.textContent = (res && res.error) ? res.error : 'URL inválido. Use http:// ou https://';
+        errorMsg.style.display = 'block';
+      }
+    });
+
+    init();
+  </script>
 </body>
 </html>

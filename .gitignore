@@ -46,5 +46,7 @@ storage/app/public/salary-receipts/*
 
 # Builds desktop/mobile
 /dist/
+/desktop/node_modules/
+/public/downloads/
 /mobile/android/build/
 *.keystore

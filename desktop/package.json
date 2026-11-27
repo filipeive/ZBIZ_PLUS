@@ -1,9 +1,57 @@
 {
   "name": "zbiz-plus",
-  "productName": "ZBIZ+ Suite",
+  "productName": "ZBIZ+",
   "version": "1.0.22",
   "description": "ZBIZ+ Enterprise Cloud & POS Suite - Gestão Comercial e Ponto de Venda",
   "main": "main.js",
+  "homepage": "http://146.235.224.99/zbiz_plus",
   "author": "Fdsmultiservices <fdsmultiservices@gmail.com>",
-  "license": "Proprietary"
+  "license": "Proprietary",
+  "scripts": {
+    "build:linux": "electron-builder --linux AppImage deb",
+    "build:win": "electron-builder --win nsis",
+    "build:all": "electron-builder --linux AppImage deb --win nsis"
+  },
+  "devDependencies": {
+    "electron": "28.3.3",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "mz.co.fdsmultiservices.zbizplus",
+    "productName": "ZBIZ+",
+    "electronVersion": "28.3.3",
+    "directories": {
+      "output": "../dist/desktop",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "icon.png"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "icon.png",
+      "category": "Office",
+      "maintainer": "Fdsmultiservices <fdsmultiservices@gmail.com>",
+      "artifactName": "zbiz-plus-${version}-linux-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "zbiz-plus-${version}-win-${arch}-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
 }
