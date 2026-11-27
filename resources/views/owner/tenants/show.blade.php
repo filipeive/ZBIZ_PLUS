@@ -107,6 +107,18 @@
         </div>
     </div>
 
+    @if($errors->any())
+        <div class="rounded-3xl border border-rose-500/30 bg-rose-500/10 p-5 text-xs text-rose-500 space-y-1.5 shadow-sm">
+            <div class="font-bold flex items-center gap-2 text-sm">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>Não foi possível guardar as alterações:</span>
+            </div>
+            @foreach($errors->all() as $error)
+                <div class="pl-6">• {{ $error }}</div>
+            @endforeach
+        </div>
+    @endif
+
     <!-- Pending Pre-Registration Approval Card -->
     @if($tenant->status === 'pending')
         <div class="rounded-3xl border border-amber-500/40 bg-amber-500/10 p-6 space-y-4 shadow-xl" x-data="{ trialDays: 14 }">

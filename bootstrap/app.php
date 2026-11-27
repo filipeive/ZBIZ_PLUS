@@ -40,8 +40,51 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
-        $exceptions->render(function (\PDOException $e, \Illuminate\Http\Request $request) {
+        $isDatabaseConnectionError = static function (\Throwable $e): bool {
+            $connectionDriverCodes = [1044, 1045, 1049, 2002, 2003, 2005, 2006, 2013];
+            $connectionPatterns = [
+                'Connection refused',
+                'No such file or directory',
+                'Access denied',
+                'MySQL server has gone away',
+                'Lost connection to MySQL server',
+                "Can't connect to",
+                'could not find driver',
+                'SQLSTATE[HY000] [2002]',
+                'SQLSTATE[HY000] [2003]',
+                'SQLSTATE[HY000] [2006]',
+                'SQLSTATE[HY000] [1045]',
+                'SQLSTATE[HY000] [1049]',
+            ];
+
+            for ($cur = $e; $cur !== null; $cur = $cur->getPrevious()) {
+                $errorInfo = property_exists($cur, 'errorInfo') && is_array($cur->errorInfo) ? $cur->errorInfo : [];
+                $driverCode = isset($errorInfo[1]) ? (int) $errorInfo[1] : (int) $cur->getCode();
+                if (in_array($driverCode, $connectionDriverCodes, true)) {
+                    return true;
+                }
+
+                $sqlState = isset($errorInfo[0]) ? (string) $errorInfo[0] : (string) $cur->getCode();
+                if (str_starts_with($sqlState, '08')) {
+                    return true;
+                }
+
+                $msg = $cur->getMessage();
+                foreach ($connectionPatterns as $pattern) {
+                    if (str_contains($msg, $pattern)) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        };
+
+        $exceptions->render(function (\PDOException $e, \Illuminate\Http\Request $request) use ($isDatabaseConnectionError) {
+            if (!$isDatabaseConnectionError($e)) {
+                return null;
+            }
+
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'status' => 'database_offline',
@@ -49,28 +92,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     'retry_after' => 10,
                 ], 503);
             }
+
             return response()->view('errors.database', ['exception' => $e], 503);
-        });
-
-        $exceptions->render(function (\Illuminate\Database\QueryException $e, \Illuminate\Http\Request $request) {
-            $prev = $e->getPrevious();
-            $msg = $e->getMessage();
-            $isConnectionError = ($prev instanceof \PDOException)
-                || in_array((int)$e->getCode(), [2002, 1045, 1049], true)
-                || str_contains($msg, '2002')
-                || str_contains($msg, 'Connection refused')
-                || str_contains($msg, 'No such file or directory')
-                || str_contains($msg, 'Access denied');
-
-            if ($isConnectionError) {
-                if ($request->expectsJson() || $request->is('api/*')) {
-                    return response()->json([
-                        'status' => 'database_offline',
-                        'message' => 'O serviço de base de dados está temporariamente indisponível ou a inicializar.',
-                        'retry_after' => 10,
-                    ], 503);
-                }
-                return response()->view('errors.database', ['exception' => $e], 503);
-            }
         });
     })->create();

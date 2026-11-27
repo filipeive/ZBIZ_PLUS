@@ -95,5 +95,27 @@ class DatabaseFallbackTest extends TestCase
             ->assertJsonPath('status', 'degraded')
             ->assertJsonPath('checks.storage', 'readonly');
     }
+
+    public function test_non_connection_sql_error_does_not_render_database_offline_view(): void
+    {
+        Route::get('/test-sql-data-error', function () {
+            throw new QueryException(
+                'mysql',
+                'update `tenants` set `license_expires_at` = ? where `id` = ?',
+                ['2098-12-11 00:00:00', 1],
+                new \PDOException(
+                    "SQLSTATE[22007]: Invalid datetime format: 1292 Incorrect datetime value: '2098-12-11 00:00:00' for column 'license_expires_at' at row 1",
+                    22007
+                )
+            );
+        });
+
+        config(['app.debug' => false]);
+        $response = $this->get('/test-sql-data-error');
+
+        $response->assertStatus(500);
+        $response->assertDontSee('Base de Dados a Inicializar');
+        $response->assertDontSee('DB_OFFLINE');
+    }
 }
 

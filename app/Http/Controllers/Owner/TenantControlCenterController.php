@@ -323,7 +323,7 @@ class TenantControlCenterController extends Controller
             'business_type' => 'required|string|in:retail,pharmacy,reprography,restaurant,services,other',
             'status' => 'required|string|in:pending,trial,active,suspended,cancelled',
             'installation_mode' => 'required|string|in:cloud,local_online,offline',
-            'license_expires_at' => 'nullable|date',
+            'license_expires_at' => 'nullable|date|after_or_equal:2000-01-01|before_or_equal:9999-12-31',
             'plan_id' => 'nullable|exists:plans,id',
         ]);
 
@@ -341,14 +341,19 @@ class TenantControlCenterController extends Controller
         ]);
 
         if (!empty($validated['plan_id'])) {
+            $expiresAt = !empty($validated['license_expires_at'])
+                ? Carbon::parse($validated['license_expires_at'])
+                : null;
+
             Subscription::updateOrCreate(
-                ['tenant_id' => $tenant->id, 'plan_id' => $validated['plan_id']],
+                ['tenant_id' => $tenant->id],
                 [
+                    'plan_id' => $validated['plan_id'],
                     'status' => $validated['status'] === 'trial' ? 'trialing' : ($validated['status'] === 'active' ? 'active' : ($validated['status'] === 'pending' ? 'pending' : 'suspended')),
                     'trial_starts_at' => $validated['status'] === 'trial' ? now() : null,
-                    'trial_ends_at' => $validated['status'] === 'trial' ? Carbon::parse($validated['license_expires_at'] ?? now()->addDays(30)) : null,
+                    'trial_ends_at' => $validated['status'] === 'trial' ? ($expiresAt ?? now()->addDays(30)) : null,
                     'current_period_starts_at' => $validated['status'] === 'active' ? now() : null,
-                    'current_period_ends_at' => $validated['license_expires_at'] ? Carbon::parse($validated['license_expires_at']) : null,
+                    'current_period_ends_at' => $expiresAt,
                     'payment_method' => 'manual',
                     'last_payment_reference' => 'OWNER-PANEL',
                 ]
@@ -439,8 +444,8 @@ class TenantControlCenterController extends Controller
         $validated = $request->validate([
             'plan_id' => 'required|exists:plans,id',
             'mode' => 'required|string|in:cloud,local_online,offline',
-            'starts_at' => 'required|date',
-            'expires_at' => 'required|date|after:starts_at',
+            'starts_at' => 'required|date|after_or_equal:2000-01-01|before_or_equal:9999-12-31',
+            'expires_at' => 'required|date|after:starts_at|before_or_equal:9999-12-31',
             'issued_to' => 'nullable|string|max:150',
             'notes' => 'nullable|string|max:1000',
         ]);
