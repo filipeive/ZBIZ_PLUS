@@ -37,6 +37,10 @@ storage/app/public/salary-receipts/*
 # Deploy & Infraestrutura privada
 /deploy.php
 /deploy.sh
+/deploy.py
+/.deploy-cache.json
+/.deploy-log.txt
+/.deploy.hostgator.env
 .deploy.env
 
 # AI & Diretórios de contexto interno
