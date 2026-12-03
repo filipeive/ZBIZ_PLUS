@@ -775,9 +775,9 @@
                             <input type="url" 
                                    id="cloud_sync_url_input" 
                                    name="cloud_sync_url" 
-                                   value="{{ $settings['cloud_sync_url'] ?? config('services.sync.cloud_url', 'http://146.235.224.99/zbiz_plus/api/sync/ingest') }}" 
+                                   value="{{ $settings['cloud_sync_url'] ?? config('services.sync.cloud_url', 'https://zbizplus.online/api/sync/ingest') }}" 
                                    required
-                                   placeholder="http://146.235.224.99/zbiz_plus/api/sync/ingest"
+                                   placeholder="https://zbizplus.online/api/sync/ingest"
                                    class="w-full px-3.5 py-2.5 bg-surface-base border border-border-default rounded-xl text-xs text-content-main placeholder:text-content-dimmed focus:ring-2 focus:ring-teal-500/50 outline-none font-mono">
                             <span class="text-[10px] text-content-dimmed mt-1 block">Endereço HTTP/HTTPS da API de recepção no servidor central.</span>
                         </div>

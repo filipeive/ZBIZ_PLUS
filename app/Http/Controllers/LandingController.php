@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Setting;
+use App\Services\Cms\LandingPageContentService;
 
 class LandingController extends Controller
 {
-    public function index()
+    public function index(LandingPageContentService $cms)
     {
-        $settings = Setting::all()->pluck('value', 'key');
-        return view('welcome', compact('settings'));
+        return view('welcome', [
+            'cms' => $cms->getAllForWelcome(),
+        ]);
     }
 }

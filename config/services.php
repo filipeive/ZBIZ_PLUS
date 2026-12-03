@@ -41,8 +41,9 @@ return [
     ],
 
     'sync' => [
-        'cloud_url' => env('CLOUD_SYNC_URL', 'https://cloud.zbizplus.com/api/sync/ingest'),
+        'cloud_url' => env('CLOUD_SYNC_URL', 'https://zbizplus.online/api/sync/ingest'),
         'token'     => env('CLOUD_SYNC_TOKEN', env('SYNC_TOKEN', 'zbiz_sync_default_token')),
+        'mode'      => env('SYNC_MODE', 'auto'),
     ],
 
     'mpesa' => [

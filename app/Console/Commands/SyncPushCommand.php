@@ -14,6 +14,8 @@ class SyncPushCommand extends Command
     protected $signature = 'zbiz:sync-push
                             {--tenant= : ID do Tenant específico para sincronizar}
                             {--limit=50 : Quantidade máxima de registos por lote}
+                            {--auto : Execução automática agendada (respeita SYNC_MODE e verifica internet antes de enviar)}
+                            {--if-online : Só envia se o servidor na nuvem responder}
                             {--dry-run : Apenas simula o envio sem contactar o servidor ou alterar registos}';
 
     protected $description = 'Sincroniza vendas e movimentações de stock locais para o servidor central na nuvem de forma assíncrona e idempotente';
@@ -24,17 +26,23 @@ class SyncPushCommand extends Command
         $this->info("   ZBIZ+ — SINCRONIZAÇÃO ASSÍNCRONA LOCAL -> NUVEM");
         $this->info("==============================================================================");
 
-        $cloudUrl = config('services.sync.cloud_url', 'https://cloud.zbizplus.com/api/sync/ingest');
+        $cloudUrl = config('services.sync.cloud_url', 'https://zbizplus.online/api/sync/ingest');
         $syncToken = config('services.sync.token', env('SYNC_TOKEN', 'zbiz_sync_default_token'));
         $limit = (int)$this->option('limit');
         $dryRun = (bool)$this->option('dry-run');
+        $isAuto = (bool)$this->option('auto');
+        $checkOnline = $isAuto || (bool)$this->option('if-online');
+
+        if ($isAuto && strtolower((string) config('services.sync.mode', 'auto')) === 'manual') {
+            $this->line('   -> SYNC_MODE=manual ativo. Sincronização automática ignorada.');
+            return Command::SUCCESS;
+        }
 
         // Determinar Tenants a sincronizar
         $tenantIdOption = $this->option('tenant');
         if ($tenantIdOption) {
             $tenants = Tenant::withoutGlobalScopes()->where('id', $tenantIdOption)->get();
         } else {
-            $tenants = Tenant::withoutGlobalScopes()->where('status', 'active')->get();
             $tenants = Tenant::withoutGlobalScopes()->whereIn('status', ['active', 'trial'])->get();
         }
 
@@ -105,7 +113,6 @@ class SyncPushCommand extends Command
             $this->line("   -> Catálogo Local: <info>" . count($localCategories) . " categorias</info>, <info>" . count($localProducts) . " produtos</info>.");
 
             if ($pendingSales->isEmpty() && $pendingMovements->isEmpty()) {
-                $this->line("   -> Sem registos comerciais pendentes. Enviando pacote de verificação (heartbeat)...");
                 $this->line("   -> Sem transações comerciais pendentes. Enviando pacote de alinhamento de catálogo e status...");
             } else {
                 $this->line("   -> Pendentes: <info>{$pendingSales->count()} vendas</info>, <info>{$pendingMovements->count()} movimentos de stock</info>.");
@@ -207,13 +214,32 @@ class SyncPushCommand extends Command
             // Permitir override por definições do próprio Tenant
             $tenantCloudUrl = \App\Models\Setting::where('tenant_id', $tenant->id)->where('key', 'cloud_sync_url')->value('value');
             $tenantSyncToken = \App\Models\Setting::where('tenant_id', $tenant->id)->where('key', 'cloud_sync_token')->value('value');
+            $tenantSyncMode = \App\Models\Setting::where('tenant_id', $tenant->id)->where('key', 'sync_mode')->value('value');
             $effectiveCloudUrl = (!empty($tenantCloudUrl) && filter_var($tenantCloudUrl, FILTER_VALIDATE_URL)) ? $tenantCloudUrl : $cloudUrl;
             $effectiveSyncToken = !empty($tenantSyncToken) ? $tenantSyncToken : $syncToken;
 
+            if ($isAuto && strtolower((string) $tenantSyncMode) === 'manual') {
+                $this->line("   -> Sync do tenant definido como manual; envio automático ignorado.");
+                continue;
+            }
+
             if ($dryRun) {
-                $this->warn("   [SIMULAÇÃO / DRY-RUN] Lote preparado com sucesso. Nada foi enviado.");
                 $this->warn("   [SIMULAÇÃO / DRY-RUN] Lote preparado com sucesso para {$effectiveCloudUrl}. Nada foi enviado.");
                 continue;
+            }
+
+            if ($checkOnline) {
+                $probeUrl = $this->resolveHealthProbeUrl($effectiveCloudUrl);
+                try {
+                    $probe = Http::timeout(3)->connectTimeout(2)->get($probeUrl);
+                    if ($probe->status() >= 500) {
+                        $this->line("   -> Nuvem temporariamente indisponível (HTTP {$probe->status()}) — a operar em modo offline. Sincronização adiada.");
+                        continue;
+                    }
+                } catch (\Throwable $e) {
+                    $this->line("   -> Sem ligação à internet — a operar em modo offline. Sincronização adiada.");
+                    continue;
+                }
             }
 
             // 4. Envio HTTP para o Servidor Central
@@ -311,5 +337,19 @@ class SyncPushCommand extends Command
         $this->info("==============================================================================");
 
         return Command::SUCCESS;
+    }
+
+    private function resolveHealthProbeUrl(string $ingestUrl): string
+    {
+        if (str_contains($ingestUrl, '/api/sync/ingest')) {
+            return str_replace('/api/sync/ingest', '/up', $ingestUrl);
+        }
+
+        $parts = parse_url($ingestUrl);
+        $scheme = $parts['scheme'] ?? 'https';
+        $host = $parts['host'] ?? 'zbizplus.online';
+        $port = isset($parts['port']) ? ':' . $parts['port'] : '';
+
+        return "{$scheme}://{$host}{$port}/up";
     }
 }

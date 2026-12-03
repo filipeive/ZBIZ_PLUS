@@ -10,7 +10,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // Agendador Automático de Sincronização Híbrida (Local -> Nuvem)
-Schedule::command('zbiz:sync-push')
+Schedule::command('zbiz:sync-push --auto')
     ->everyFiveMinutes()
     ->withoutOverlapping()
     ->runInBackground();

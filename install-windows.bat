@@ -1,59 +1,177 @@
 @echo off
 chcp 65001 >nul
-title ZBIZ+ Enterprise Suite - Instalador Windows
+title ZBIZ+ Enterprise Suite - Instalador Offline-First (Windows)
 color 0A
 
-:: Garantir que o script executa no diretório onde está localizado
 cd /d "%~dp0"
 
 cls
 echo ==============================================================================
 echo        ZBIZ+ ENTERPRISE CLOUD ^& POS SUITE - MOÇAMBIQUE
-echo        Instalador de Terminal de Venda / Farmácia / Restauração
+echo        Instalador Offline-First ^& Sincronização Híbrida (Windows)
 echo        Desenvolvido por: Fdsmultiservices
 echo        Suporte Técnico: (+258) 86 213 4230 ^| fdsmultiservices@gmail.com
 echo ==============================================================================
 echo.
 echo Escolha o modo de instalação desejado:
 echo.
-echo [1] Configurar Terminal POS (Conectar ao ZBIZ+ Nuvem)
-echo     - Cria atalho de App Nativo na Área de Trabalho (sem barra de navegação).
-echo     - Ideal para caixas/atendimento conectados à nuvem central.
+echo [1] Instalar Ambiente Local Offline-First (Recomendado)
+echo     - Configura base de dados SQLite local (sem precisar de XAMPP/MySQL).
+echo     - Ativa licença por Chave Serial ou ficheiro (.lic) se disponível.
+echo     - Sincroniza com https://zbizplus.online apenas quando houver internet
+echo       (ou manualmente pelo utilizador).
 echo.
-echo [2] Instalar Servidor Local Completo (Modo Offline / No Computador)
-echo     - Configura o ambiente local, chaves de criptografia e banco de dados.
-echo     - Cria o atalho "ZBIZ+ Servidor Local" na Área de Trabalho.
+echo [2] Configurar Terminal POS Nuvem (Conectar a https://zbizplus.online)
+echo     - Cria atalho na Área de Trabalho ligado diretamente ao servidor online.
 echo.
-echo [3] Iniciar o Servidor Local Imediatamente
-echo.
+echo [3] Iniciar Servidor Local Agora
+echo [4] Sincronizar Dados com a Nuvem Agora (Manual)
 echo [0] Sair
 echo.
-set /p OPTION="Digite a opção [1, 2, 3 ou 0]: "
+set /p OPTION="Digite a opção [1, 2, 3, 4 ou 0]: "
 
-if "%OPTION%"=="1" goto INSTALL_TERMINAL_CLOUD
-if "%OPTION%"=="2" goto INSTALL_LOCAL_SERVER
+if "%OPTION%"=="1" goto INSTALL_LOCAL_OFFLINE
+if "%OPTION%"=="2" goto INSTALL_TERMINAL_CLOUD
 if "%OPTION%"=="3" goto START_SERVER_NOW
+if "%OPTION%"=="4" goto SYNC_NOW
 if "%OPTION%"=="0" goto EXIT_SCRIPT
 
 echo Opção inválida.
 pause
 goto EXIT_SCRIPT
 
-:: ==============================================================================
-:: OPÇÃO 1: TERMINAL POS (NUVEM OU URL REMOTA)
-:: ==============================================================================
+:DETECT_PHP
+set "PHP_BIN="
+if exist "%~dp0runtime\php\php.exe" (
+    set "PHP_BIN=%~dp0runtime\php\php.exe"
+    goto :eof
+)
+where php >nul 2>nul
+if %errorlevel%==0 (
+    set "PHP_BIN=php"
+    goto :eof
+)
+if exist "C:\xampp\php\php.exe" (
+    set "PHP_BIN=C:\xampp\php\php.exe"
+    goto :eof
+)
+for /d %%D in ("C:\laragon\bin\php\php-*") do if exist "%%D\php.exe" set "PHP_BIN=%%D\php.exe"
+if defined PHP_BIN goto :eof
+if exist "%USERPROFILE%\.config\herd\bin\php.bat" (
+    set "PHP_BIN=%USERPROFILE%\.config\herd\bin\php.bat"
+    goto :eof
+)
+goto :eof
+
+:INSTALL_LOCAL_OFFLINE
+cls
+echo ==============================================================================
+echo        INSTALAÇÃO DO AMBIENTE LOCAL OFFLINE-FIRST (WINDOWS)
+echo ==============================================================================
+echo.
+
+call :DETECT_PHP
+if not defined PHP_BIN (
+    echo [!] PHP 8.2+ não encontrado nesta máquina ^(runtime\php, PATH, XAMPP, Laragon ou Herd^).
+    where winget >nul 2>nul
+    if %errorlevel%==0 (
+        set /p TRY_WINGET="Deseja tentar instalar o PHP 8.4 automaticamente via winget? [S/N, Padrão: S]: "
+        if "%TRY_WINGET%"=="" set "TRY_WINGET=S"
+        if /i "%TRY_WINGET%"=="S" (
+            winget install -e --id PHP.PHP.8.4 --accept-package-agreements --accept-source-agreements
+            call :DETECT_PHP
+        )
+    )
+)
+
+if not defined PHP_BIN (
+    echo [ERRO] PHP não disponível. Instale o PHP 8.2+ ou coloque o runtime em runtime\php\php.exe.
+    pause
+    goto EXIT_SCRIPT
+)
+
+echo [✓] PHP detetado: %PHP_BIN%
+echo.
+
+set "DB_MODE=sqlite"
+set /p CLOUD_URL="URL da Nuvem para Sync [ENTER = https://zbizplus.online/api/sync/ingest]: "
+if "%CLOUD_URL%"=="" set "CLOUD_URL=https://zbizplus.online/api/sync/ingest"
+
+set /p SYNC_TOKEN="Token / Chave da Nuvem [ENTER = zbiz_sync_default_token]: "
+if "%SYNC_TOKEN%"=="" set "SYNC_TOKEN=zbiz_sync_default_token"
+
+echo.
+echo Modo de sincronização com a internet:
+echo   [A] Automática ^(sincroniza em segundo plano quando detetar internet^) [Padrão]
+echo   [M] Apenas Manual ^(só sincroniza quando clicar em "ZBIZ+ Sincronizar Nuvem"^)
+set /p SYNC_CHOICE="Escolha [A ou M]: "
+if /i "%SYNC_CHOICE%"=="M" (
+    set "SYNC_MODE=manual"
+) else (
+    set "SYNC_MODE=auto"
+)
+
+echo.
+echo Opcional: Ativação de Licença Offline/Híbrida
+set /p LIC_INPUT="Informe a Chave ZBIZ-XXXX... ou caminho de ficheiro .lic [ENTER para pular]: "
+
+set "LIC_ARGS="
+if not "%LIC_INPUT%"=="" (
+    if exist "%LIC_INPUT%" (
+        set "LIC_ARGS=--license-file=""%LIC_INPUT%"""
+    ) else (
+        set "LIC_ARGS=--license-key=""%LIC_INPUT%"""
+    )
+)
+
+echo.
+echo A executar configuração offline-first...
+"%PHP_BIN%" artisan zbiz:offline-setup --db=%DB_MODE% --cloud-url="%CLOUD_URL%" --sync-token="%SYNC_TOKEN%" --sync-mode=%SYNC_MODE% %LIC_ARGS%
+if %errorlevel% neq 0 (
+    echo [!] Aviso durante zbiz:offline-setup. Verifique a saída acima.
+)
+
+if "%SYNC_MODE%"=="auto" (
+    echo A configurar tarefa agendada Windows "ZBIZPlus_AutoSync" ^(a cada 10 min^)...
+    schtasks /Create /F /SC MINUTE /MO 10 /TN "ZBIZPlus_AutoSync" /TR "cmd /c cd /d \"%~dp0\" && \"%PHP_BIN%\" artisan zbiz:sync-push --auto" >nul 2>nul
+    if %errorlevel%==0 (
+        echo [✓] Sincronização automática configurada no Agendador de Tarefas do Windows!
+    ) else (
+        echo [!] Não foi possível registar a tarefa agendada automaticamente ^(execute como Admin se desejar^).
+    )
+) else (
+    schtasks /Delete /F /TN "ZBIZPlus_AutoSync" >nul 2>nul
+    echo [✓] Modo manual ativo: use o atalho "ZBIZ+ Sincronizar Nuvem" quando pretender enviar dados.
+)
+
+set "SERVER_SCRIPT=%~dp0iniciar-servidor.bat"
+set "SYNC_SCRIPT=%~dp0sincronizar-agora.bat"
+
+powershell -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $d = [System.Environment]::GetFolderPath('Desktop'); $s1 = $ws.CreateShortcut($d + '\ZBIZ+ Sistema Local.lnk'); $s1.TargetPath = '%SERVER_SCRIPT%'; $s1.WorkingDirectory = '%~dp0'; $s1.Description = 'Iniciar ZBIZ+ Local Offline-First'; $s1.Save(); $s2 = $ws.CreateShortcut($d + '\ZBIZ+ Sincronizar Nuvem.lnk'); $s2.TargetPath = '%SYNC_SCRIPT%'; $s2.WorkingDirectory = '%~dp0'; $s2.Description = 'Sincronizar ZBIZ+ com a Nuvem'; $s2.Save()"
+
+echo.
+echo ==============================================================================
+echo [✓] AMBIENTE OFFLINE-FIRST CONFIGURADO COM SUCESSO!
+echo     - Banco de dados:     SQLite Local ^(database\database.sqlite^)
+echo     - Sincronização:      %SYNC_MODE% ^(%CLOUD_URL%^)
+echo     - Login Owner:        superadmin@zbizpos.com / password123
+echo     - Atalhos criados:    "ZBIZ+ Sistema Local" e "ZBIZ+ Sincronizar Nuvem"
+echo ==============================================================================
+echo.
+set /p START_NOW="Deseja iniciar o sistema local agora? [S/N, Padrão: S]: "
+if "%START_NOW%"=="" set "START_NOW=S"
+if /i "%START_NOW%"=="S" call "%SERVER_SCRIPT%"
+goto EXIT_SCRIPT
+
 :INSTALL_TERMINAL_CLOUD
 cls
 echo ==============================================================================
-echo        CONFIGURAÇÃO DE ATALHO DE TERMINAL POS (APP NATIVO)
+echo        CONFIGURAÇÃO DE TERMINAL POS NUVEM (APP NATIVO)
 echo ==============================================================================
 echo.
-echo Informe o endereço URL do sistema ZBIZ+:
-echo [Pressione ENTER para usar a Nuvem Oficial: http://146.235.224.99/zbiz_plus]
-set /p TARGET_URL="URL [Padrão: http://146.235.224.99/zbiz_plus]: "
-if "%TARGET_URL%"=="" set "TARGET_URL=http://146.235.224.99/zbiz_plus"
+set /p TARGET_URL="URL [Padrão: https://zbizplus.online/login]: "
+if "%TARGET_URL%"=="" set "TARGET_URL=https://zbizplus.online/login"
 
-:: Detectar navegador Edge ou Chrome
 set "BROWSER_EXE="
 if exist "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" (
     set "BROWSER_EXE=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"
@@ -65,7 +183,6 @@ if exist "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" (
     set "BROWSER_EXE=%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"
 )
 
-:: Criar launcher em batch específico do terminal
 set "TERMINAL_LAUNCHER=%USERPROFILE%\ZBIZ_Terminal.bat"
 (
     echo @echo off
@@ -76,105 +193,25 @@ set "TERMINAL_LAUNCHER=%USERPROFILE%\ZBIZ_Terminal.bat"
     )
 ) > "%TERMINAL_LAUNCHER%"
 
-:: Criar atalho na Área de Trabalho
 powershell -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut([System.Environment]::GetFolderPath('Desktop') + '\ZBIZ+ Terminal POS.lnk'); $s.TargetPath = '%TERMINAL_LAUNCHER%'; $s.WindowStyle = 7; $s.Description = 'ZBIZ+ Enterprise POS Suite - Fdsmultiservices'; $s.Save()"
 
 echo.
-echo ==============================================================================
-echo [✓] SUCESSO! O atalho "ZBIZ+ Terminal POS" foi criado na sua Área de Trabalho.
-echo     URL Configurada: %TARGET_URL%
-echo ==============================================================================
-echo.
-set /p OPEN_NOW="Deseja abrir o terminal agora? [S/N, Padrão: S]: "
-if "%OPEN_NOW%"=="" set OPEN_NOW=S
-if /i "%OPEN_NOW%"=="S" (
-    call "%TERMINAL_LAUNCHER%"
-)
+echo [✓] Atalho "ZBIZ+ Terminal POS" criado para %TARGET_URL%!
+set /p OPEN_NOW="Deseja abrir agora? [S/N, Padrão: S]: "
+if "%OPEN_NOW%"=="" set "OPEN_NOW=S"
+if /i "%OPEN_NOW%"=="S" call "%TERMINAL_LAUNCHER%"
 goto EXIT_SCRIPT
 
-:: ==============================================================================
-:: OPÇÃO 2: INSTALAR SERVIDOR LOCAL COMPLETO
-:: ==============================================================================
-:INSTALL_LOCAL_SERVER
-cls
-echo ==============================================================================
-echo        INSTALAÇÃO E CONFIGURAÇÃO DE SERVIDOR LOCAL
-echo ==============================================================================
-echo.
-
-:: Detectar PHP no PATH ou XAMPP / Laragon
-set "PHP_BIN=php"
-where php >nul 2>nul
-if %errorlevel% neq 0 (
-    if exist "C:\xampp\php\php.exe" (
-        set "PHP_BIN=C:\xampp\php\php.exe"
-    ) else if exist "C:\laragon\bin\php\php-8.3*\php.exe" (
-        for /d %%D in ("C:\laragon\bin\php\php-*") do if exist "%%D\php.exe" set "PHP_BIN=%%D\php.exe"
-    ) else (
-        echo [!] PHP não encontrado no PATH nem no XAMPP/Laragon.
-        echo Para executar o servidor offline, por favor instale o PHP 8.2+ ou XAMPP.
-        echo Se deseja conectar à Nuvem, utilize a Opção [1].
-        pause
-        goto EXIT_SCRIPT
-    )
-)
-
-echo [1/5] Verificando arquivo de ambiente .env...
-if not exist .env (
-    copy .env.example .env >nul
-    echo [✓] Arquivo .env criado a partir de .env.example.
-) else (
-    echo [✓] Arquivo .env já existe.
-)
-
-echo [2/5] Gerando chave de segurança da aplicação...
-"%PHP_BIN%" artisan key:generate --force
-
-echo [3/5] Atualizando estrutura do banco de dados (migrações)...
-"%PHP_BIN%" artisan migrate --force
-if %errorlevel% neq 0 (
-    echo [!] AVISO: Não foi possível conectar ao banco de dados agora.
-    echo     Certifique-se de que o MySQL/MariaDB (ex: XAMPP) está iniciado.
-    echo     O sistema continuará com o driver de sessões resiliente.
-)
-
-echo [4/5] Configurando Super Administrador (Owner) e Planos do Sistema...
-"%PHP_BIN%" artisan db:seed --class=SuperAdminSeeder --force 2>nul
-"%PHP_BIN%" artisan db:seed --class=PlanSeeder --force 2>nul
-
-echo [5/5] Criando atalho "ZBIZ+ Servidor Local" na Área de Trabalho...
-set "SERVER_SCRIPT=%~dp0iniciar-servidor.bat"
-powershell -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut([System.Environment]::GetFolderPath('Desktop') + '\ZBIZ+ Servidor Local.lnk'); $s.TargetPath = '%SERVER_SCRIPT%'; $s.WorkingDirectory = '%~dp0'; $s.Description = 'ZBIZ+ Servidor Local - Fdsmultiservices'; $s.Save()"
-
-echo.
-echo ==============================================================================
-echo [✓] INSTALAÇÃO CONCLUÍDA COM SUCESSO!
-echo     Conta do Owner / SuperAdmin configurada:
-echo     - E-mail:        superadmin@zbizpos.com (ou telefone: 841234567)
-echo     - Palavra-passe: password123
-echo.
-echo     Criado atalho na Área de Trabalho: "ZBIZ+ Servidor Local"
-echo     Para iniciar o sistema a qualquer momento, dê 2 cliques no atalho.
-echo ==============================================================================
-echo.
-set /p START_NOW="Deseja iniciar o servidor local agora? [S/N, Padrão: S]: "
-if "%START_NOW%"=="" set START_NOW=S
-if /i "%START_NOW%"=="S" (
-    call "%SERVER_SCRIPT%"
-)
-goto EXIT_SCRIPT
-
-:: ==============================================================================
-:: OPÇÃO 3: INICIAR SERVIDOR AGORA
-:: ==============================================================================
 :START_SERVER_NOW
 cls
 call "%~dp0iniciar-servidor.bat"
 goto EXIT_SCRIPT
 
-:: ==============================================================================
-:: SAÍDA LIMPA
-:: ==============================================================================
+:SYNC_NOW
+cls
+call "%~dp0sincronizar-agora.bat"
+goto EXIT_SCRIPT
+
 :EXIT_SCRIPT
 echo.
 echo Obrigado por utilizar as soluções Fdsmultiservices.

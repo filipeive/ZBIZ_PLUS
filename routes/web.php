@@ -26,15 +26,16 @@ use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\DocumentTemplateController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\LicenseActivationController;
+use App\Http\Controllers\Owner\LandingCmsController;
 use App\Http\Controllers\Owner\TenantControlCenterController;
 use App\Http\Controllers\QuotationController;
 
 
 
 
-Route::match(['GET', 'HEAD'], '/', function() { return view('welcome'); });
-Route::match(['GET', 'HEAD'], '/zbiz_plus', function() { return view('welcome'); });
-Route::match(['GET', 'HEAD'], '/reprosys', function() { return view('welcome'); });
+Route::match(['GET', 'HEAD'], '/', [LandingController::class, 'index'])->name('landing');
+Route::match(['GET', 'HEAD'], '/zbiz_plus', [LandingController::class, 'index']);
+Route::match(['GET', 'HEAD'], '/reprosys', [LandingController::class, 'index']);
 
 // Registro protegido com senha administrativa
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
@@ -75,6 +76,12 @@ Route::middleware(['auth', 'permissions', 'temp.password', 'subscription'])->gro
         Route::post('/tenants/{tenant}/simulate-expiration', [TenantControlCenterController::class, 'simulateExpiration'])->name('tenants.simulate-expiration');
         Route::post('/tenants/{tenant}/suspend', [TenantControlCenterController::class, 'suspendTenant'])->name('tenants.suspend');
         Route::post('/tenants/{tenant}/reactivate', [TenantControlCenterController::class, 'reactivateTenant'])->name('tenants.reactivate');
+
+        // CMS da Página Inicial (Welcome)
+        Route::get('/cms', [LandingCmsController::class, 'index'])->name('cms.index');
+        Route::post('/cms/reset-all', [LandingCmsController::class, 'resetAll'])->name('cms.reset-all');
+        Route::put('/cms/{sectionKey}', [LandingCmsController::class, 'update'])->name('cms.update');
+        Route::post('/cms/{sectionKey}/reset', [LandingCmsController::class, 'reset'])->name('cms.reset');
     });
 
     Route::get('/license/activate', [LicenseActivationController::class, 'create'])->name('license.activate');

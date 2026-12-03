@@ -105,7 +105,7 @@ class SmsService
      */
     public static function sendCredentialsSms(string $to, string $name, string $companyName, string $email, string $password): array
     {
-        $appUrl = rtrim(config('app.url') ?: 'http://146.235.224.99/zbiz_plus', '/');
+        $appUrl = rtrim(config('app.url') ?: 'https://zbizplus.online', '/');
         
         $message = "ZBIZ+: Ola {$name}! A empresa {$companyName} foi pre-registada com sucesso.\n"
                  . "Credenciais de Acesso:\n"

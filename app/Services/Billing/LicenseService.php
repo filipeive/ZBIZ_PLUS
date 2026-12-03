@@ -112,9 +112,9 @@ class LicenseService
             // Se não existe localmente, tenta verificar e validar no servidor central na Nuvem
             if (!$license) {
                 $cloudVerifyUrl = config('services.sync.cloud_verify_url')
-                    ?: (rtrim(config('services.sync.cloud_url', 'http://146.235.224.99/zbiz_plus/api/sync/ingest'), '/') === 'http://146.235.224.99/zbiz_plus/api/sync/ingest'
-                        ? 'http://146.235.224.99/zbiz_plus/api/sync/verify-license'
-                        : str_replace('/ingest', '/verify-license', config('services.sync.cloud_url', 'http://146.235.224.99/zbiz_plus/api/sync/verify-license')));
+                    ?: (rtrim(config('services.sync.cloud_url', 'https://zbizplus.online/api/sync/ingest'), '/') === 'https://zbizplus.online/api/sync/ingest'
+                        ? 'https://zbizplus.online/api/sync/verify-license'
+                        : str_replace('/ingest', '/verify-license', config('services.sync.cloud_url', 'https://zbizplus.online/api/sync/verify-license')));
 
                 try {
                     $response = \Illuminate\Support\Facades\Http::timeout(10)
@@ -294,7 +294,7 @@ class LicenseService
             );
 
             // Auto-configurar parâmetros de Sincronização Cloud se for modo híbrido/online
-            $syncIngestUrl = $verified['sync_config']['ingest_url'] ?? config('services.sync.cloud_url', 'http://146.235.224.99/zbiz_plus/api/sync/ingest');
+            $syncIngestUrl = $verified['sync_config']['ingest_url'] ?? config('services.sync.cloud_url', 'https://zbizplus.online/api/sync/ingest');
             if ($syncIngestUrl) {
                 \App\Models\Setting::updateOrCreate(
                     ['tenant_id' => $tenant->id, 'key' => 'cloud_sync_url'],

@@ -46,6 +46,11 @@
                                 <i class="fa-solid fa-building-shield w-4 text-center {{ request()->routeIs('owner.tenants.*') ? $theme['text_accent'] : '' }}"></i>
                                 <span>Tenants &amp; Clientes</span>
                             </a>
+                            <a href="{{ route('owner.cms.index') }}"
+                               class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('owner.cms.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
+                                <i class="fa-solid fa-wand-magic-sparkles w-4 text-center {{ request()->routeIs('owner.cms.*') ? $theme['text_accent'] : '' }}"></i>
+                                <span>CMS Página Inicial</span>
+                            </a>
                             <a href="{{ route('license.activate') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('license.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-key w-4 text-center {{ request()->routeIs('license.*') ? $theme['text_accent'] : '' }}"></i>

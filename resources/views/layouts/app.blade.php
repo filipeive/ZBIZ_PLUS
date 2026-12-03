@@ -253,6 +253,12 @@
                 <span class="text-[8px] font-black uppercase tracking-wider mt-0.5">SaaS</span>
             </a>
 
+            <a href="{{ route('owner.cms.index') }}" 
+               class="flex flex-col items-center justify-center gap-1 py-1 px-2.5 rounded-xl transition {{ request()->routeIs('owner.cms.*') ? 'text-emerald-400 font-bold' : 'hover:text-slate-200' }}">
+                <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
+                <span class="text-[10px]">CMS Site</span>
+            </a>
+
             <a href="{{ route('users.index') }}" 
                class="flex flex-col items-center justify-center gap-1 py-1 px-2.5 rounded-xl transition {{ request()->routeIs('users.*') ? 'text-emerald-400 font-bold' : 'hover:text-slate-200' }}">
                 <i class="fa-solid fa-users-gear text-lg"></i>

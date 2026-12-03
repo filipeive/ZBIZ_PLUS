@@ -14,10 +14,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Planos de Subscrição do ZBIZ+ e Super Administrador (Owner)
+        // 1. Planos de Subscrição do ZBIZ+, Super Administrador (Owner) e CMS da Landing Page
         $this->call([
             PlanSeeder::class,
             SuperAdminSeeder::class,
+            LandingPageSeeder::class,
         ]);
 
         // 2. Perfis de Acesso Essenciais do Sistema

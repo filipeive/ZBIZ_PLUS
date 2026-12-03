@@ -98,7 +98,7 @@ class BackupCloudPushCommand extends Command
         $this->info("☁️ A preparar envio do backup para a Nuvem ZBIZ+...");
 
         $cloudUrl = ($tenant ? Setting::where('tenant_id', $tenant->id)->where('key', 'cloud_sync_url')->value('value') : null)
-            ?: config('services.sync.cloud_url', 'http://146.235.224.99/zbiz_plus/api/sync/ingest');
+            ?: config('services.sync.cloud_url', 'https://zbizplus.online/api/sync/ingest');
 
         if (str_contains($cloudUrl, '/api/sync/ingest')) {
             $uploadUrl = str_replace('/api/sync/ingest', '/api/sync/backup-upload', $cloudUrl);
