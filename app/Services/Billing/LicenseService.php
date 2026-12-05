@@ -133,9 +133,13 @@ class LicenseService
                         return [
                             'payload' => [
                                 'tenant' => [
-                                    'id'   => $cloudTenant['id'] ?? null,
-                                    'slug' => $cloudTenant['slug'] ?? null,
-                                    'name' => $cloudTenant['name'] ?? null,
+                                    'id'            => $cloudTenant['id'] ?? null,
+                                    'slug'          => $cloudTenant['slug'] ?? null,
+                                    'name'          => $cloudTenant['name'] ?? null,
+                                    'email'         => $cloudTenant['email'] ?? null,
+                                    'phone'         => $cloudTenant['phone'] ?? null,
+                                    'nuit'          => $cloudTenant['nuit'] ?? null,
+                                    'business_type' => $cloudTenant['business_type'] ?? 'retail',
                                 ],
                                 'plan' => [
                                     'id'           => $cloudPlan['id'] ?? null,

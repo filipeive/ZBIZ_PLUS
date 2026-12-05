@@ -3,6 +3,7 @@
 namespace Tests\Feature\Sync;
 
 use App\Models\Tenant;
+use App\Services\Billing\LicenseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -80,5 +81,54 @@ class OfflineSetupAndSyncModeTest extends TestCase
         $this->artisan('zbiz:sync-push', ['--auto' => true])
             ->expectsOutputToContain('Sem ligação à internet')
             ->assertExitCode(0);
+    }
+
+    public function test_verify_token_preserves_cloud_tenant_metadata_for_offline_provisioning(): void
+    {
+        config([
+            'services.sync.cloud_url' => 'https://zbizplus.online/api/sync/ingest',
+        ]);
+
+        Http::fake([
+            'https://zbizplus.online/api/sync/verify-license' => Http::response([
+                'valid' => true,
+                'license' => [
+                    'mode' => 'offline',
+                    'starts_at' => '2026-12-05T00:00:00+00:00',
+                    'expires_at' => '2027-12-05T00:00:00+00:00',
+                    'signature' => 'sig_test_123',
+                ],
+                'tenant' => [
+                    'id' => 1,
+                    'slug' => 'fdsmultiservices',
+                    'name' => 'fdsmultiservices',
+                    'email' => 'filipedomingos198@gmail.com',
+                    'phone' => '862134230',
+                    'nuit' => '400123456',
+                    'business_type' => 'reprography',
+                ],
+                'plan' => [
+                    'id' => 5,
+                    'slug' => 'enterprise',
+                    'name' => 'ZBIZ Enterprise',
+                    'features' => ['*'],
+                    'max_branches' => 0,
+                    'max_users' => 0,
+                    'max_products' => 0,
+                ],
+                'sync_config' => [
+                    'ingest_url' => 'https://zbizplus.online/api/sync/ingest',
+                    'sync_token' => 'ZBIZ-TEST-1111-2222-3333',
+                ],
+            ], 200),
+        ]);
+
+        $verified = app(LicenseService::class)->verifyToken('ZBIZ-TEST-1111-2222-3333');
+
+        $this->assertSame('fdsmultiservices', $verified['payload']['tenant']['slug']);
+        $this->assertSame('filipedomingos198@gmail.com', $verified['payload']['tenant']['email']);
+        $this->assertSame('862134230', $verified['payload']['tenant']['phone']);
+        $this->assertSame('400123456', $verified['payload']['tenant']['nuit']);
+        $this->assertSame('reprography', $verified['payload']['tenant']['business_type']);
     }
 }

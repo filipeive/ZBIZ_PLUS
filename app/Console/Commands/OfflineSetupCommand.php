@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Billing\LicenseService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Throwable;
@@ -23,6 +24,8 @@ class OfflineSetupCommand extends Command
                             {--sync-mode=auto : Modo de sync (auto = quando houver internet, manual = apenas manual)}
                             {--license-key= : Chave serial ZBIZ-... ou token assinado}
                             {--license-file= : Caminho para ficheiro .lic/.txt contendo a licença}
+                            {--admin-email= : Email do utilizador administrador local (por omissão usa o email da nuvem)}
+                            {--admin-password= : Senha inicial do administrador local (por omissão password123)}
                             {--env-path= : Caminho alternativo do .env (usado em testes)}
                             {--no-migrate : Não executar migrações/seeders (útil em testes)}';
 
@@ -74,18 +77,39 @@ class OfflineSetupCommand extends Command
             }
         }
 
+        if ($customEnv === '') {
+            config([
+                'database.default' => $db,
+                'services.sync.cloud_url' => $cloudUrl,
+                'services.sync.token' => $syncToken,
+                'services.sync.mode' => $syncMode,
+            ]);
+            if ($db === 'sqlite') {
+                config(['database.connections.sqlite.database' => database_path('database.sqlite')]);
+            }
+            DB::purge();
+        }
+
         $this->info("[2/4] Configuração offline-first gravada (BD={$db}, SYNC_MODE={$syncMode}).");
 
         if (!$this->option('no-migrate')) {
             if ($customEnv === '') {
                 Artisan::call('config:clear');
+                config([
+                    'database.default' => $db,
+                    'services.sync.cloud_url' => $cloudUrl,
+                    'services.sync.token' => $syncToken,
+                    'services.sync.mode' => $syncMode,
+                ]);
+                if ($db === 'sqlite') {
+                    config(['database.connections.sqlite.database' => database_path('database.sqlite')]);
+                }
+                DB::purge();
             }
 
             $this->info('[3/4] A executar migrações e seeders essenciais...');
             Artisan::call('migrate', ['--force' => true]);
-            Artisan::call('db:seed', ['--class' => 'Database\\Seeders\\PlanSeeder', '--force' => true]);
-            Artisan::call('db:seed', ['--class' => 'Database\\Seeders\\SuperAdminSeeder', '--force' => true]);
-            Artisan::call('db:seed', ['--class' => 'Database\\Seeders\\LandingPageSeeder', '--force' => true]);
+            Artisan::call('db:seed', ['--class' => 'Database\\Seeders\\DatabaseSeeder', '--force' => true]);
         } else {
             $this->line('[3/4] --no-migrate ativo: migrações ignoradas.');
         }
@@ -93,9 +117,12 @@ class OfflineSetupCommand extends Command
         $rawLicense = $this->resolveLicenseInput();
         if ($rawLicense !== null) {
             try {
-                $tenant = $this->ensureLocalTenantForLicense($rawLicense, $licenses);
+                [$tenant, $adminEmail] = $this->ensureLocalTenantForLicense($rawLicense, $licenses);
                 $activated = $licenses->activateForTenant($rawLicense, $tenant);
                 $this->info("[4/4] Licença ativada com sucesso para '{$tenant->name}' (Estado: {$activated->status}).");
+                if ($adminEmail) {
+                    $this->line("      Login administrador local: {$adminEmail}");
+                }
             } catch (Throwable $e) {
                 $this->error('[!] Falha ao ativar a licença fornecida: ' . $e->getMessage());
                 return self::FAILURE;
@@ -122,23 +149,35 @@ class OfflineSetupCommand extends Command
         return $licenseKey !== '' ? $licenseKey : null;
     }
 
-    private function ensureLocalTenantForLicense(string $rawLicense, LicenseService $licenses): Tenant
+    /**
+     * @return array{0: Tenant, 1: ?string}
+     */
+    private function ensureLocalTenantForLicense(string $rawLicense, LicenseService $licenses): array
     {
         $existing = Tenant::withoutGlobalScopes()->first();
         if ($existing) {
-            return $existing;
+            $existingEmail = User::withoutGlobalScopes()
+                ->where('tenant_id', $existing->id)
+                ->value('email');
+            return [$existing, $existingEmail ?: $existing->email];
         }
 
         $verified = $licenses->verifyToken($rawLicense);
         $payload = $verified['payload'] ?? [];
-        $tenantName = (string) data_get($payload, 'tenant.name', 'Empresa Local ZBIZ+');
-        $tenantSlug = (string) data_get($payload, 'tenant.slug', Str::slug($tenantName) ?: 'empresa-local');
-        $businessType = (string) data_get($payload, 'tenant.business_type', 'retail');
+        $tenantName = (string) (data_get($payload, 'tenant.name') ?: 'Empresa Local ZBIZ+');
+        $tenantSlug = (string) (data_get($payload, 'tenant.slug') ?: (Str::slug($tenantName) ?: 'empresa-local'));
+        $businessType = (string) (data_get($payload, 'tenant.business_type') ?: 'retail');
+        $tenantEmail = data_get($payload, 'tenant.email');
+        $tenantPhone = data_get($payload, 'tenant.phone');
+        $tenantNuit = data_get($payload, 'tenant.nuit');
 
         $tenant = Tenant::create([
             'name' => $tenantName,
             'slug' => $tenantSlug,
             'subdomain' => $tenantSlug,
+            'email' => is_string($tenantEmail) && trim($tenantEmail) !== '' ? trim($tenantEmail) : null,
+            'phone' => is_string($tenantPhone) && trim($tenantPhone) !== '' ? trim($tenantPhone) : null,
+            'nuit' => is_string($tenantNuit) && trim($tenantNuit) !== '' ? trim($tenantNuit) : null,
             'business_type' => $businessType,
             'currency' => 'MZN',
             'status' => 'active',
@@ -167,20 +206,29 @@ class OfflineSetupCommand extends Command
         );
 
         $adminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
-        $adminEmail = 'admin@' . $tenantSlug . '.local';
+        $customEmail = trim((string) $this->option('admin-email'));
+        $adminEmail = $customEmail !== ''
+            ? $customEmail
+            : (filter_var((string) $tenantEmail, FILTER_VALIDATE_EMAIL)
+                ? (string) $tenantEmail
+                : 'admin@' . $tenantSlug . '.local');
+        $customPassword = (string) $this->option('admin-password');
+        $adminPassword = $customPassword !== '' ? $customPassword : 'password123';
+
         if (!User::where('email', $adminEmail)->exists()) {
             User::create([
                 'tenant_id' => $tenant->id,
                 'branch_id' => $branch->id,
                 'name' => 'Administrador ' . $tenantName,
                 'email' => $adminEmail,
-                'password' => Hash::make('password123'),
+                'phone' => is_string($tenantPhone) && trim($tenantPhone) !== '' ? trim($tenantPhone) : null,
+                'password' => Hash::make($adminPassword),
                 'role_id' => $adminRole->id,
                 'is_active' => true,
             ]);
         }
 
-        return $tenant;
+        return [$tenant, $adminEmail];
     }
 
     private function upsertEnvFile(string $envPath, array $updates, array $removeKeys = []): void
