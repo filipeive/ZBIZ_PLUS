@@ -3,6 +3,7 @@
 namespace Tests\Feature\Owner;
 
 use App\Models\LandingSection;
+use App\Models\Plan;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\LandingPageSeeder;
@@ -146,5 +147,73 @@ class LandingCmsTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('Perguntas frequentes');
+    }
+
+    public function test_plan_prices_render_with_centavos_on_welcome_and_register_and_support_decimals_in_cms(): void
+    {
+        $this->seed(LandingPageSeeder::class);
+
+        Plan::firstOrCreate(
+            ['slug' => 'starter'],
+            [
+                'name' => 'Starter',
+                'description' => 'Plano inicial de teste',
+                'monthly_price' => 1250.00,
+                'annual_price' => 12000.00,
+                'max_branches' => 1,
+                'max_users' => 2,
+                'max_products' => 500,
+                'features' => ['pos'],
+                'is_active' => true,
+                'sort_order' => 1,
+            ]
+        );
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('1.250,00')
+            ->assertSee('2.950,00')
+            ->assertSee('4.500,00')
+            ->assertSee('5.500,00')
+            ->assertDontSee('>1.250<', false);
+
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee('1.250,00 MT/mês');
+
+        $owner = $this->createUserWithRole('super_admin', 'owner-cms-price-test@zbizpos.com');
+
+        $this->actingAs($owner)
+            ->put(route('owner.cms.update', 'plans'), [
+                'is_visible' => '1',
+                'content' => [
+                    'eyebrow' => 'Planos',
+                    'title' => 'Preços transparentes',
+                    'subtitle' => 'Todos em Meticais.',
+                    'cycle_monthly_label' => 'Mensal',
+                    'cycle_semiannual_label' => 'Semestral · −10%',
+                    'cycle_annual_label' => 'Anual · −20%',
+                    'comparison_title' => 'Comparação',
+                    'cards' => [
+                        [
+                            'slug' => 'starter',
+                            'sector' => 'retail',
+                            'name' => 'Starter Decimal',
+                            'description' => 'Teste com centavos',
+                            'monthly_price' => '1250.50',
+                            'badge' => '',
+                            'cta_label' => 'Experimente grátis',
+                            'features_text' => '1 filial',
+                        ],
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('owner.cms.index', ['section' => 'plans']));
+
+        Cache::flush();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('1.250,50');
     }
 }

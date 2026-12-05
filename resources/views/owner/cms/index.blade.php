@@ -525,7 +525,7 @@
                             'sector' => $p['sector'] ?? '',
                             'name' => $p['name'] ?? '',
                             'description' => $p['description'] ?? '',
-                            'monthly_price' => (int) ($p['monthly_price'] ?? 0),
+                            'monthly_price' => number_format((float) ($p['monthly_price'] ?? 0), 2, '.', ''),
                             'badge' => $p['badge'] ?? '',
                             'featured' => !empty($p['featured']),
                             'cta_label' => $p['cta_label'] ?? 'Experimente grátis',
@@ -553,7 +553,7 @@
                                     <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
                                         <input type="text" :name="`content[cards][${idx}][slug]`" x-model="card.slug" placeholder="slug" class="md:col-span-2 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs font-mono text-content-main">
                                         <input type="text" :name="`content[cards][${idx}][name]`" x-model="card.name" placeholder="Nome plano" class="md:col-span-4 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main font-bold">
-                                        <input type="number" :name="`content[cards][${idx}][monthly_price]`" x-model="card.monthly_price" placeholder="Preço MT" class="md:col-span-2 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs font-mono text-content-main">
+                                        <input type="number" step="0.01" min="0" :name="`content[cards][${idx}][monthly_price]`" x-model="card.monthly_price" placeholder="Preço MT (ex: 1250.00)" class="md:col-span-2 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs font-mono text-content-main">
                                         <input type="text" :name="`content[cards][${idx}][badge]`" x-model="card.badge" placeholder="Selo (opcional)" class="md:col-span-3 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main">
                                         <button type="button" @click="cards.splice(idx, 1)" class="md:col-span-1 text-rose-400 hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                                     </div>

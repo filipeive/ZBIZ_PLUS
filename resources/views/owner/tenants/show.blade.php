@@ -279,7 +279,7 @@
                         <option value="">Manter plano atual</option>
                         @foreach($plans as $plan)
                             <option value="{{ $plan->id }}" {{ old('plan_id', $tenant->currentSubscription?->plan_id) == $plan->id ? 'selected' : '' }}>
-                                {{ $plan->name }} ({{ number_format($plan->monthly_price, 2) }} MT/mês)
+                                {{ $plan->name }} ({{ number_format($plan->monthly_price, 2, ',', '.') }} MT/mês)
                             </option>
                         @endforeach
                     </select>

@@ -57,7 +57,9 @@ x-data="{
   },
   price(base) {
     const f = this.cycle === 'annual' ? 0.8 : (this.cycle === 'semiannual' ? 0.9 : 1);
-    return String(Math.round(base * f)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const val = (Math.round(Number(base) * f * 100) / 100).toFixed(2);
+    const [intPart, decPart] = val.split('.');
+    return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + decPart;
   }
 }">
 
@@ -483,7 +485,7 @@ x-data="{
       @foreach($plansSection['cards'] ?? [] as $card)
         @php
           $isFeatured = !empty($card['featured']);
-          $priceInt = (int) ($card['monthly_price'] ?? 0);
+          $priceVal = (float) ($card['monthly_price'] ?? 0);
           $regParams = array_filter([
               'plan' => $card['slug'] ?? 'starter',
               'sector' => $card['sector'] ?? null,
@@ -499,9 +501,9 @@ x-data="{
           @endif
           <h3 class="font-bold text-lg text-ink">{{ $card['name'] ?? '' }}</h3>
           <p class="mt-1 text-sm text-muted">{{ $card['description'] ?? '' }}</p>
-          <p class="mt-5">
-            <span class="text-3xl font-bold tracking-tight {{ $isFeatured ? 'text-brand' : 'text-ink' }}" x-text="price({{ $priceInt }})">{{ number_format($priceInt, 0, ',', '.') }}</span>
-            <span class="text-sm text-muted">MT/mês</span>
+          <p class="mt-5 flex flex-wrap items-baseline gap-x-1.5">
+            <span class="text-2xl xl:text-[1.75rem] font-bold tracking-tight whitespace-nowrap {{ $isFeatured ? 'text-brand' : 'text-ink' }}" x-text="price({{ json_encode($priceVal) }})">{{ number_format($priceVal, 2, ',', '.') }}</span>
+            <span class="text-sm text-muted whitespace-nowrap">MT/mês</span>
           </p>
           <ul class="mt-5 mb-6 space-y-2.5 text-sm text-muted flex-1">
             @foreach($card['features'] ?? [] as $feat)

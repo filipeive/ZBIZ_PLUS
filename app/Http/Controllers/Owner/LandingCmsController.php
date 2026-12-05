@@ -216,7 +216,7 @@ class LandingCmsController extends Controller
                         'sector' => trim((string) ($card['sector'] ?? '')),
                         'name' => $name,
                         'description' => trim((string) ($card['description'] ?? '')),
-                        'monthly_price' => max(0, (int) ($card['monthly_price'] ?? 0)),
+                        'monthly_price' => max(0, round((float) str_replace(',', '.', (string) ($card['monthly_price'] ?? 0)), 2)),
                         'badge' => trim((string) ($card['badge'] ?? '')),
                         'featured' => !empty($card['featured']),
                         'cta_label' => trim((string) ($card['cta_label'] ?? 'Experimente grátis')),

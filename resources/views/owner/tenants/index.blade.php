@@ -607,7 +607,7 @@
                             <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Plano *</label>
                             <select name="plan_id" required class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                                 @foreach($plans as $plan)
-                                    <option value="{{ $plan->id }}">{{ $plan->name }} ({{ number_format($plan->monthly_price, 0) }} MT/m)</option>
+                                    <option value="{{ $plan->id }}">{{ $plan->name }} ({{ number_format($plan->monthly_price, 2, ',', '.') }} MT/mês)</option>
                                 @endforeach
                             </select>
                         </div>
@@ -738,7 +738,7 @@
                         <label class="block text-[11px] uppercase font-bold text-white mb-1.5">Plano Atribuído *</label>
                         <select name="plan_id" x-model="selectedPlanId" required class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                             @foreach($plans as $plan)
-                                <option value="{{ $plan->id }}">{{ $plan->name }} ({{ number_format($plan->monthly_price, 0) }} MT/mês)</option>
+                                <option value="{{ $plan->id }}">{{ $plan->name }} ({{ number_format($plan->monthly_price, 2, ',', '.') }} MT/mês)</option>
                             @endforeach
                         </select>
                     </div>

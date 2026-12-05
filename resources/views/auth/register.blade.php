@@ -404,7 +404,7 @@
                             <div>
                                 <div class="flex items-center justify-between">
                                     <h3 class="font-black text-sm text-slate-900">{{ $plan->name }}</h3>
-                                    <span class="text-xs font-bold text-sky-700">{{ number_format($plan->monthly_price, 0) }} MT/mês</span>
+                                    <span class="text-xs font-bold text-sky-700 whitespace-nowrap">{{ number_format($plan->monthly_price, 2, ',', '.') }} MT/mês</span>
                                 </div>
                                 <p class="text-[11px] text-slate-500 mt-1">{{ $plan->description }}</p>
                             </div>
