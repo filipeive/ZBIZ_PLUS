@@ -4,6 +4,8 @@ title ZBIZ+ Enterprise Suite - Instalador Offline-First (Windows)
 color 0A
 
 cd /d "%~dp0"
+set "APP_DIR=%~dp0"
+if "%APP_DIR:~-1%"=="\" set "APP_DIR=%APP_DIR:~0,-1%"
 
 cls
 echo ==============================================================================
@@ -91,6 +93,9 @@ if not defined PHP_BIN (
 )
 
 echo [✓] PHP detetado: %PHP_BIN%
+if exist "%APP_DIR%\runtime\php\php.ini" (
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "$iniPath = '%APP_DIR%\runtime\php\php.ini'; $extDir = '%APP_DIR%\runtime\php\ext'; $caPath = '%APP_DIR%\runtime\php\cacert.pem'; $c = Get-Content -Raw -Encoding UTF8 $iniPath; $c = [regex]::Replace($c, '(?m)^\s*;?\s*extension_dir\s*=.*$', ('extension_dir = \"' + $extDir + '\"')); $c = [regex]::Replace($c, '(?m)^\s*;?\s*curl\.cainfo\s*=.*$', ('curl.cainfo = \"' + $caPath + '\"')); $c = [regex]::Replace($c, '(?m)^\s*;?\s*openssl\.cafile\s*=.*$', ('openssl.cafile = \"' + $caPath + '\"')); [System.IO.File]::WriteAllText($iniPath, $c, [System.Text.UTF8Encoding]::new($false))" >nul 2>nul
+)
 echo.
 
 set "DB_MODE=sqlite"
@@ -115,25 +120,25 @@ echo.
 echo Opcional: Ativação de Licença Offline/Híbrida
 set /p LIC_INPUT="Informe a Chave ZBIZ-XXXX... ou caminho de ficheiro .lic [ENTER para pular]: "
 
-set "LIC_ARGS="
-if not "%LIC_INPUT%"=="" (
-    if exist "%LIC_INPUT%" (
-        set "LIC_ARGS=--license-file=""%LIC_INPUT%"""
-    ) else (
-        set "LIC_ARGS=--license-key=""%LIC_INPUT%"""
-    )
-)
-
 echo.
 echo A executar configuração offline-first...
-"%PHP_BIN%" artisan zbiz:offline-setup --db=%DB_MODE% --cloud-url="%CLOUD_URL%" --sync-token="%SYNC_TOKEN%" --sync-mode=%SYNC_MODE% %LIC_ARGS%
+if not "%LIC_INPUT%"=="" (
+    if exist "%LIC_INPUT%" (
+        "%PHP_BIN%" artisan zbiz:offline-setup --db=%DB_MODE% --cloud-url="%CLOUD_URL%" --sync-token="%SYNC_TOKEN%" --sync-mode=%SYNC_MODE% --license-file="%LIC_INPUT%"
+    ) else (
+        "%PHP_BIN%" artisan zbiz:offline-setup --db=%DB_MODE% --cloud-url="%CLOUD_URL%" --sync-token="%SYNC_TOKEN%" --sync-mode=%SYNC_MODE% --license-key="%LIC_INPUT%"
+    )
+) else (
+    "%PHP_BIN%" artisan zbiz:offline-setup --db=%DB_MODE% --cloud-url="%CLOUD_URL%" --sync-token="%SYNC_TOKEN%" --sync-mode=%SYNC_MODE%
+)
 if %errorlevel% neq 0 (
     echo [!] Aviso durante zbiz:offline-setup. Verifique a saída acima.
 )
+"%PHP_BIN%" artisan storage:link >nul 2>nul
 
 if "%SYNC_MODE%"=="auto" (
     echo A configurar tarefa agendada Windows "ZBIZPlus_AutoSync" ^(a cada 10 min^)...
-    schtasks /Create /F /SC MINUTE /MO 10 /TN "ZBIZPlus_AutoSync" /TR "cmd /c cd /d \"%~dp0\" && \"%PHP_BIN%\" artisan zbiz:sync-push --auto" >nul 2>nul
+    schtasks /Create /F /SC MINUTE /MO 10 /TN "ZBIZPlus_AutoSync" /TR "cmd /c cd /d \"%APP_DIR%\" && \"%PHP_BIN%\" artisan zbiz:sync-push --auto" >nul 2>nul
     if %errorlevel%==0 (
         echo [✓] Sincronização automática configurada no Agendador de Tarefas do Windows!
     ) else (
@@ -144,16 +149,18 @@ if "%SYNC_MODE%"=="auto" (
     echo [✓] Modo manual ativo: use o atalho "ZBIZ+ Sincronizar Nuvem" quando pretender enviar dados.
 )
 
-set "SERVER_SCRIPT=%~dp0iniciar-servidor.bat"
-set "SYNC_SCRIPT=%~dp0sincronizar-agora.bat"
+set "SERVER_SCRIPT=%APP_DIR%\iniciar-servidor.bat"
+set "SYNC_SCRIPT=%APP_DIR%\sincronizar-agora.bat"
 
-powershell -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $d = [System.Environment]::GetFolderPath('Desktop'); $s1 = $ws.CreateShortcut($d + '\ZBIZ+ Sistema Local.lnk'); $s1.TargetPath = '%SERVER_SCRIPT%'; $s1.WorkingDirectory = '%~dp0'; $s1.Description = 'Iniciar ZBIZ+ Local Offline-First'; $s1.Save(); $s2 = $ws.CreateShortcut($d + '\ZBIZ+ Sincronizar Nuvem.lnk'); $s2.TargetPath = '%SYNC_SCRIPT%'; $s2.WorkingDirectory = '%~dp0'; $s2.Description = 'Sincronizar ZBIZ+ com a Nuvem'; $s2.Save()"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $d = [System.Environment]::GetFolderPath('Desktop'); $s1 = $ws.CreateShortcut($d + '\ZBIZ+ Sistema Local.lnk'); $s1.TargetPath = '%SERVER_SCRIPT%'; $s1.WorkingDirectory = '%APP_DIR%'; $s1.Description = 'Iniciar ZBIZ+ Local Offline-First'; $s1.Save(); $s2 = $ws.CreateShortcut($d + '\ZBIZ+ Sincronizar Nuvem.lnk'); $s2.TargetPath = '%SYNC_SCRIPT%'; $s2.WorkingDirectory = '%APP_DIR%'; $s2.Description = 'Sincronizar ZBIZ+ com a Nuvem'; $s2.Save()"
 
 echo.
 echo ==============================================================================
 echo [✓] AMBIENTE OFFLINE-FIRST CONFIGURADO COM SUCESSO!
+echo     - Pasta instalada:    %APP_DIR%
 echo     - Banco de dados:     SQLite Local ^(database\database.sqlite^)
 echo     - Sincronização:      %SYNC_MODE% ^(%CLOUD_URL%^)
+echo     - Login Empresa ^(se ativou licença^): email da empresa / password123
 echo     - Login Owner:        superadmin@zbizpos.com / password123
 echo     - Atalhos criados:    "ZBIZ+ Sistema Local" e "ZBIZ+ Sincronizar Nuvem"
 echo ==============================================================================
