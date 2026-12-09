@@ -64,3 +64,24 @@ test('dashboard view renders sidebar and allowed navigation links by role', func
     $cashierResponse->assertSee('ZBIZ');
     $cashierResponse->assertSee('Frente de Caixa (POS)');
 });
+
+test('compiled css bundle defines semantic dark/light theme tokens and classes', function () {
+    $manifestPath = public_path('build/manifest.json');
+    expect(is_file($manifestPath))->toBeTrue();
+
+    $manifest = json_decode((string) file_get_contents($manifestPath), true);
+    $cssRel = $manifest['resources/css/app.css']['file'] ?? null;
+    expect($cssRel)->not->toBeNull();
+
+    $cssPath = public_path('build/' . ltrim((string) $cssRel, '/'));
+    expect(is_file($cssPath))->toBeTrue();
+
+    $css = (string) file_get_contents($cssPath);
+    expect($css)
+        ->toContain('--color-surface-base')
+        ->toContain('.bg-surface-base')
+        ->toContain('.bg-surface-card')
+        ->toContain('.border-border-default')
+        ->toContain('.text-content-main')
+        ->toContain('.text-content-dimmed');
+});

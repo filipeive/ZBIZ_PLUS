@@ -28,7 +28,7 @@
     <!-- Top Header Card -->
     <div class="bg-surface-card border border-border-default rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
                 <i class="fa-solid fa-wand-magic-sparkles text-xl"></i>
             </div>
             <div>
@@ -40,7 +40,7 @@
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ url('/') }}" target="_blank" rel="noopener noreferrer"
                class="px-4 py-2 rounded-xl bg-surface-base hover:bg-surface-hover text-content-main border border-border-default text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
-                <i class="fa-solid fa-arrow-up-right-from-square text-emerald-400"></i>
+                <i class="fa-solid fa-arrow-up-right-from-square text-emerald-600 dark:text-emerald-400"></i>
                 <span>Ver Página Inicial</span>
             </a>
 
@@ -48,7 +48,7 @@
                   onsubmit="return confirm('Tem a certeza que deseja restaurar TODAS as secções da página inicial para os textos originais?');">
                 @csrf
                 <button type="submit"
-                        class="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        class="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
                     <i class="fa-solid fa-rotate-left"></i>
                     <span>Restaurar Tudo ao Padrão</span>
                 </button>
@@ -57,14 +57,14 @@
     </div>
 
     @if(session('success'))
-        <div class="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-400 font-semibold flex items-center gap-2.5">
+        <div class="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-2.5">
             <i class="fa-solid fa-circle-check text-base"></i>
             <span>{{ session('success') }}</span>
         </div>
     @endif
 
     @if($errors->any())
-        <div class="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-400 space-y-1">
+        <div class="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-700 dark:text-rose-400 space-y-1">
             <div class="font-bold flex items-center gap-2">
                 <i class="fa-solid fa-triangle-exclamation"></i>
                 <span>Corrija os erros abaixo:</span>
@@ -83,7 +83,7 @@
             </div>
             @foreach($sections as $key => $sec)
                 <a href="{{ route('owner.cms.index', ['section' => $key]) }}"
-                   class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-xs transition {{ $activeKey === $key ? 'bg-emerald-500/15 text-emerald-400 font-bold border border-emerald-500/30' : 'text-content-dimmed hover:bg-surface-base hover:text-content-main border border-transparent' }}">
+                   class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-xs transition {{ $activeKey === $key ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-bold border border-emerald-500/30' : 'text-content-dimmed hover:bg-surface-base hover:text-content-main border border-transparent' }}">
                     <span class="flex items-center gap-2.5 min-w-0">
                         <i class="fa-solid {{ $icons[$key] ?? 'fa-puzzle-piece' }} w-4 text-center flex-shrink-0"></i>
                         <span class="truncate">{{ $sec['sort_order'] }}. {{ $sec['title'] }}</span>
@@ -343,14 +343,14 @@
                                     <div class="flex items-center justify-between">
                                         <span class="text-[10px] uppercase font-bold text-content-dimmed">Linhas do Talão</span>
                                         <button type="button" @click="modes.{{ $mKey }}.items.push({label:'', price:'', meta:''})"
-                                                class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-[11px] font-bold cursor-pointer">+ Adicionar Linha</button>
+                                                class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold cursor-pointer">+ Adicionar Linha</button>
                                     </div>
                                     <template x-for="(it, idx) in modes.{{ $mKey }}.items" :key="idx">
                                         <div class="grid grid-cols-12 gap-2 items-center">
                                             <input type="text" :name="`content[{{ $mKey }}][items][${idx}][label]`" x-model="it.label" placeholder="Descrição" class="col-span-5 px-2.5 py-1.5 bg-surface-card border border-border-default rounded-lg text-xs text-content-main">
                                             <input type="text" :name="`content[{{ $mKey }}][items][${idx}][price]`" x-model="it.price" placeholder="Valor" class="col-span-3 px-2.5 py-1.5 bg-surface-card border border-border-default rounded-lg text-xs text-content-main">
                                             <input type="text" :name="`content[{{ $mKey }}][items][${idx}][meta]`" x-model="it.meta" placeholder="Sub-nota (opcional)" class="col-span-3 px-2.5 py-1.5 bg-surface-card border border-border-default rounded-lg text-xs text-content-main">
-                                            <button type="button" @click="modes.{{ $mKey }}.items.splice(idx, 1)" class="col-span-1 text-rose-400 hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                            <button type="button" @click="modes.{{ $mKey }}.items.splice(idx, 1)" class="col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                                         </div>
                                     </template>
                                 </div>
@@ -363,7 +363,7 @@
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-bold text-content-main">Cartões de Indicadores</span>
                             <button type="button" @click="items.push({value:'', description:'', accent:false})"
-                                    class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-bold cursor-pointer">+ Adicionar</button>
+                                    class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-bold cursor-pointer">+ Adicionar</button>
                         </div>
                         <template x-for="(item, idx) in items" :key="idx">
                             <div class="p-3.5 rounded-2xl bg-surface-base border border-border-default grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
@@ -373,7 +373,7 @@
                                     <input type="checkbox" :name="`content[items][${idx}][accent]`" value="1" x-model="item.accent" class="rounded border-border-default text-emerald-500">
                                     <span>Destaque</span>
                                 </label>
-                                <button type="button" @click="items.splice(idx, 1)" class="md:col-span-1 text-rose-400 hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                <button type="button" @click="items.splice(idx, 1)" class="md:col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                             </div>
                         </template>
                     </div>
@@ -398,7 +398,7 @@
                         <div class="flex items-center justify-between pt-2">
                             <span class="text-xs font-bold text-content-main">Pilares de Funcionalidades</span>
                             <button type="button" @click="items.push({number: String(items.length + 1).padStart(2, '0'), title:'', description:''})"
-                                    class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-bold cursor-pointer">+ Adicionar Pilar</button>
+                                    class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-bold cursor-pointer">+ Adicionar Pilar</button>
                         </div>
 
                         <template x-for="(item, idx) in items" :key="idx">
@@ -406,7 +406,7 @@
                                 <div class="flex items-center gap-2">
                                     <input type="text" :name="`content[items][${idx}][number]`" x-model="item.number" placeholder="01" class="w-16 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs font-mono text-content-main">
                                     <input type="text" :name="`content[items][${idx}][title]`" x-model="item.title" placeholder="Título do pilar" class="flex-1 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main font-bold">
-                                    <button type="button" @click="items.splice(idx, 1)" class="px-2.5 py-2 text-rose-400 hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                    <button type="button" @click="items.splice(idx, 1)" class="px-2.5 py-2 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                                 </div>
                                 <textarea :name="`content[items][${idx}][description]`" x-model="item.description" rows="2" placeholder="Descrição..." class="w-full px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main"></textarea>
                             </div>
@@ -443,7 +443,7 @@
                         <div class="flex items-center justify-between pt-2">
                             <span class="text-xs font-bold text-content-main">Segmentos de Negócio</span>
                             <button type="button" @click="items.push({key:'custom', tab_label:'Novo Ramo', badge:'', title:'', description:'', bullets_text:''})"
-                                    class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-bold cursor-pointer">+ Adicionar Segmento</button>
+                                    class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-bold cursor-pointer">+ Adicionar Segmento</button>
                         </div>
 
                         <template x-for="(seg, idx) in items" :key="idx">
@@ -452,7 +452,7 @@
                                     <input type="text" :name="`content[items][${idx}][key]`" x-model="seg.key" placeholder="slug (retail)" class="md:col-span-2 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs font-mono text-content-main">
                                     <input type="text" :name="`content[items][${idx}][tab_label]`" x-model="seg.tab_label" placeholder="Rótulo do botão" class="md:col-span-5 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main font-bold">
                                     <input type="text" :name="`content[items][${idx}][badge]`" x-model="seg.badge" placeholder="Badge" class="md:col-span-4 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main">
-                                    <button type="button" @click="items.splice(idx, 1)" class="md:col-span-1 text-rose-400 hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                    <button type="button" @click="items.splice(idx, 1)" class="md:col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                                 </div>
                                 <input type="text" :name="`content[items][${idx}][title]`" x-model="seg.title" placeholder="Título completo" class="w-full px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main font-bold">
                                 <textarea :name="`content[items][${idx}][description]`" x-model="seg.description" rows="2" placeholder="Descrição..." class="w-full px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main"></textarea>
@@ -546,7 +546,7 @@
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-bold text-content-main">Cartões de Planos</span>
                                 <button type="button" @click="cards.push({slug:'novo', sector:'', name:'', description:'', monthly_price:0, badge:'', featured:false, cta_label:'Experimente grátis', features_text:''})"
-                                        class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-bold cursor-pointer">+ Adicionar Plano</button>
+                                        class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-bold cursor-pointer">+ Adicionar Plano</button>
                             </div>
                             <template x-for="(card, idx) in cards" :key="idx">
                                 <div class="p-4 rounded-2xl bg-surface-base border border-border-default space-y-3">
@@ -555,7 +555,7 @@
                                         <input type="text" :name="`content[cards][${idx}][name]`" x-model="card.name" placeholder="Nome plano" class="md:col-span-4 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main font-bold">
                                         <input type="number" step="0.01" min="0" :name="`content[cards][${idx}][monthly_price]`" x-model="card.monthly_price" placeholder="Preço MT (ex: 1250.00)" class="md:col-span-2 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs font-mono text-content-main">
                                         <input type="text" :name="`content[cards][${idx}][badge]`" x-model="card.badge" placeholder="Selo (opcional)" class="md:col-span-3 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main">
-                                        <button type="button" @click="cards.splice(idx, 1)" class="md:col-span-1 text-rose-400 hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                        <button type="button" @click="cards.splice(idx, 1)" class="md:col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                                     </div>
                                     <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 items-center">
                                         <input type="text" :name="`content[cards][${idx}][description]`" x-model="card.description" placeholder="Descrição curta" class="px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main">
@@ -577,7 +577,7 @@
                             <div class="flex items-center justify-between gap-3">
                                 <input type="text" name="content[comparison_title]" value="{{ $c['comparison_title'] }}" class="flex-1 px-3 py-2 bg-surface-base border border-border-default rounded-xl text-xs text-content-main font-bold">
                                 <button type="button" @click="rows.push({feature:'', starter:'—', pro:'Sim', pharmacy_plus:'Sim', business:'Sim'})"
-                                        class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-bold cursor-pointer">+ Adicionar Linha</button>
+                                        class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-bold cursor-pointer">+ Adicionar Linha</button>
                             </div>
                             <template x-for="(row, idx) in rows" :key="idx">
                                 <div class="grid grid-cols-12 gap-2 items-center bg-surface-base p-2.5 rounded-xl border border-border-default">
@@ -586,7 +586,7 @@
                                     <input type="text" :name="`content[comparison_rows][${idx}][pro]`" x-model="row.pro" placeholder="Pro" class="col-span-2 px-2 py-1.5 bg-surface-card border border-border-default rounded-lg text-xs text-center text-content-main">
                                     <input type="text" :name="`content[comparison_rows][${idx}][pharmacy_plus]`" x-model="row.pharmacy_plus" placeholder="Pharm+" class="col-span-1 px-2 py-1.5 bg-surface-card border border-border-default rounded-lg text-xs text-center text-content-main">
                                     <input type="text" :name="`content[comparison_rows][${idx}][business]`" x-model="row.business" placeholder="Bus." class="col-span-2 px-2 py-1.5 bg-surface-card border border-border-default rounded-lg text-xs text-center text-content-main">
-                                    <button type="button" @click="rows.splice(idx, 1)" class="col-span-1 text-rose-400 hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                    <button type="button" @click="rows.splice(idx, 1)" class="col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                                 </div>
                             </template>
                         </div>
@@ -642,14 +642,14 @@
                         <div class="flex items-center justify-between pt-2">
                             <span class="text-xs font-bold text-content-main">Perguntas &amp; Respostas</span>
                             <button type="button" @click="items.push({question:'', answer:''})"
-                                    class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-bold cursor-pointer">+ Adicionar Pergunta</button>
+                                    class="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-bold cursor-pointer">+ Adicionar Pergunta</button>
                         </div>
 
                         <template x-for="(item, idx) in items" :key="idx">
                             <div class="p-4 rounded-2xl bg-surface-base border border-border-default space-y-2.5">
                                 <div class="flex items-center gap-2">
                                     <input type="text" :name="`content[items][${idx}][question]`" x-model="item.question" placeholder="Pergunta..." class="flex-1 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main font-bold">
-                                    <button type="button" @click="items.splice(idx, 1)" class="px-2.5 py-2 text-rose-400 hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                    <button type="button" @click="items.splice(idx, 1)" class="px-2.5 py-2 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                                 </div>
                                 <textarea :name="`content[items][${idx}][answer]`" x-model="item.answer" rows="2" placeholder="Resposta..." class="w-full px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main"></textarea>
                             </div>

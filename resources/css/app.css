@@ -17,6 +17,22 @@
 @import './auth.css';
 
 @tailwind base;
+
+@layer base {
+    html.dark input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not([type='submit']):not([type='button']),
+    html.dark select,
+    html.dark textarea {
+        background-color: rgb(var(--color-surface-base));
+        border-color: rgb(var(--color-border-default));
+        color: rgb(var(--color-content-main));
+    }
+
+    html.dark input::placeholder,
+    html.dark textarea::placeholder {
+        color: rgb(var(--color-content-dimmed));
+    }
+}
+
 @tailwind components;
 @tailwind utilities;
 

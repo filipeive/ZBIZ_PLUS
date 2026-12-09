@@ -38,7 +38,20 @@ export default {
                 ink: '#0F1A15',
                 muted: '#5A6B62',
                 line: '#E2E8E4',
-                surface: '#F7F8F6',
+                surface: {
+                    DEFAULT: '#F7F8F6',
+                    base: 'rgb(var(--color-surface-base) / <alpha-value>)',
+                    card: 'rgb(var(--color-surface-card) / <alpha-value>)',
+                    hover: 'rgb(var(--color-surface-hover) / <alpha-value>)',
+                    active: 'rgb(var(--color-surface-active) / <alpha-value>)',
+                },
+                border: {
+                    default: 'rgb(var(--color-border-default) / <alpha-value>)',
+                },
+                content: {
+                    main: 'rgb(var(--color-content-main) / <alpha-value>)',
+                    dimmed: 'rgb(var(--color-content-dimmed) / <alpha-value>)',
+                },
                 navy: {
                     800: '#0f172a',
                     900: '#091e3a',

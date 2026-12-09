@@ -1,3 +1,14 @@
+        :root,
+        html.dark {
+            --color-surface-base: 2 6 23;
+            --color-surface-card: 15 23 42;
+            --color-surface-hover: 30 41 59;
+            --color-surface-active: 51 65 85;
+            --color-border-default: 51 65 85;
+            --color-content-main: 241 245 249;
+            --color-content-dimmed: 148 163 184;
+        }
+
         html.light {
             --app-bg: #f8fafc;
             --app-surface: rgba(255, 255, 255, 0.96);
@@ -6,7 +17,44 @@
             --app-text: #0f172a;
             --app-muted: #64748b;
             --tenant-gradient-end: rgba(255, 255, 255, 0.72);
+            --color-surface-base: 248 250 252;
+            --color-surface-card: 255 255 255;
+            --color-surface-hover: 241 245 249;
+            --color-surface-active: 226 232 240;
+            --color-border-default: 226 232 240;
+            --color-content-main: 15 23 42;
+            --color-content-dimmed: 100 116 139;
             color-scheme: light;
+        }
+
+        html.dark select option {
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+
+        html.dark input[type='checkbox']:not(:checked),
+        html.dark input[type='radio']:not(:checked) {
+            background-color: rgb(var(--color-surface-base));
+            border-color: rgb(var(--color-border-default));
+        }
+
+        html.dark .bg-light {
+            background-color: rgb(var(--color-surface-hover)) !important;
+            color: rgb(var(--color-content-main)) !important;
+            border-color: rgb(var(--color-border-default)) !important;
+        }
+
+        html.dark .table-light,
+        html.dark .table-light th,
+        html.dark .table-light td {
+            background-color: rgb(var(--color-surface-card)) !important;
+            color: rgb(var(--color-content-main)) !important;
+            border-color: rgb(var(--color-border-default)) !important;
+        }
+
+        html.dark .badge.bg-light.text-dark {
+            background-color: rgb(var(--color-surface-hover)) !important;
+            color: rgb(var(--color-content-main)) !important;
         }
 
         body {
@@ -736,7 +784,7 @@
             box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08) !important;
         }
 
-        html.light input,
+        html.light input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not([type='submit']):not([type='button']),
         html.light select,
         html.light textarea,
         html.light .form-control,
