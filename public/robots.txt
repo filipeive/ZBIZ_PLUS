@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+Allow: /sobre
+Allow: /termos
+Allow: /privacidade
+Allow: /contacto
+Disallow: /admin
+Disallow: /owner
+Disallow: /dashboard
+Disallow: /dash
+Disallow: /api
+Disallow: /storage
+Disallow: /pos
+Disallow: /settings
+Disallow: /users
+Disallow: /license
+Disallow: /register/success
+
+Sitemap: https://zbizplus.online/sitemap.xml
