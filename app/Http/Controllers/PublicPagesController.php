@@ -91,10 +91,22 @@ class PublicPagesController extends Controller
 
     public function sitemap(): Response
     {
-        $configuredBase = rtrim((string) config('app.url', 'https://zbizplus.online'), '/');
-        if (!str_starts_with($configuredBase, 'http') || str_contains($configuredBase, 'localhost') || str_contains($configuredBase, '127.0.0.1')) {
-            $configuredBase = 'https://zbizplus.online';
+        $rawAppUrl = (string) config('app.url', 'https://zbizplus.online');
+        $parsed = parse_url($rawAppUrl);
+        $host = strtolower((string) ($parsed['host'] ?? ''));
+
+        $isLocalOrPrivate = $host === ''
+            || in_array($host, ['localhost', '127.0.0.1', '::1'], true)
+            || str_ends_with($host, '.local')
+            || str_ends_with($host, '.test')
+            || preg_match('/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/', $host) === 1;
+
+        if ($isLocalOrPrivate) {
+            $host = 'zbizplus.online';
         }
+
+        $host = (string) preg_replace('/^www\./i', '', $host);
+        $configuredBase = 'https://' . $host;
 
         $today = now()->toDateString();
         $entries = [

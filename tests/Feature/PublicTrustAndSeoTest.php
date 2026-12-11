@@ -147,4 +147,53 @@ class PublicTrustAndSeoTest extends TestCase
         $httpsResponse->assertStatus(200)
             ->assertHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
+
+    public function test_all_public_pages_include_canonical_link_tag(): void
+    {
+        foreach (['/', '/sobre', '/termos', '/privacidade', '/contacto', '/login', '/register'] as $uri) {
+            $html = $this->get($uri)->assertStatus(200)->getContent();
+            $this->assertMatchesRegularExpression('/<link\s+rel="canonical"\s+href="[^"]+">/i', $html, "Página {$uri} deve conter tag canonical");
+        }
+    }
+
+    public function test_force_canonical_url_redirects_www_and_http_to_https_non_www(): void
+    {
+        config(['app.url' => 'https://zbizplus.online']);
+
+        $this->get('http://zbizplus.online/sobre?ref=gsc')
+            ->assertStatus(301)
+            ->assertHeader('Location', 'https://zbizplus.online/sobre?ref=gsc');
+
+        $this->get('http://www.zbizplus.online/sobre')
+            ->assertStatus(301)
+            ->assertHeader('Location', 'https://zbizplus.online/sobre');
+
+        $this->get('https://www.zbizplus.online/')
+            ->assertStatus(301)
+            ->assertHeader('Location', 'https://zbizplus.online/');
+
+        $canonicalPage = $this->get('https://zbizplus.online/sobre');
+        $canonicalPage->assertStatus(200);
+        $this->assertStringContainsString(
+            '<link rel="canonical" href="https://zbizplus.online/sobre">',
+            $canonicalPage->getContent()
+        );
+
+        $acmeResponse = $this->get('http://zbizplus.online/.well-known/acme-challenge/test');
+        $this->assertNotEquals(301, $acmeResponse->getStatusCode());
+    }
+
+    public function test_sitemap_xml_strips_www_and_forces_https(): void
+    {
+        config(['app.url' => 'http://www.zbizplus.online']);
+
+        $sitemap = $this->get('https://zbizplus.online/sitemap.xml');
+        $sitemap->assertStatus(200);
+        $xml = $sitemap->getContent();
+
+        $this->assertStringContainsString('<loc>https://zbizplus.online/</loc>', $xml);
+        $this->assertStringContainsString('<loc>https://zbizplus.online/sobre</loc>', $xml);
+        $this->assertStringNotContainsString('www.zbizplus.online', $xml);
+        $this->assertStringNotContainsString('http://zbizplus.online', $xml);
+    }
 }

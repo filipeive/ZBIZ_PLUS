@@ -27,13 +27,13 @@
 <title>{{ $seo['title'] ?? 'ZBIZ+ | Sistema de gestão' }}</title>
 <meta name="description" content="{{ $seo['meta_description'] ?? '' }}">
 <meta name="robots" content="index, follow">
-<link rel="canonical" href="{{ url('/') }}">
+<link rel="canonical" href="{{ url()->current() }}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_MZ">
 <meta property="og:site_name" content="ZBizPlus · FDS Multiservices">
 <meta property="og:title" content="{{ $seo['title'] ?? 'ZBIZ+ | Sistema de gestão' }}">
 <meta property="og:description" content="{{ $seo['meta_description'] ?? '' }}">
-<meta property="og:url" content="{{ url('/') }}">
+<meta property="og:url" content="{{ url()->current() }}">
 <link rel="manifest" href="{{ asset('manifest.json') }}">
 <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
