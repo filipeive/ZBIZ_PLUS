@@ -18,9 +18,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#1e293b">
     <title>@yield('title', 'Acesso') - {{ $brandName }}</title>
+    <link rel="canonical" href="{{ url()->current() }}">
     <link rel="icon" type="image/png" href="{{ $brandLogo ?? asset('favicon.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+    <x-public.schema-org />
 
     <script>
         (function() {
@@ -103,17 +105,18 @@
             <div class="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 text-center">
                 <p class="text-[11px] text-slate-400 dark:text-slate-500">
                     Precisa de apoio técnico?
-                    <a href="https://wa.me/258862134230" target="_blank" class="font-semibold text-sky-600 dark:text-sky-400 hover:underline ml-0.5">
-                        WhatsApp Suporte
-                    </a>
+                    <x-public.protected-contact
+                        type="whatsapp"
+                        value="258862134230"
+                        label="WhatsApp Suporte"
+                        class="font-semibold text-sky-600 dark:text-sky-400 hover:underline ml-0.5"
+                    />
                 </p>
             </div>
         </div>
     </main>
 
-    <div class="w-full pb-4 sm:pb-6 text-center text-xs text-white/60">
-        <p>© {{ date('Y') }} {{ $brandName }}. Todos os direitos reservados · Fdsmultiservices</p>
-    </div>
+    <x-public.footer variant="auth" />
 
     @includeIf('partials.toasts')
     @stack('scripts')

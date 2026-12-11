@@ -16,7 +16,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pré-Registo Empresarial - ZBIZ+ | Moçambique</title>
+    <link rel="canonical" href="{{ url()->current() }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <x-public.schema-org />
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
@@ -461,18 +463,9 @@
             </div>
         </div>
 
-        <!-- Footer Watermark -->
-        <div class="mt-8 text-center text-[11px] text-white/70 space-y-1">
-            <p>Desenvolvido por <strong class="text-white">Fdsmultiservices</strong></p>
-            <div class="flex items-center justify-center gap-3 text-white/70">
-                <a href="https://wa.me/258862134230" target="_blank" class="hover:text-emerald-400 transition inline-flex items-center gap-1">
-                    <i class="fa-brands fa-whatsapp text-emerald-400"></i> (+258) 86 213 4230
-                </a>
-                <span>•</span>
-                <a href="mailto:fdsmultiservices@gmail.com" class="hover:text-emerald-400 transition inline-flex items-center gap-1">
-                    <i class="fa-solid fa-envelope text-orange-400"></i> fdsmultiservices@gmail.com
-                </a>
-            </div>
+        <!-- Footer Global -->
+        <div class="mt-6">
+            <x-public.footer variant="auth" />
         </div>
 
     </div>

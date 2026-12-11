@@ -26,11 +26,20 @@
 <meta name="apple-mobile-web-app-title" content="ZBIZ+">
 <title>{{ $seo['title'] ?? 'ZBIZ+ | Sistema de gestão' }}</title>
 <meta name="description" content="{{ $seo['meta_description'] ?? '' }}">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="{{ url('/') }}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_MZ">
+<meta property="og:site_name" content="ZBizPlus · FDS Multiservices">
+<meta property="og:title" content="{{ $seo['title'] ?? 'ZBIZ+ | Sistema de gestão' }}">
+<meta property="og:description" content="{{ $seo['meta_description'] ?? '' }}">
+<meta property="og:url" content="{{ url('/') }}">
 <link rel="manifest" href="{{ asset('manifest.json') }}">
 <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
 <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 @vite(['resources/css/app.css', 'resources/js/app.js'])
+<x-public.schema-org />
 <style>
   [x-cloak] { display: none !important; }
   body { font-variant-numeric: tabular-nums; }
@@ -82,9 +91,15 @@ x-data="{
         <span>{{ $topbar['ios_label'] ?? '' }}</span>
       </a>
       <span class="hidden sm:inline text-line">|</span>
-      <a href="{{ LandingPageContentService::safeUrl($topbar['whatsapp_url'] ?? 'https://wa.me/258862134230') }}" target="_blank" rel="noopener noreferrer" class="hidden sm:inline font-medium hover:text-brand transition-colors">
-        {{ $topbar['whatsapp_label'] ?? '' }}
-      </a>
+      @php
+        $topWaDigits = preg_replace('/[^\d]/', '', (string) ($topbar['whatsapp_url'] ?? '258862134230')) ?: '258862134230';
+      @endphp
+      <x-public.protected-contact
+        type="whatsapp"
+        :value="$topWaDigits"
+        :label="$topbar['whatsapp_label'] ?? '+258 86 21 34 230'"
+        class="hidden sm:inline font-medium hover:text-brand transition-colors"
+      />
     </div>
   </div>
 </div>
@@ -396,7 +411,15 @@ x-data="{
           </a>
           <p class="text-xs text-muted leading-relaxed pt-2 border-t border-line">
             {{ $segments['side_footer_prefix'] ?? '' }} <strong class="text-ink">{{ $segments['side_footer_highlight'] ?? '' }}</strong>.
-            <a class="font-semibold text-brand hover:underline" href="{{ LandingPageContentService::safeUrl($segments['side_whatsapp_url'] ?? 'https://wa.me/258862134230') }}" target="_blank" rel="noopener noreferrer">{{ $segments['side_whatsapp_label'] ?? '' }}</a>.
+            @php
+              $segWaDigits = preg_replace('/[^\d]/', '', (string) ($segments['side_whatsapp_url'] ?? '258862134230')) ?: '258862134230';
+            @endphp
+            <x-public.protected-contact
+              type="whatsapp"
+              :value="$segWaDigits"
+              :label="$segments['side_whatsapp_label'] ?? '+258 86 21 34 230'"
+              class="font-semibold text-brand hover:underline"
+            />.
           </p>
         </div>
       </div>
@@ -558,15 +581,17 @@ x-data="{
       <h2 class="mt-2 text-3xl sm:text-[2rem] font-bold tracking-tight">{{ $trial['title'] ?? '' }}</h2>
       <p class="mt-4 text-muted leading-relaxed max-w-md">{{ $trial['description'] ?? '' }}</p>
       @php
-        $waNum = preg_replace('/[^\d]/', '', (string) ($trial['whatsapp_number'] ?? '258862134230'));
-        $waMsg = rawurlencode((string) ($trial['whatsapp_message'] ?? ''));
+        $waNum = preg_replace('/[^\d]/', '', (string) ($trial['whatsapp_number'] ?? '258862134230')) ?: '258862134230';
+        $waMsg = (string) ($trial['whatsapp_message'] ?? '');
       @endphp
-      <a href="https://wa.me/{{ $waNum }}?text={{ $waMsg }}"
-         target="_blank" rel="noopener noreferrer"
+      <x-public.protected-contact
+         type="whatsapp"
+         :value="$waNum"
+         :message="$waMsg"
+         :label="$trial['whatsapp_label'] ?? 'Falar no WhatsApp: +258 86 21 34 230'"
          class="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline">
-        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.123.554 4.118 1.526 5.85L.057 23.5a.75.75 0 00.92.92l5.65-1.47A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.72 9.72 0 01-4.95-1.35l-.35-.21-3.68.96.98-3.58-.23-.37A9.72 9.72 0 012.25 12 9.75 9.75 0 0112 2.25 9.75 9.75 0 0121.75 12 9.75 9.75 0 0112 21.75z"/></svg>
-        {{ $trial['whatsapp_label'] ?? '' }}
-      </a>
+        <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.123.554 4.118 1.526 5.85L.057 23.5a.75.75 0 00.92.92l5.65-1.47A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.72 9.72 0 01-4.95-1.35l-.35-.21-3.68.96.98-3.58-.23-.37A9.72 9.72 0 012.25 12 9.75 9.75 0 0112 2.25 9.75 9.75 0 0121.75 12 9.75 9.75 0 0112 21.75z"/></svg>
+      </x-public.protected-contact>
     </div>
     <form method="GET" action="{{ route('register') }}"
           class="lg:col-span-7 bg-surface border border-line rounded-xl p-6 sm:p-8 space-y-5 shadow-soft">
@@ -622,26 +647,8 @@ x-data="{
 @endif
 
 @if(!empty($footer['is_visible']))
-{{-- Rodapé --}}
-<footer class="border-t border-line py-12 text-sm text-muted bg-white">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-    <div class="flex items-center gap-3">
-      <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-ink overflow-hidden">
-        <img src="{{ asset('favicon.png') }}" alt="{{ ($footer['brand_name'] ?? 'ZBIZ') . ($footer['brand_accent'] ?? '+') }}" class="h-6 w-6 object-contain">
-      </span>
-      <div>
-        <span class="font-bold text-ink">{{ $footer['brand_name'] ?? 'ZBIZ' }}<span class="text-brand">{{ $footer['brand_accent'] ?? '+' }}</span></span>
-        <span class="ml-2 text-muted">{{ $footer['developer_credit'] ?? '' }}</span>
-      </div>
-    </div>
-    <div class="flex flex-wrap gap-x-6 gap-y-2">
-      <a href="{{ LandingPageContentService::safeUrl($footer['apk_url'] ?? 'downloads/zbiz-plus.apk') }}" download class="font-medium text-brand hover:underline">{{ $footer['apk_label'] ?? '' }}</a>
-      <a href="{{ LandingPageContentService::safeUrl($footer['whatsapp_url'] ?? 'https://wa.me/258862134230') }}" target="_blank" rel="noopener noreferrer" class="hover:text-ink transition-colors">{{ $footer['whatsapp_label'] ?? '' }}</a>
-      <a href="{{ LandingPageContentService::safeUrl($footer['email_url'] ?? 'mailto:fdsmultiservices@gmail.com') }}" class="hover:text-ink transition-colors">{{ $footer['email_label'] ?? '' }}</a>
-    </div>
-    <div class="text-muted">&copy; {{ date('Y') }} {{ $footer['copyright_brand'] ?? 'ZBIZ+' }}</div>
-  </div>
-</footer>
+{{-- Rodapé Global --}}
+<x-public.footer variant="light" :cms-footer="$footer" />
 @endif
 
 <script>

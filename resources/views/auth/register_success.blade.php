@@ -132,12 +132,17 @@
 
             <!-- Action buttons -->
             <div class="space-y-3">
-                <a href="https://wa.me/258862134230?text={{ urlencode('Olá Fdsmultiservices, acabei de fazer o pré-registo no ZBIZ+ para a empresa ' . session('reg_company_name') . ' e gostaria de acelerar a aprovação do meu acesso.') }}" 
-                   target="_blank"
-                   class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition transform active:scale-95">
-                    <i class="fa-brands fa-whatsapp text-lg"></i>
-                    <span>Contactar Administrador no WhatsApp</span>
-                </a>
+                @php
+                    $regWaMessage = 'Olá FDS Multiservices, acabei de fazer o pré-registo no ZBizPlus para a empresa ' . session('reg_company_name') . ' e gostaria de acelerar a aprovação do meu acesso.';
+                @endphp
+                <x-public.protected-contact
+                   type="whatsapp"
+                   value="258862134230"
+                   :message="$regWaMessage"
+                   label="Contactar Administrador no WhatsApp"
+                   icon="fa-brands fa-whatsapp text-lg"
+                   class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition transform active:scale-95"
+                />
                 
                 <a href="/" 
                    class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 transition">
@@ -147,29 +152,27 @@
             </div>
 
             <!-- Support info -->
-            <div class="mt-6 pt-4 border-t border-slate-800/60 text-center text-xs text-slate-400">
-                <span>Dúvidas ou Suporte Imediato? WhatsApp: </span>
-                <a href="https://wa.me/258862134230" target="_blank" class="text-emerald-400 font-bold hover:underline">
-                    (+258) 86 213 4230
-                </a>
-                <span class="text-slate-600 mx-1">•</span>
-                <span>Email: fdsmultiservices@gmail.com</span>
+            <div class="mt-6 pt-4 border-t border-slate-800/60 text-center text-xs text-slate-400 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                <span>Suporte Imediato:</span>
+                <x-public.protected-contact
+                    type="whatsapp"
+                    value="258862134230"
+                    label="+258 86 21 34 230"
+                    class="text-emerald-400 font-bold hover:underline"
+                />
+                <span class="text-slate-600">•</span>
+                <x-public.protected-contact
+                    type="email"
+                    value="support@zbizplus.online"
+                    class="text-sky-400 font-semibold hover:underline"
+                />
             </div>
 
         </div>
 
-        <!-- Footer Watermark -->
-        <div class="mt-8 text-center text-[11px] text-white/70 space-y-1">
-            <p>Desenvolvido por <strong class="text-white">Fdsmultiservices</strong></p>
-            <div class="flex items-center justify-center gap-3 text-white/70">
-                <a href="https://wa.me/258862134230" target="_blank" class="hover:text-emerald-400 transition inline-flex items-center gap-1">
-                    <i class="fa-brands fa-whatsapp text-emerald-400"></i> (+258) 86 213 4230
-                </a>
-                <span>•</span>
-                <a href="mailto:fdsmultiservices@gmail.com" class="hover:text-emerald-400 transition inline-flex items-center gap-1">
-                    <i class="fa-solid fa-envelope text-orange-400"></i> fdsmultiservices@gmail.com
-                </a>
-            </div>
+        <!-- Footer Global -->
+        <div class="mt-6">
+            <x-public.footer variant="auth" />
         </div>
 
     </div>

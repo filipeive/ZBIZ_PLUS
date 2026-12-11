@@ -22,6 +22,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\Auth\PasswordChangeController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\PublicPagesController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\DocumentTemplateController;
 use App\Http\Controllers\BranchController;
@@ -36,6 +37,16 @@ use App\Http\Controllers\QuotationController;
 Route::match(['GET', 'HEAD'], '/', [LandingController::class, 'index'])->name('landing');
 Route::match(['GET', 'HEAD'], '/zbiz_plus', [LandingController::class, 'index']);
 Route::match(['GET', 'HEAD'], '/reprosys', [LandingController::class, 'index']);
+
+// Páginas Institucionais, Legais e SEO Técnico
+Route::get('/sobre', [PublicPagesController::class, 'about'])->name('public.about');
+Route::get('/termos', [PublicPagesController::class, 'terms'])->name('public.terms');
+Route::get('/privacidade', [PublicPagesController::class, 'privacy'])->name('public.privacy');
+Route::get('/contacto', [PublicPagesController::class, 'contact'])->name('public.contact');
+Route::post('/contacto', [PublicPagesController::class, 'submitContact'])
+    ->middleware('throttle:5,1')
+    ->name('public.contact.submit');
+Route::get('/sitemap.xml', [PublicPagesController::class, 'sitemap'])->name('public.sitemap');
 
 // Registro protegido com senha administrativa
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
