@@ -31,10 +31,11 @@
 
 {{-- Coluna Direita (Desktop) / Sider Drawer (Mobile & Tablet < 1024px) --}}
 <div id="mobile-cart-sider"
-     class="hidden lg:block lg:col-span-5 fixed inset-x-0 top-0 bottom-[68px] z-50 lg:static lg:inset-auto lg:z-auto bg-slate-950/60 lg:bg-transparent backdrop-blur-xs lg:backdrop-blur-none"
+     class="sales-cart-col hidden lg:block lg:col-span-5 min-w-0 max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-[68px] max-lg:z-50"
      x-data="{ showCustomDate: {{ $isManual ? 'true' : 'false' }} }">
     
-    <div class="w-full max-w-md lg:max-w-none ml-auto h-full lg:h-auto overflow-y-auto lg:overflow-visible bg-white dark:bg-slate-900 border-l lg:border border-slate-200 dark:border-slate-800 lg:rounded-2xl shadow-2xl lg:shadow-sm p-4 sm:p-5 transition lg:sticky lg:top-6 flex flex-col justify-between">
+    <div id="mobile-cart-sider-panel"
+         class="sales-cart-panel w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 lg:rounded-2xl shadow-sm p-4 sm:p-5 transition flex flex-col justify-between max-lg:max-w-md max-lg:ml-auto max-lg:h-full max-lg:overflow-y-auto max-lg:border-y-0 max-lg:border-r-0 max-lg:rounded-none">
         
         {{-- Cabeçalho do Carrinho / Sider --}}
         <div class="flex items-center justify-between pb-3.5 border-b border-slate-200 dark:border-slate-800">
@@ -279,7 +280,7 @@
             <input type="hidden" name="general_discount_reason" id="hidden-general-discount-reason">
 
             {{-- Rodapé Fixo no Mobile Sider: Botão Principal de Conclusão + Operações Secundárias --}}
-            <div class="sticky bottom-0 z-10 bg-white dark:bg-slate-900 pt-2.5 pb-1 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
+            <div id="cart-actions-footer" class="sales-cart-actions bg-white dark:bg-slate-900 pt-3 pb-1 border-t border-slate-200/80 dark:border-slate-800 space-y-2 max-lg:sticky max-lg:bottom-0 max-lg:z-10">
                 <button type="submit" 
                         id="finalize-sale" 
                         disabled

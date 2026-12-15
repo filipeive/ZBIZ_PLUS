@@ -136,7 +136,7 @@
     </div>
 
     {{-- Layout Principal: 2 Colunas (Catálogo 7/12 e Carrinho 5/12) --}}
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div class="sales-workspace-grid grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         @include('sales.partials.catalog-panel')
         @include('sales.partials.cart-panel', ['isManual' => false])
     </div>

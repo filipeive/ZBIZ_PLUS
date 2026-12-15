@@ -85,3 +85,52 @@ test('compiled css bundle defines semantic dark/light theme tokens and classes',
         ->toContain('.text-content-main')
         ->toContain('.text-content-dimmed');
 });
+
+test('sales manual-create and create render non-floating desktop cart layout classes', function () {
+    $this->seed(\Database\Seeders\PlanSeeder::class);
+
+    $tenant = \App\Models\Tenant::create([
+        'name'          => 'FDS Multiservices Teste',
+        'slug'          => 'fds-teste-sales',
+        'business_type' => 'reprografia',
+        'status'        => 'active',
+    ]);
+
+    app(\App\Services\Billing\SubscriptionService::class)->startTrial($tenant, \App\Models\Plan::where('slug', 'enterprise_plus')->first() ?? \App\Models\Plan::firstOrFail());
+
+    $branch = \App\Models\Branch::create([
+        'tenant_id' => $tenant->id,
+        'name'      => 'Loja Principal',
+        'code'      => 'LP01',
+        'is_main'   => true,
+        'is_active' => true,
+    ]);
+
+    $adminRole = \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+
+    $adminUser = \App\Models\User::create([
+        'tenant_id' => $tenant->id,
+        'branch_id' => $branch->id,
+        'role_id'   => $adminRole->id,
+        'name'      => 'Admin Vendas',
+        'username'  => 'admin_vendas_layout',
+        'email'     => 'admin.vendas@fds.mz',
+        'password'  => bcrypt('password123'),
+        'is_active' => true,
+    ]);
+
+    foreach (['/sales/manual-create', '/sales/create'] as $uri) {
+        $response = $this->actingAs($adminUser)->get($uri);
+        $response->assertStatus(200);
+
+        $html = $response->getContent();
+        expect($html)
+            ->toContain('sales-workspace-grid')
+            ->toContain('sales-catalog-col')
+            ->toContain('id="mobile-cart-sider"')
+            ->toContain('id="mobile-cart-sider-panel"')
+            ->toContain('id="cart-actions-footer"');
+
+        expect($html)->not->toMatch('/<div\s+id="mobile-cart-sider"[^>]*bg-slate-950\/60/');
+    }
+});

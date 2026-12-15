@@ -1,5 +1,5 @@
-// ZBIZ+ PWA Service Worker v1.0.23 (Local Assets & Safe Offline Cache)
-const CACHE_NAME = 'zbiz-pwa-v2';
+// ZBIZ+ PWA Service Worker v1.0.24 (Local Assets & Safe Offline Cache)
+const CACHE_NAME = 'zbiz-pwa-v3';
 const STATIC_ASSETS = [
     '/favicon.png',
     '/favicon.ico',

@@ -3,7 +3,7 @@
     $promoCount = $products->filter(fn($p) => method_exists($p, 'isOnPromotion') && $p->isOnPromotion())->count();
 @endphp
 
-<div class="lg:col-span-7 space-y-4">
+<div class="sales-catalog-col lg:col-span-7 min-w-0 space-y-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden transition">
         
         {{-- Barra Superior: Título, Pesquisa e Filtro por Categoria --}}
