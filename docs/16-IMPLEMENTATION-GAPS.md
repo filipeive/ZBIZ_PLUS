@@ -38,7 +38,9 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 
 ### 1.6 Modo suporte confia apenas na sessão — IMPLEMENTED (ramo `feature/security-data-integrity`) · P2
 - **Correcção:** `IdentifyTenant` só aceita modo suporte para super admin com `support_owner_id` igual ao seu id; caso contrário limpa as chaves e regista. `current_tenant_id` da sessão só vale para super admin. Início e fim do modo suporte registados em log.
-- **Aceitação:** `tests/Feature/Security/SupportModeAuthorizationTest.php`.
+- **Route model binding:** tenant resolvido antes do binding e guarda genérico `EnforceTenantRouteBindings` (404 para modelo vinculado de outro tenant, web e API).
+- **Aceitação:** `tests/Feature/Security/SupportModeAuthorizationTest.php`, `TenantRouteBindingTest.php`.
+- **Restante:** ver `docs/TENANT-ISOLATION-VALIDACAO-2026-12.md` (operações fora do HTTP, contas sem tenant, linhas filhas sem `tenant_id`).
 
 ### 1.7 Regras `exists` sem tenant — PARTIALLY IMPLEMENTED · P2
 - Corrigido: finanças (conta, filial), consultas entre filiais, funcionário em dívidas.

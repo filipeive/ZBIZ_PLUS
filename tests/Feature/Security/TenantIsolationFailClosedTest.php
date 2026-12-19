@@ -67,6 +67,9 @@ class TenantIsolationFailClosedTest extends TestCase
             'tables' => RestaurantTable::pluck('name')->all(),
             'tenant' => app(TenantContext::class)->getTenantId(),
         ]));
+        Route::middleware('web')->get('/__probe/explode', function () {
+            throw new \RuntimeException('falha simulada');
+        });
     }
 
     private function makeTenant(string $name, string $slug, Plan $plan): array
@@ -192,5 +195,70 @@ class TenantIsolationFailClosedTest extends TestCase
         $context->setTenant($this->tenantB);
         $this->assertSame('Senhorio da Empresa B', Setting::get('rent_contract_landlord_name'));
         $this->assertSame(3, Setting::where('key', 'rent_contract_landlord_name')->count());
+    }
+
+    // ---- Ciclo de vida do TenantContext (processos persistentes) ----
+
+    public function test_context_from_previous_request_does_not_leak_into_next_guest_request(): void
+    {
+        // Mesma instância da aplicação e do singleton TenantContext, como num worker persistente.
+        $this->actingAs($this->adminA)->getJson('/__probe/tenant-scope')
+            ->assertJson(['tenant' => $this->tenantA->id, 'products' => 1]);
+
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
+
+        $this->getJson('/__probe/tenant-scope')
+            ->assertJson(['tenant' => null, 'products' => 0, 'tables' => []]);
+    }
+
+    public function test_context_from_previous_request_does_not_leak_into_tenantless_user_request(): void
+    {
+        $this->actingAs($this->adminA)->getJson('/__probe/tenant-scope')
+            ->assertJson(['tenant' => $this->tenantA->id]);
+
+        $this->actingAs($this->tenantlessUser())->getJson('/__probe/tenant-scope')
+            ->assertJson(['tenant' => null, 'products' => 0]);
+    }
+
+    public function test_enforcing_is_disabled_even_when_the_request_throws(): void
+    {
+        $context = app(TenantContext::class);
+
+        $this->actingAs($this->adminA)->get('/__probe/explode')->assertStatus(500);
+
+        $this->assertFalse($context->isEnforcing());
+        $this->assertFalse($context->isBypassed());
+    }
+
+    public function test_bypass_flag_is_restored_when_callback_throws(): void
+    {
+        $context = app(TenantContext::class);
+
+        try {
+            $context->withoutTenant(function () {
+                throw new \RuntimeException('falha dentro do bypass');
+            });
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertFalse($context->isBypassed());
+    }
+
+    public function test_demo_login_user_without_tenant_cannot_read_any_tenant_data(): void
+    {
+        // DemoUserSeeder cria demo@reprosys.com como admin SEM tenant. Antes do fail-closed,
+        // o login público /demo-login dava acesso aos dados de todos os tenants.
+        User::create([
+            'tenant_id' => null, 'branch_id' => null, 'role_id' => $this->adminRole->id,
+            'name' => 'Visitante Demonstrativo', 'email' => 'demo@reprosys.com',
+            'password' => Hash::make('demo123'), 'is_active' => true,
+        ]);
+
+        $this->post('/demo-login')->assertRedirect();
+        $this->assertAuthenticated();
+
+        $this->getJson('/__probe/tenant-scope')->assertJson(['products' => 0, 'tables' => [], 'tenant' => null]);
+        $this->get(route('dashboard.index'))->assertForbidden();
     }
 }

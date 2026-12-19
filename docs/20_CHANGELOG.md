@@ -13,6 +13,8 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - Novo middleware `tenant.required`: utilizador autenticado sem tenant (não super admin) recebe 403 nas rotas de tenant (web e API).
 - Modo suporte exige super admin e `support_owner_id` igual ao utilizador; sessões inválidas são descartadas e registadas. Início e fim do modo suporte ficam em log.
 - `current_tenant_id` da sessão só é aceite para super admin.
+- Route model binding limitado ao tenant activo: `IdentifyTenant` corre antes de `SubstituteBindings` e o novo guarda `EnforceTenantRouteBindings` devolve 404 a modelos vinculados de outro tenant (web e API), incluindo o super admin em modo suporte e modelos sem scope (`User`, `Branch`).
+- `TenantContext` reposto no início de cada pedido (sem herança de tenant entre pedidos em processos persistentes).
 - `RestaurantTable` e `CashShiftAudit` passam a usar `BelongsToTenant`.
 - `Setting::get/set` deixam de ler ou escrever definições de outro tenant.
 - Teste de arquitectura para modelos com `tenant_id` sem scope.

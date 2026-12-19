@@ -24,11 +24,25 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             \App\Http\Middleware\IdentifyTenant::class,
+            \App\Http\Middleware\EnforceTenantRouteBindings::class,
         ]);
 
         $middleware->api(append: [
             \App\Http\Middleware\IdentifyTenant::class,
+            \App\Http\Middleware\EnforceTenantRouteBindings::class,
         ]);
+
+        // O tenant tem de estar resolvido ANTES do route model binding, para que o
+        // TenantScope (e o modo suporte) se apliquem aos modelos vinculados; o guarda
+        // de bindings corre logo DEPOIS, para verificar também modelos sem scope.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            prepend: \App\Http\Middleware\IdentifyTenant::class,
+        );
+        $middleware->appendToPriorityList(
+            after: \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            append: \App\Http\Middleware\EnforceTenantRouteBindings::class,
+        );
 
         $middleware->alias([
             'tenant'        => \App\Http\Middleware\IdentifyTenant::class,
