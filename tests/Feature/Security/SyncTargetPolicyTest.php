@@ -186,18 +186,28 @@ class SyncTargetPolicyTest extends TestCase
             ->assertSessionHasNoErrors();
     }
 
+    private function tenantBackup(string $filename): \App\Models\BackupRecord
+    {
+        $this->tmpStorage ??= sys_get_temp_dir() . '/c9-sync-' . bin2hex(random_bytes(6));
+        File::ensureDirectoryExists($this->tmpStorage . '/app/backups');
+        $this->app->useStoragePath($this->tmpStorage);
+        File::put($this->tmpStorage . '/app/backups/' . $filename, "-- fake\n");
+
+        return \App\Models\BackupRecord::create([
+            'uuid' => (string) \Illuminate\Support\Str::uuid(), 'scope' => 'tenant', 'tenant_id' => $this->tenantA->id,
+            'filename' => $filename, 'size_bytes' => 8, 'source' => 'web',
+        ]);
+    }
+
     public function test_web_backup_push_uses_only_configured_destination(): void
     {
-        $this->tmpStorage = sys_get_temp_dir() . '/c9-sync-' . bin2hex(random_bytes(6));
-        File::makeDirectory($this->tmpStorage . '/app/backups', 0700, true);
-        $this->app->useStoragePath($this->tmpStorage);
-        File::put($this->tmpStorage . '/app/backups/backup_t' . $this->tenantA->id . '_x.sql', "-- fake\n");
+        $record = $this->tenantBackup('backup_t' . $this->tenantA->id . '_x.sql');
 
         // Destino interno guardado: nada é enviado.
         $this->setTenantSetting('cloud_sync_url', 'https://internal.zbiz.test/api/sync/ingest');
         $this->setTenantSetting('cloud_sync_token', self::TOKEN_A);
         Http::fake();
-        $this->actAsTenantUser($this->adminA)->post('/settings/backups/backup_t' . $this->tenantA->id . '_x.sql/cloud-push', [
+        $this->actAsTenantUser($this->adminA)->post('/settings/backups/' . $record->uuid . '/cloud-push', [
             'cloud_url' => 'https://attacker.invalid/x',
         ])->assertSessionHas('error');
         Http::assertNothingSent();
@@ -205,7 +215,7 @@ class SyncTargetPolicyTest extends TestCase
         // Destino autorizado: enviado para o host configurado, nunca para o do pedido.
         $this->setTenantSetting('cloud_sync_url', 'https://cloud.zbiz.test/api/sync/ingest');
         Http::fake(['https://cloud.zbiz.test/*' => Http::response(['success' => true, 'message' => 'ok'], 200)]);
-        $this->actAsTenantUser($this->adminA)->post('/settings/backups/backup_t' . $this->tenantA->id . '_x.sql/cloud-push', [
+        $this->actAsTenantUser($this->adminA)->post('/settings/backups/' . $record->uuid . '/cloud-push', [
             'cloud_url' => 'https://attacker.invalid/x',
         ])->assertSessionHas('success');
         Http::assertSent(fn ($r) => $r->url() === 'https://cloud.zbiz.test/api/sync/backup-upload');
@@ -223,10 +233,7 @@ class SyncTargetPolicyTest extends TestCase
 
     public function test_backup_cloud_push_command_refuses_unlisted_destination(): void
     {
-        $this->tmpStorage = sys_get_temp_dir() . '/c9-sync-' . bin2hex(random_bytes(6));
-        File::makeDirectory($this->tmpStorage . '/app/backups', 0700, true);
-        $this->app->useStoragePath($this->tmpStorage);
-        File::put($this->tmpStorage . '/app/backups/b.sql', "-- fake\n");
+        $this->tenantBackup('b.sql');
         $this->setTenantSetting('cloud_sync_url', 'https://attacker.invalid/api/sync/ingest');
         $this->setTenantSetting('cloud_sync_token', self::TOKEN_A);
         Http::fake();

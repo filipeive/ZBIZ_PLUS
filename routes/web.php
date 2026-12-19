@@ -626,12 +626,14 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
         Route::post('/admin/settings', [AdminController::class, 'saveSettings'])->middleware('settings.integrations')->name('admin.settings.save');
         Route::post('/settings/sync/credentials', [\App\Http\Controllers\Settings\SyncSettingsController::class, 'update'])
             ->middleware('permissions:manage_integrations')->name('admin.sync.settings.update');
-        Route::post('/settings/backups/create', [AdminController::class, 'createBackup'])->name('admin.backup.create');
-        // C9.3: envio para a nuvem só para destinos configurados e validados no servidor.
-        Route::post('/settings/backups/create-and-push', [\App\Http\Controllers\Backups\BackupCloudPushController::class, 'createAndPush'])->name('admin.backup.create_and_push');
-        Route::post('/settings/backups/{filename}/cloud-push', [\App\Http\Controllers\Backups\BackupCloudPushController::class, 'push'])->name('admin.backup.cloud_push');
-        Route::get('/settings/backups/{filename}/download', [AdminController::class, 'downloadBackup'])->name('admin.backup.download');
-        Route::delete('/settings/backups/{filename}', [AdminController::class, 'deleteBackup'])->name('admin.backup.delete');
+        // C9.4: backups identificados por uuid, com propriedade verificada no servidor (BackupService).
+        Route::middleware('permissions:backup_system')->group(function () {
+            Route::post('/settings/backups/create', [\App\Http\Controllers\Backups\BackupController::class, 'store'])->name('admin.backup.create');
+            Route::post('/settings/backups/create-and-push', [\App\Http\Controllers\Backups\BackupController::class, 'createAndPush'])->name('admin.backup.create_and_push');
+            Route::post('/settings/backups/{backup}/cloud-push', [\App\Http\Controllers\Backups\BackupController::class, 'push'])->name('admin.backup.cloud_push');
+            Route::get('/settings/backups/{backup}/download', [\App\Http\Controllers\Backups\BackupController::class, 'download'])->name('admin.backup.download');
+            Route::delete('/settings/backups/{backup}', [\App\Http\Controllers\Backups\BackupController::class, 'destroy'])->name('admin.backup.delete');
+        });
         Route::post('/settings/sync/push', [AdminController::class, 'syncPush'])->name('admin.sync.push');
         Route::post('/settings/sync/test-connection', [\App\Http\Controllers\Sync\SyncConnectionController::class, 'test'])->name('admin.sync.test_connection');
         Route::prefix('documents/templates')->name('documents.templates.')->group(function () {
@@ -652,7 +654,7 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
     });
 
     Route::middleware('permissions:backup_system')->group(function () {
-        Route::post('/admin/backup', [AdminController::class, 'createBackup']);
+        Route::post('/admin/backup', [\App\Http\Controllers\Backups\BackupController::class, 'store']);
     });
 
     Route::middleware('permissions:view_logs')->group(function () {

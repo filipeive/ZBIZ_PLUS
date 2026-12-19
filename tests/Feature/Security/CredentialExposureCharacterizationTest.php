@@ -219,8 +219,11 @@ class CredentialExposureCharacterizationTest extends TestCase
         $this->assertNotEmpty(app(LicenseService::class)->verifyToken($issued['key_code'])['payload']);
     }
 
-    /** C8-10: a lista de backups mostra ficheiros de outros tenants e o download não verifica a posse. */
-    public function test_c8_10_backups_are_listed_and_downloadable_across_tenants(): void
+    /**
+     * C8-10 — CORRIGIDO em C9.4 (expectativa invertida): o dump antigo de outra empresa
+     * (que contém toda a base de dados) não é listado nem descarregável por um tenant.
+     */
+    public function test_c8_10_backups_are_not_listed_or_downloadable_across_tenants(): void
     {
         $this->tmpStorage = sys_get_temp_dir() . '/c8-storage-' . bin2hex(random_bytes(6));
         File::makeDirectory($this->tmpStorage . '/app/backups', 0700, true);
@@ -229,8 +232,9 @@ class CredentialExposureCharacterizationTest extends TestCase
         $foreign = 'backup_t' . $this->tenantB->id . '_20260101_000000.sql';
         File::put($this->tmpStorage . '/app/backups/' . $foreign, "-- fake dump C8\n");
 
-        $this->actingAs($this->adminA)->get('/settings')->assertOk()->assertSee($foreign, false);
-        $this->actingAs($this->adminA)->get('/settings/backups/' . $foreign . '/download')->assertOk();
+        $this->actingAs($this->adminA)->get('/settings')->assertOk()->assertDontSee($foreign, false);
+        $this->actingAs($this->adminA)->get('/settings/backups/' . $foreign . '/download')->assertNotFound();
+        $this->assertFileExists($this->tmpStorage . '/app/backups/' . $foreign);
     }
 
     /** C8-11: o registo público da API cria um utilizador em qualquer tenant e devolve um token Sanctum. */

@@ -17,7 +17,7 @@ class BackupCloudPushCommand extends Command
      */
     protected $signature = 'zbiz:backup-cloud-push 
                             {filename? : Ficheiro específico de backup para enviar}
-                            {--tenant= : ID do Tenant associado ao backup}
+                            {--tenant= : (Obsoleto desde C9.4) o tenant é o dono registado do backup}
                             {--create : Criar um novo backup antes de enviar}';
 
     /**
@@ -32,67 +32,31 @@ class BackupCloudPushCommand extends Command
      */
     public function handle(): int
     {
-        $backupPath = storage_path('app/backups');
-        if (!File::exists($backupPath)) {
-            File::makeDirectory($backupPath, 0755, true);
-        }
+        $backups = app(\App\Services\Backups\BackupService::class);
 
-        $tenantId = $this->option('tenant');
-        $tenant = $tenantId ? Tenant::find($tenantId) : Tenant::first();
-
-        // Se solicitado criação de novo backup ou se não houver backups
+        // C9.4: criação e localização pelo BackupService (registo de propriedade; password nunca na linha de comandos).
         $filename = $this->argument('filename');
         if ($this->option('create') || !$filename) {
             $this->info('📦 A gerar novo dump de base de dados para o backup...');
-            $prefix = 'backup_t' . ($tenant?->id ?? '1') . '_';
-            $generatedFilename = $prefix . date('Y-m-d_H-i-s') . '.sql';
-            $filePath = $backupPath . '/' . $generatedFilename;
-
-            $dbName = config('database.connections.mysql.database', env('DB_DATABASE', 'zbizplus_db'));
-            $dbUser = config('database.connections.mysql.username', env('DB_USERNAME', 'root'));
-            $dbPass = config('database.connections.mysql.password', env('DB_PASSWORD', ''));
-            $dbHost = config('database.connections.mysql.host', env('DB_HOST', '127.0.0.1'));
-            $dbPort = config('database.connections.mysql.port', env('DB_PORT', '3306'));
-
-            $passArg = $dbPass ? "--password=\"" . addcslashes($dbPass, '"') . "\"" : "";
-            $portArg = $dbPort ? "--port={$dbPort}" : "";
-            $command = "mysqldump --user=\"{$dbUser}\" {$passArg} --host=\"{$dbHost}\" {$portArg} \"{$dbName}\" > \"{$filePath}\" 2>/dev/null";
-            @exec($command);
-
-            if (!File::exists($filePath) || File::size($filePath) === 0) {
-                // Fallback gerador nativo
-                $sql = "-- ZBIZ+ CLI BACKUP - " . date('Y-m-d H:i:s') . "\n";
-                $sql .= "SET FOREIGN_KEY_CHECKS=0;\n\n";
-                $tables = \Illuminate\Support\Facades\DB::select('SHOW TABLES');
-                $dbKey = "Tables_in_" . $dbName;
-                foreach ($tables as $tableObj) {
-                    $t = $tableObj->$dbKey ?? reset($tableObj);
-                    if (!$t) continue;
-                    $createTableRes = \Illuminate\Support\Facades\DB::select("SHOW CREATE TABLE `{$t}`");
-                    if (!empty($createTableRes)) {
-                        $sql .= "DROP TABLE IF EXISTS `{$t}`;\n" . ($createTableRes[0]->{'Create Table'} ?? '') . ";\n\n";
-                        $rows = \Illuminate\Support\Facades\DB::table($t)->get();
-                        foreach ($rows as $row) {
-                            $rowArr = (array)$row;
-                            $escapedValues = array_map(fn($v) => is_null($v) ? 'NULL' : "'" . addslashes((string)$v) . "'", array_values($rowArr));
-                            $sql .= "INSERT INTO `{$t}` (`" . implode('`, `', array_keys($rowArr)) . "`) VALUES (" . implode(', ', $escapedValues) . ");\n";
-                        }
-                        $sql .= "\n";
-                    }
-                }
-                $sql .= "SET FOREIGN_KEY_CHECKS=1;\n";
-                File::put($filePath, $sql);
-            }
-
-            $filename = $generatedFilename;
-            $this->info("✅ Novo ficheiro criado: {$filename} (" . round(File::size($filePath) / 1024, 1) . " KB)");
+            $record = $backups->create(null, 'cli');
+            $this->info("✅ Novo ficheiro criado: {$record->filename} (" . round($record->size_bytes / 1024, 1) . " KB)");
         } else {
-            $filePath = $backupPath . '/' . basename($filename);
-            if (!File::exists($filePath)) {
-                $this->error("Ficheiro de backup {$filename} não encontrado em {$backupPath}");
+            $backups->adoptLegacyFiles();
+            $record = \App\Models\BackupRecord::query()->where('filename', basename($filename))->first();
+            if (!$record || !File::isFile($backups->pathFor($record))) {
+                $this->error("Ficheiro de backup {$filename} não encontrado.");
                 return 1;
             }
         }
+
+        // O cofre da nuvem é por empresa: um dump de plataforma (todas as empresas) nunca é enviado.
+        if ($record->isPlatform() || !$record->tenant_id) {
+            $this->error('Backup de plataforma (todas as empresas): não é enviado para o cofre de uma empresa.');
+            return 1;
+        }
+        $tenant = Tenant::find($record->tenant_id);
+        $filename = $record->filename;
+        $filePath = $backups->pathFor($record);
 
         // Enviar para a nuvem (C9.3: destino e token só da configuração, validados pela política)
         $this->info("☁️ A preparar envio do backup para a Nuvem ZBIZ+...");

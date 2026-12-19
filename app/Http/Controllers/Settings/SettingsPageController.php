@@ -23,7 +23,19 @@ class SettingsPageController extends AdminController
 
         $license = $data['activeLicenseKey'] ?? null;
 
+        $backupService = app(\App\Services\Backups\BackupService::class);
+        $user = $request->user();
+
         return $view->with([
+            // C9.4: lista calculada pelo BackupService (só backups que o utilizador pode ver).
+            'backups'              => $user ? $backupService->visibleTo($user)->map(fn ($r) => [
+                'uuid'     => $r->uuid,
+                'filename' => $r->filename,
+                'scope'    => $r->scope,
+                'size'     => number_format($r->size_bytes / 1024, 1, ',', '.') . ' KB',
+                'date'     => optional($r->created_at)->format('d/m/Y H:i'),
+            ])->all() : [],
+            'canCreateBackup'      => $backupService->canCreate($user),
             'settings'             => SecretSettings::redact($data['settings'] ?? collect()),
             'secretStatus'         => SecretSettings::status($tenant),
             'canManageIntegrations' => (bool) $request->user()?->hasPermission('manage_integrations'),

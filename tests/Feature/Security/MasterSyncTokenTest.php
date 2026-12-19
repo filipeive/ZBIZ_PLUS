@@ -180,6 +180,10 @@ class MasterSyncTokenTest extends TestCase
         $this->isolateStorage();
         File::makeDirectory($this->tmpStorage . '/app/backups', 0700, true);
         File::put($this->tmpStorage . '/app/backups/backup_t1_fake.sql', "-- fake\n");
+        \App\Models\BackupRecord::create([
+            'uuid' => (string) \Illuminate\Support\Str::uuid(), 'scope' => 'tenant', 'tenant_id' => $this->tenantA->id,
+            'filename' => 'backup_t1_fake.sql', 'size_bytes' => 8, 'source' => 'web',
+        ]);
         Http::fake();
 
         $this->artisan('zbiz:backup-cloud-push', ['filename' => 'backup_t1_fake.sql', '--tenant' => $this->tenantA->id])

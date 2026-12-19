@@ -29,6 +29,7 @@ class TenantModelArchitectureTest extends TestCase
         \App\Models\UserActivity::class => 'Registos de login/logout são criados sem tenant_id; leitura filtrada por utilizador do tenant.',
         \App\Models\LicenseKey::class => 'Dados de plataforma geridos pelo dono e validados pela sincronização autenticada por licença.',
         \App\Models\LicenseAuditLog::class => 'Auditoria de licenças da plataforma, só acessível na consola do dono.',
+        \App\Models\BackupRecord::class => 'Inclui backups de plataforma (tenant_id nulo); toda a leitura e escrita passa pela autorização explícita do BackupService.',
     ];
 
     public function test_every_tenant_owned_model_uses_the_tenant_scope_or_is_a_justified_exception(): void

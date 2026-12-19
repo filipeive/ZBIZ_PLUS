@@ -539,6 +539,7 @@
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2.5">
+                    @if($canCreateBackup ?? false)
                     <form action="{{ route('admin.backup.create') }}" method="POST">
                         @csrf
                         <button type="submit" class="px-3.5 sm:px-4 py-2 sm:py-2.5 bg-surface-hover hover:bg-surface-active text-content-main border border-border-default font-bold text-xs rounded-xl shadow-lg transition flex items-center gap-2 cursor-pointer" title="Criar Backup Local (SQL)">
@@ -553,6 +554,12 @@
                             <span class="hidden sm:inline">Criar & Enviar Nuvem</span>
                         </button>
                     </form>
+                    @else
+                    <p class="text-[11px] text-content-dimmed max-w-xs">
+                        <i class="fa-solid fa-lock mr-1"></i>
+                        Neste servidor partilhado por várias empresas, os backups da base de dados são geridos pela plataforma.
+                    </p>
+                    @endif
                 </div>
             </div>
 
@@ -573,11 +580,14 @@
                                 <td class="py-3 px-4 font-mono font-bold text-content-main flex items-center gap-2">
                                     <i class="fa-solid fa-file-code text-purple-400"></i>
                                     {{ $b['filename'] }}
+                                    @if(($b['scope'] ?? '') === 'platform')
+                                        <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400" title="Dump de toda a base de dados (todas as empresas)">Plataforma</span>
+                                    @endif
                                 </td>
                                 <td class="py-3 px-3 font-mono text-content-dimmed">{{ $b['size'] }}</td>
                                 <td class="py-3 px-3 text-content-dimmed">{{ $b['date'] }}</td>
                                 <td class="py-3 px-4 text-right whitespace-nowrap">
-                                    <form action="{{ route('admin.backup.cloud_push', $b['filename']) }}" method="POST" class="inline">
+                                    <form action="{{ route('admin.backup.cloud_push', $b['uuid']) }}" method="POST" class="inline">
                                         @csrf
                                         <button type="submit" 
                                                 class="px-2.5 sm:px-3 py-1.5 bg-teal-500/10 hover:bg-teal-500/20 text-teal-400 border border-teal-500/20 rounded-lg text-xs font-bold transition inline-flex items-center gap-1.5 mr-2 cursor-pointer"
@@ -586,13 +596,13 @@
                                             <span class="hidden sm:inline">Enviar Nuvem</span>
                                         </button>
                                     </form>
-                                    <a href="{{ route('admin.backup.download', $b['filename']) }}" 
+                                    <a href="{{ route('admin.backup.download', $b['uuid']) }}" 
                                        class="px-2.5 sm:px-3 py-1.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/20 rounded-lg text-xs font-bold transition inline-flex items-center gap-1.5 mr-2"
                                        title="Descarregar cópia para o computador">
                                         <i class="fa-solid fa-download"></i>
                                         <span class="hidden sm:inline">Descarregar</span>
                                     </a>
-                                    <form action="{{ route('admin.backup.delete', $b['filename']) }}" method="POST" class="inline" onsubmit="return confirm('Tem a certeza que deseja eliminar permanentemente este ficheiro de backup?');">
+                                    <form action="{{ route('admin.backup.delete', $b['uuid']) }}" method="POST" class="inline" onsubmit="return confirm('Tem a certeza que deseja eliminar permanentemente este ficheiro de backup?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" 
