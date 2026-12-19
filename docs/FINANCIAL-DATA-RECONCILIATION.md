@@ -16,7 +16,7 @@ Ramo: `feature/security-data-integrity`. Estado: **não pronto para produção**
 
 ### 1.1 Origem do problema
 
-- A migração `2026_04_15_120000_add_financial_account_id_to_expenses_table` insere contas **sem tenant** ("Caixa Principal", "Carteira Móvel", "Conta Bancaria") quando `financial_accounts` está vazia. Numa base nova isto acontece sempre: foi confirmado num `migrate:fresh` na base descartável, que criou as contas 1, 2 e 3 com `tenant_id` NULL.
+- A migração `2026_04_15_120000_add_financial_account_id_to_expenses_table` insere contas **sem tenant** ("Caixa Principal", "Carteira Móvel") quando `financial_accounts` está vazia. A migração `2026_04_28_120000_restore_bank_account_if_missing` insere "Conta Bancaria", também sem tenant, quando o slug não existe. Correcção C7: a versão anterior deste documento atribuía as três contas à migração 04_15. Numa base nova isto acontece sempre: foi confirmado num `migrate:fresh` na base descartável, que criou as contas 1, 2 e 3 com `tenant_id` NULL.
 - Até ao C5, o comando `finances:sync-missing-sales` e o lançamento das vendas escolhiam "a primeira conta com o slug". O resultado era um recebimento do tenant A numa conta sem tenant ou de outro tenant, com `tenant_id` NULL na transacção.
 - A migração `2026_09_15_180000_ensure_emola_and_mpesa_accounts_per_branch` cria contas **com** tenant e filial. Não é origem do problema.
 
@@ -80,6 +80,8 @@ As outras consultas detectaram:
 - **Q3:** a conta 5 (do tenant 2) com uma venda do tenant 1.
 
 ### 1.5 Dados reais
+
+**Actualização C7:** as consultas foram executadas, só em leitura, sobre uma cópia exportada da produção a 2026-12-19 (MySQL 5.7). Resultado: 3 contas sem tenant, sem movimentos e com saldo 0, e nenhuma anomalia nos 6 lançamentos. Ver `docs/PRODUCTION-FINANCIAL-RECONCILIATION-REPORT.md`. O texto abaixo descreve a situação antes da C7.
 
 **Não foram consultados.** O ambiente local aponta para uma base de desenvolvimento MySQL (`zbizplus_db`) e não há acesso à produção. Pelas regras desta fase, a execução sobre dados reais precisa de autorização explícita e de uma indicação de qual base usar (por exemplo, uma exportação de produção restaurada numa máquina isolada). Até lá:
 
@@ -250,4 +252,4 @@ Os detalhes estão no relatório da fase. Ficheiros:
 3. **C6.5:** valores monetários do browser aceites em cotações, encomendas e dívidas de produtos.
 4. **Eliminação física de vendas** (relatórios históricos) e **lotes FEFO** não repostos.
 5. **`cash_shifts` históricos** não recalculados.
-6. **MySQL 8.0 não validado.** A validação foi feita em SQLite e MariaDB 10.11 descartável.
+6. **MySQL 8.0 não validado.** A validação foi feita em SQLite e MariaDB 10.11 descartável. A cópia de produção (C7) mostra que o motor em produção é **MySQL 5.7 (Percona 5.7.44)**, que também não foi validado em servidor real.

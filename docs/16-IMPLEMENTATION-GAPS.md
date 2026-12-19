@@ -84,12 +84,19 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 ### 2.4.5 Valores monetários do browser em cotações, encomendas e dívidas — NEEDS IMPROVEMENT · P0 · **requer aprovação**
 - Auditoria e proposta em `docs/FINANCIAL-DATA-RECONCILIATION.md` §5. Os fluxos não foram alterados.
 
-### 2.4.6 Dados históricos do razão por reconciliar — NEEDS VALIDATION · P0 · **requer autorização para consultar dados reais**
+### 2.4.6 Dados históricos do razão por reconciliar — PARTIALLY VALIDATED (C7) · P0
+- Cópia de produção de 2026-12-19 auditada em leitura (`docs/PRODUCTION-FINANCIAL-RECONCILIATION-REPORT.md`): nenhuma anomalia de tenant, saldo ou duplicação. Em aberto: 3 contas sem tenant (vazias), divergência de datas em 2 vendas, outras instalações não auditadas.
 - Consultas só de leitura em `docs/sql/financial-reconciliation-audit.sql`, validadas numa base descartável. O plano de migração (C6.2) não foi executado.
 
 ### 2.4.2 `finances:sync-missing-sales` lança vendas noutra empresa — IMPLEMENTED (ramo `feature/security-data-integrity`, C5) · P0
 - Conta resolvida pelo tenant e filial da venda; sem conta → erro e nada lançado; idempotente e atómico por venda; guarda contra lançamentos entre tenants. Comando não executado fora de testes.
 - **NEEDS VALIDATION** antes de executar em produção: auditoria SQL em `docs/sql/financial-reconciliation-audit.sql` (contas e lançamentos sem tenant, ver 2.4.6).
+
+### 2.4.7 Empresas e filiais sem contas financeiras — NEEDS IMPROVEMENT · P1 · **requer aprovação**
+- A consola do dono e a criação de filiais não criam contas. Desde o C5, as vendas nessas empresas ou filiais não geram recebimento (erro no log). As migrações 04_15 e 04_28 criam contas sem tenant em instalações novas. Proposta em `docs/PRODUCTION-FINANCIAL-RECONCILIATION-REPORT.md` §6.
+
+### 2.4.8 Migração de idempotência com data futura — NEEDS IMPROVEMENT · P3 · **requer aprovação**
+- Recomenda-se renomear `2026_12_20_100000` para `2026_12_19_120000` antes do merge (§7 do relatório C7).
 
 ### 2.5 Duplicação de venda por re-submissão no POS — IMPLEMENTED (neste ramo) · P1
 - Chave `offline_id` por checkout reutilizada em tentativas com resultado incerto; índice único `(tenant_id, offline_id)` já existia.
