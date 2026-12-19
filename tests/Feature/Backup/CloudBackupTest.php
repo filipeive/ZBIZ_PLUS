@@ -17,8 +17,9 @@ class CloudBackupTest extends TestCase
     {
         parent::setUp();
 
-        // Garantir tenant para os testes
-        Tenant::create([
+        // Garantir tenant para os testes. `id` não é fillable: forceCreate garante o id 1 também em
+        // MariaDB/MySQL, onde o auto-increment não reinicia entre testes (C9.1 recusa tenants inexistentes).
+        Tenant::forceCreate([
             'id'            => 1,
             'name'          => 'Farmácia Modelo Teste',
             'slug'          => 'farmacia-modelo-teste',
