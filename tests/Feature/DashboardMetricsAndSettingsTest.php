@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Branch;
+use App\Models\Plan;
+use App\Services\Billing\SubscriptionService;
+use Database\Seeders\PlanSeeder;
 use App\Models\CashShift;
 use App\Models\Role;
 use App\Models\Sale;
@@ -35,6 +38,10 @@ class DashboardMetricsAndSettingsTest extends TestCase
             'status' => 'active',
             'currency' => 'MT',
         ]);
+
+        // Shift shortcuts are only offered when the plan includes the POS module.
+        $this->seed(PlanSeeder::class);
+        app(SubscriptionService::class)->startTrial($this->tenant, Plan::where('slug', 'pro')->firstOrFail());
 
         $this->branch = Branch::create([
             'tenant_id' => $this->tenant->id,

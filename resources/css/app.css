@@ -12,6 +12,7 @@
 
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 
+@import './tokens.css';
 @import './legacy-app.css';
 @import './swal-theme.css';
 @import './auth.css';

@@ -9,7 +9,7 @@
         {{-- Modal Header --}}
         <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
             <div class="flex items-center gap-2.5">
-                <span class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 font-bold">
+                <span class="w-9 h-9 rounded-xl bg-tenant/10 text-tenant-ink flex items-center justify-center border border-tenant/20 font-bold">
                     <i class="fa-solid fa-receipt text-sm"></i>
                 </span>
                 <div>
@@ -39,10 +39,10 @@
         </template>
 
         {{-- Total to Pay Hero Box --}}
-        <div class="text-center py-3 px-4 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-200 dark:border-emerald-800/60 shadow-sm">
-            <div class="text-[10px] text-emerald-800 dark:text-emerald-300 font-bold uppercase tracking-widest">Montante Total a Cobrar</div>
-            <div class="text-2xl sm:text-3xl font-black font-mono text-emerald-600 dark:text-emerald-400 tracking-tight mt-0.5" x-text="formatCurrency(totalAmount)"></div>
-            <div class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 mt-0.5" x-show="applyTax" x-cloak>
+        <div class="text-center py-3 px-4 bg-slate-50 dark:bg-slate-950/60 rounded-xl border-2 border-tenant/40 shadow-sm">
+            <div class="text-[10px] text-slate-600 dark:text-slate-300 font-bold uppercase tracking-widest">Montante Total a Cobrar</div>
+            <div class="text-2xl sm:text-3xl font-black font-mono text-slate-900 dark:text-white tracking-tight mt-0.5" x-text="formatCurrency(totalAmount)"></div>
+            <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5" x-show="applyTax" x-cloak>
                 <span x-text="pricesIncludeTax ? 'Com IVA 16% incluso (' + formatCurrency(taxAmount) + ')' : 'Com IVA 16% adicionado (' + formatCurrency(taxAmount) + ')'"></span>
             </div>
             <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5" x-show="!applyTax">
@@ -56,7 +56,7 @@
             <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
                 <button type="button" 
                         @click="selectPaymentMethod('cash')"
-                        :class="paymentMethod === 'cash' ? 'bg-slate-900 dark:bg-emerald-600 text-white shadow-md border-transparent font-black' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 font-bold'"
+                        :class="paymentMethod === 'cash' ? 'bg-tenant text-tenant-contrast shadow-md border-transparent font-black' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700 font-bold'"
                         class="py-2.5 rounded-xl text-xs border transition flex flex-col items-center justify-center gap-1 min-h-[48px] cursor-pointer active:scale-95">
                     <i class="fa-solid fa-money-bill-wave text-xs"></i>
                     <span>Dinheiro</span>
@@ -97,7 +97,7 @@
              class="p-3 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs space-y-1.5">
             <div class="flex justify-between items-center font-bold text-slate-800 dark:text-slate-200">
                 <span>Total a Confirmar na Carteira:</span>
-                <span class="text-emerald-600 dark:text-emerald-400 font-mono font-black text-sm" x-text="formatCurrency(totalAmount)"></span>
+                <span class="text-slate-900 dark:text-white font-mono font-black text-sm" x-text="formatCurrency(totalAmount)"></span>
             </div>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
                 <span x-show="paymentMethod === 'mpesa'">Confirme a notificação de SMS do M-Pesa no telemóvel do operador antes de imprimir o recibo.</span>
@@ -136,7 +136,7 @@
                     <div>
                         <label class="text-[11px] font-bold text-slate-600 dark:text-slate-400">Entrada / Valor Pago no Ato (MT):</label>
                         <input type="number" step="10" min="0" :max="totalAmount" x-model.number="amountPaid"
-                               class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 rounded-xl text-sm font-bold font-mono text-right outline-none text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500">
+                               class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 rounded-xl text-sm font-bold font-mono text-right outline-none text-slate-900 dark:text-white focus:ring-2 focus:ring-tenant">
                     </div>
                     <div class="flex justify-between text-xs font-bold text-amber-900 dark:text-amber-300 pt-1 border-t border-amber-200 dark:border-amber-900/50">
                         <span>Saldo Pendente a Cobrar:</span>
@@ -150,7 +150,7 @@
         <div class="space-y-2" x-show="paymentMethod === 'cash'">
             <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Valor Entregue pelo Cliente (MT):</label>
             <input type="number" step="1" x-model.number="amountPaid"
-                   class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xl sm:text-2xl font-black font-mono text-right outline-none text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500">
+                   class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xl sm:text-2xl font-black font-mono text-right outline-none text-slate-900 dark:text-white focus:ring-2 focus:ring-tenant">
             
             {{-- Quick Banknotes Shortcut Buttons (Alvos tácteis ≥ 44px) --}}
             <div class="grid grid-cols-4 gap-1.5 pt-1">
@@ -171,7 +171,7 @@
             <button type="button"
                     @click="submitSale()"
                     :disabled="isSubmitting || (paymentMethod === 'credit' && !customer)"
-                    class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl font-black text-sm tracking-wide shadow-lg shadow-emerald-950/20 transition cursor-pointer flex items-center justify-center gap-2 min-h-[48px] active:scale-[0.99]">
+                    class="w-full py-3.5 bg-tenant hover:bg-tenant-hover disabled:opacity-50 text-tenant-contrast rounded-xl font-black text-sm tracking-wide shadow-lg shadow-tenant/20 transition cursor-pointer flex items-center justify-center gap-2 min-h-[48px] active:scale-[0.99]">
                 <span x-show="!isSubmitting" class="flex items-center gap-2">
                     <i class="fa-solid fa-print"></i>
                     <span>CONFIRMAR &amp; IMPRIMIR RECIBO</span>

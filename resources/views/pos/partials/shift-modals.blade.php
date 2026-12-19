@@ -8,7 +8,7 @@
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-5 sm:p-6 space-y-4">
         <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
             <div class="flex items-center gap-2.5">
-                <span class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20 font-bold">
+                <span class="w-9 h-9 rounded-xl bg-tenant/10 text-tenant-ink flex items-center justify-center border border-tenant/20 font-bold">
                     <i class="fa-solid fa-door-open text-sm"></i>
                 </span>
                 <div>
@@ -31,7 +31,7 @@
                 </label>
                 <div class="relative">
                     <input type="number" step="0.01" min="0" x-model="openShiftForm.opening_balance" required
-                           class="w-full pl-4 pr-12 py-3 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xl font-black font-mono text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
+                           class="w-full pl-4 pr-12 py-3 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xl font-black font-mono text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant">
                     <span class="absolute inset-y-0 right-0 pr-4 flex items-center text-xs font-bold font-mono text-slate-400">MT</span>
                 </div>
                 {{-- Botões rápidos de troco inicial --}}
@@ -46,14 +46,14 @@
             <div>
                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Notas / Observações de Abertura</label>
                 <input type="text" x-model="openShiftForm.notes" placeholder="Ex: Abertura com troco padrão de notas"
-                       class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 min-h-[40px]">
+                       class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant min-h-[40px]">
             </div>
 
             <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
                 <button type="button" @click="showOpenShiftModal = false" class="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer min-h-[38px]">
                     Cancelar
                 </button>
-                <button type="submit" :disabled="isSubmittingShift" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer min-h-[38px]">
+                <button type="submit" :disabled="isSubmittingShift" class="px-5 py-2.5 bg-tenant hover:bg-tenant-hover text-tenant-contrast font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer min-h-[38px]">
                     <i class="fa-solid fa-spinner animate-spin" x-show="isSubmittingShift" x-cloak></i>
                     <span x-text="isSubmittingShift ? 'A abrir turno...' : 'Abrir Caixa Agora'"></span>
                 </button>
@@ -103,7 +103,7 @@
                 </label>
                 <div class="relative">
                     <input type="number" step="0.01" min="0" x-model="closeShiftForm.closing_balance_actual" required placeholder="0.00"
-                           class="w-full pl-4 pr-12 py-3 bg-slate-50 dark:bg-slate-950 border-2 border-emerald-500 rounded-xl text-xl font-black font-mono text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
+                           class="w-full pl-4 pr-12 py-3 bg-slate-50 dark:bg-slate-950 border-2 border-tenant rounded-xl text-xl font-black font-mono text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant">
                     <span class="absolute inset-y-0 right-0 pr-4 flex items-center text-xs font-bold font-mono text-slate-400">MT</span>
                 </div>
             </div>
@@ -111,7 +111,7 @@
             {{-- Calculadora Rápida de Notas de Meticais --}}
             <div class="border border-slate-200 dark:border-slate-800 rounded-xl p-3 bg-slate-50 dark:bg-slate-950/50" x-data="{ showCalculator: false }">
                 <button type="button" @click="showCalculator = !showCalculator" class="w-full flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
-                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-calculator text-emerald-600 dark:text-emerald-400"></i> Calculadora Rápida de Notas (Meticais)</span>
+                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-calculator text-tenant-ink"></i> Calculadora Rápida de Notas (Meticais)</span>
                     <i class="fa-solid text-[10px] transition-transform" :class="showCalculator ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
                 </button>
                 <div x-show="showCalculator" x-cloak class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs pt-2.5 border-t border-slate-200 dark:border-slate-800">
@@ -149,14 +149,14 @@
             <div>
                 <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Observações / Justificação de Fecho</label>
                 <textarea x-model="closeShiftForm.notes" rows="2" placeholder="Ex: Caixa balanceado sem divergências ou justificativa de quebra/sobra..."
-                          class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                          class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant"></textarea>
             </div>
 
             <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
                 <button type="button" @click="showCloseShiftModal = false" class="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer min-h-[38px]">
                     Cancelar
                 </button>
-                <button type="submit" :disabled="isSubmittingShift" class="px-5 py-2.5 bg-slate-900 hover:bg-black dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer min-h-[38px]">
+                <button type="submit" :disabled="isSubmittingShift" class="px-5 py-2.5 bg-tenant dark:hover:bg-tenant-hover text-tenant-contrast font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer min-h-[38px]">
                     <i class="fa-solid fa-spinner animate-spin" x-show="isSubmittingShift" x-cloak></i>
                     <span x-text="isSubmittingShift ? 'A fechar turno...' : 'Concluir Fecho &amp; Emitir Talão Z'"></span>
                 </button>

@@ -15,7 +15,7 @@
                 <button type="button" 
                         @click="showNewCustomerForm = !showNewCustomerForm" 
                         class="text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer min-h-[34px] flex items-center gap-1"
-                        :class="showNewCustomerForm ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300' : 'bg-emerald-600 text-white hover:bg-emerald-500 shadow-sm'">
+                        :class="showNewCustomerForm ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300' : 'bg-tenant text-tenant-contrast hover:bg-tenant-hover shadow-sm'">
                     <i class="fa-solid" :class="showNewCustomerForm ? 'fa-arrow-left' : 'fa-plus'"></i>
                     <span x-text="showNewCustomerForm ? 'Voltar à Lista' : '+ Novo Cliente'"></span>
                 </button>
@@ -34,30 +34,30 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nome Completo / Razão Social *</label>
                     <input type="text" x-model="newCustomer.name" required placeholder="Ex: Farmácia Popular ou João Machel"
-                           class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 min-h-[40px]">
+                           class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant min-h-[40px]">
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Telefone (M-Pesa)</label>
                         <input type="text" x-model="newCustomer.phone" placeholder="+258 84 123 4567"
-                               class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 min-h-[40px]">
+                               class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant min-h-[40px]">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">NUIT</label>
                         <input type="text" x-model="newCustomer.nuit" placeholder="400123456" maxlength="15"
-                               class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 font-mono min-h-[40px]">
+                               class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant font-mono min-h-[40px]">
                     </div>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Limite de Crédito Máximo (MT)</label>
                     <input type="number" step="0.01" min="0" x-model="newCustomer.credit_limit" placeholder="0.00"
-                           class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 font-mono min-h-[40px]">
+                           class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant font-mono min-h-[40px]">
                 </div>
                 <div class="pt-2 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800">
                     <button type="button" @click="showNewCustomerForm = false" class="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer min-h-[38px]">
                         Cancelar
                     </button>
-                    <button type="submit" :disabled="isSavingCustomer" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-md transition cursor-pointer min-h-[38px]">
+                    <button type="submit" :disabled="isSavingCustomer" class="px-4 py-2 bg-tenant hover:bg-tenant-hover text-tenant-contrast font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-md transition cursor-pointer min-h-[38px]">
                         <i class="fa-solid fa-spinner animate-spin" x-show="isSavingCustomer" x-cloak></i>
                         <span x-text="isSavingCustomer ? 'A guardar...' : 'Cadastrar e Selecionar'"></span>
                     </button>
@@ -74,7 +74,7 @@
                 <input type="text" 
                        x-model="customerFilterQuery" 
                        placeholder="Filtrar por nome, telefone ou NUIT..."
-                       class="w-full pl-8 pr-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 min-h-[40px]">
+                       class="w-full pl-8 pr-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant min-h-[40px]">
             </div>
             
             <div class="space-y-1.5 max-h-60 overflow-y-auto pr-1">
@@ -92,8 +92,8 @@
                 <template x-for="c in filteredCustomers" :key="c.id">
                     <button type="button"
                             @click="customer = c; showCustomerModal = false"
-                            class="w-full text-left p-3 rounded-xl hover:bg-emerald-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs flex items-center justify-between transition cursor-pointer"
-                            :class="customer && customer.id === c.id ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30 font-bold' : ''">
+                            class="w-full text-left p-3 rounded-xl hover:bg-tenant/10 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-xs flex items-center justify-between transition cursor-pointer"
+                            :class="customer && customer.id === c.id ? 'border-tenant bg-tenant/10 font-bold' : ''">
                         <div>
                             <div class="font-bold text-slate-900 dark:text-white" x-text="c.name"></div>
                             <div class="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-2 mt-0.5">
@@ -101,7 +101,7 @@
                                 <span x-show="c.nuit">NUIT: <span x-text="c.nuit" class="font-mono"></span></span>
                             </div>
                         </div>
-                        <span class="text-emerald-600 dark:text-emerald-400 font-bold text-sm" x-show="customer && customer.id === c.id" x-cloak>
+                        <span class="text-tenant-ink font-bold text-sm" x-show="customer && customer.id === c.id" x-cloak>
                             <i class="fa-solid fa-circle-check"></i>
                         </span>
                     </button>

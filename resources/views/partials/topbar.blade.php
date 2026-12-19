@@ -81,7 +81,7 @@
                         <div class="relative flex items-center">
                             <!-- Search icon -->
                             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none z-10"
-                               :class="searchLoading ? 'animate-pulse text-emerald-500' : ''"></i>
+                               :class="searchLoading ? 'animate-pulse text-tenant-ink' : ''"></i>
 
                             <input type="text"
                                    id="global-search"
@@ -122,7 +122,7 @@
                                     <div class="text-[10px] font-bold uppercase text-slate-400 dark:text-slate-500 px-1 mb-2 tracking-wider">Acesso Rápido</div>
                                     <div class="grid grid-cols-2 gap-1">
                                         <a href="{{ route('sales.create') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition font-medium">
-                                            <span class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-plus-circle text-xs"></i></span>
+                                            <span class="w-7 h-7 rounded-lg bg-tenant/10 text-tenant-ink flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-plus-circle text-xs"></i></span>
                                             Nova Venda
                                         </a>
                                         <a href="{{ route('products.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition font-medium">
@@ -151,7 +151,7 @@
 
                             <!-- Loading state -->
                             <div x-show="searchLoading && searchQuery.length >= 2" class="flex items-center justify-center gap-2 py-8 text-xs text-slate-400">
-                                <i class="fa-solid fa-circle-notch animate-spin text-emerald-500"></i>
+                                <i class="fa-solid fa-circle-notch animate-spin text-tenant-ink"></i>
                                 <span>A pesquisar…</span>
                             </div>
 
@@ -162,7 +162,7 @@
                                         <div class="px-5 py-8 text-center">
                                             <i class="fa-solid fa-magnifying-glass text-2xl text-slate-300 dark:text-slate-600 mb-2"></i>
                                             <p class="text-xs text-slate-400">Nenhum resultado para "<span x-text="searchQuery"></span>"</p>
-                                            <a :href="`{{ route('search.index') }}?q=${encodeURIComponent(searchQuery)}`" class="mt-2 inline-block text-xs text-emerald-600 dark:text-emerald-400 font-bold hover:underline">Ver pesquisa completa →</a>
+                                            <a :href="`{{ route('search.index') }}?q=${encodeURIComponent(searchQuery)}`" class="mt-2 inline-block text-xs text-tenant-ink font-bold hover:underline">Ver pesquisa completa →</a>
                                         </div>
                                     </template>
                                     <template x-for="(group, gIdx) in searchResults" :key="gIdx">
@@ -200,7 +200,7 @@
                                     <!-- Footer link -->
                                     <div class="px-4 py-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/30">
                                         <a :href="`{{ route('search.index') }}?q=${encodeURIComponent(searchQuery)}`"
-                                           class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
+                                           class="text-[11px] font-bold text-tenant-ink hover:underline flex items-center gap-1">
                                             <i class="fa-solid fa-magnifying-glass text-[10px]"></i>
                                             Ver todos os resultados para "<span x-text="searchQuery"></span>"
                                         </a>
@@ -229,7 +229,7 @@
                                 @forelse($allTenantBranches as $tb)
                                     <form action="{{ route('branches.switch', $tb->id) }}" method="POST">
                                         @csrf
-                                        <button type="submit" class="w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between transition {{ $tb->id === ($branch?->id) ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800' }}">
+                                        <button type="submit" class="w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between transition {{ $tb->id === ($branch?->id) ? 'bg-tenant/10 text-tenant-ink font-bold' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800' }}">
                                             <span class="truncate">{{ $tb->name }}</span>
                                             @if($tb->id === ($branch?->id))<i class="fa-solid fa-check text-[10px]"></i>@endif
                                         </button>
@@ -331,7 +331,7 @@
                         <!-- POS Button -->
                         @if(!$isOwnerConsole && tenant_has_feature('pos') && (auth()->user()->isCashier() || auth()->user()->isManager() || auth()->user()->isAdmin() || auth()->user()->hasPermission('create_sales')))
                         <a href="{{ route('pos.index') }}"
-                           class="flex items-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-emerald-100 dark:text-white text-xs font-bold transition shadow-sm shadow-emerald-600/20 flex-shrink-0"
+                           class="flex items-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-xl bg-tenant hover:bg-tenant-hover text-tenant-contrast text-xs font-bold transition shadow-sm shadow-tenant/20 flex-shrink-0"
                            title="Frente de Caixa (POS)">
                             <i class="fa-solid fa-cash-register text-xs"></i>
                             <span class="inline">POS</span>
@@ -408,8 +408,8 @@
                                 <div class="py-1">
                                     {{-- @if(!$isOwnerConsole && tenant_has_feature('pos') && (auth()->user()->isCashier() || auth()->user()->isManager() || auth()->user()->isAdmin() || auth()->user()->hasPermission('create_sales')))
                                     <a href="{{ route('pos.index') }}" @click="userMenuOpen = false"
-                                       class="flex items-center gap-3 px-4 py-2.5 text-xs text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 font-bold transition border-b border-slate-100 dark:border-slate-800">
-                                        <i class="fa-solid fa-cash-register w-4 text-center text-emerald-500"></i>
+                                       class="flex items-center gap-3 px-4 py-2.5 text-xs text-tenant-ink hover:bg-tenant/10 font-bold transition border-b border-slate-100 dark:border-slate-800">
+                                        <i class="fa-solid fa-cash-register w-4 text-center text-tenant-ink"></i>
                                         <span>Frente de Caixa (POS)</span>
                                     </a>
                                     @endif --}}

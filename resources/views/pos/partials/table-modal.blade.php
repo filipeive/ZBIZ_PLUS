@@ -54,7 +54,7 @@
                 </button>
                 <button type="button"
                         @click="tableFilter = 'free'"
-                        :class="tableFilter === 'free' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'"
+                        :class="tableFilter === 'free' ? 'bg-tenant text-tenant-contrast shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'"
                         class="px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 cursor-pointer flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                     <span>Livres (<span x-text="tablesList.filter(t => t.status === 'free').length"></span>)</span>
@@ -141,7 +141,7 @@
                             <template x-if="!table.has_active_order">
                                 <button type="button"
                                         @click="selectTable(table)"
-                                        class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+                                        class="w-full py-2 bg-tenant hover:bg-tenant-hover text-tenant-contrast rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
                                     <i class="fa-solid fa-plus text-[11px]"></i>
                                     <span>Atribuir Carrinho</span>
                                 </button>

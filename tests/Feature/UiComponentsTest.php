@@ -20,7 +20,8 @@ class UiComponentsTest extends TestCase
     public function test_ui_button_renders_variants_and_loading_state(): void
     {
         $primary = Blade::render('<x-ui.button variant="primary">Gravar</x-ui.button>');
-        $this->assertStringContainsString('bg-emerald-600', $primary);
+        $this->assertStringContainsString('bg-tenant', $primary);
+        $this->assertStringNotContainsString('bg-emerald-600', $primary);
         $this->assertStringContainsString('Gravar', $primary);
 
         $danger = Blade::render('<x-ui.button variant="danger">Eliminar</x-ui.button>');
@@ -49,7 +50,8 @@ class UiComponentsTest extends TestCase
     public function test_breeze_wrappers_render_correctly(): void
     {
         $primary = Blade::render('<x-primary-button>Continuar</x-primary-button>');
-        $this->assertStringContainsString('bg-emerald-600', $primary);
+        $this->assertStringContainsString('bg-tenant', $primary);
+        $this->assertStringNotContainsString('bg-emerald-600', $primary);
         $this->assertStringContainsString('Continuar', $primary);
 
         $input = Blade::render('<x-text-input name="email" />');

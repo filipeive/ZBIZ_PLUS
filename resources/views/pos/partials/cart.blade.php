@@ -2,7 +2,7 @@
     {{-- Cart Header: Customer Selector --}}
     <div class="p-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-sm shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
+            <span class="w-8 h-8 rounded-lg bg-tenant/10 text-tenant-ink flex items-center justify-center shrink-0 border border-tenant/20">
                 <i class="fa-solid fa-user-tag text-xs"></i>
             </span>
             <div class="min-w-0">
@@ -14,7 +14,7 @@
                 @click="showCustomerModal = true"
                 aria-label="Alterar cliente da venda atual (F4)"
                 class="shrink-0 text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-xl font-bold border border-slate-300 dark:border-slate-700 transition flex items-center gap-1.5 shadow-sm cursor-pointer min-h-[36px]">
-            <i class="fa-solid fa-user-pen text-[11px] text-emerald-500"></i>
+            <i class="fa-solid fa-user-pen text-[11px] text-tenant-ink"></i>
             <span class="whitespace-nowrap">[F4] Cliente</span>
         </button>
     </div>
@@ -137,8 +137,8 @@
             <div class="flex items-center justify-between">
                 <button type="button" 
                         @click="showDiscountBox = !showDiscountBox" 
-                        class="text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1.5 cursor-pointer transition">
-                    <i class="fa-solid fa-percent text-[10px] text-emerald-500"></i>
+                        class="text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-tenant-ink flex items-center gap-1.5 cursor-pointer transition">
+                    <i class="fa-solid fa-percent text-[10px] text-tenant-ink"></i>
                     <span>Desconto Comercial</span>
                     <i class="fa-solid fa-chevron-down text-[9px] transition-transform" :class="showDiscountBox ? 'rotate-180' : ''"></i>
                 </button>
@@ -155,7 +155,7 @@
                 <div class="flex items-center gap-2">
                     <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">Valor Fixo (MT):</label>
                     <input type="number" step="5" min="0" :max="subtotal" x-model.number="discountAmount"
-                           class="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold font-mono text-right outline-none text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500">
+                           class="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold font-mono text-right outline-none text-slate-900 dark:text-white focus:ring-2 focus:ring-tenant">
                 </div>
             </div>
         </div>
@@ -165,7 +165,7 @@
             <div class="flex items-center justify-between gap-2">
                 <button type="button" 
                         @click="toggleTax()" 
-                        :class="applyTax ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300'"
+                        :class="applyTax ? 'bg-tenant text-tenant-contrast shadow-sm' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300'"
                         class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
                     <i class="fa-solid" :class="applyTax ? 'fa-square-check' : 'fa-square'"></i>
                     <span>Incluir IVA (16%)</span>
@@ -173,13 +173,13 @@
                 <div class="flex items-center gap-1" x-show="applyTax" x-cloak>
                     <button type="button" 
                             @click="setPricesIncludeTax(true)"
-                            :class="pricesIncludeTax ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 font-bold' : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-700'"
+                            :class="pricesIncludeTax ? 'bg-tenant/10 text-slate-900 dark:text-white border-tenant font-bold' : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-700'"
                             class="px-2 py-1 rounded-md text-[10px] border transition cursor-pointer" title="Preços de venda já incluem os 16% de IVA">
                         Incluso
                     </button>
                     <button type="button" 
                             @click="setPricesIncludeTax(false)"
-                            :class="!pricesIncludeTax ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700 font-bold' : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-700'"
+                            :class="!pricesIncludeTax ? 'bg-tenant/10 text-slate-900 dark:text-white border-tenant font-bold' : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-200 dark:border-slate-700'"
                             class="px-2 py-1 rounded-md text-[10px] border transition cursor-pointer" title="Adicionar 16% de IVA sobre o valor dos produtos">
                         +16%
                     </button>
@@ -210,7 +210,7 @@
             {{-- Big Total Banner --}}
             <div class="flex items-center justify-between text-base font-black text-slate-900 dark:text-white pt-2 border-t border-slate-200 dark:border-slate-800">
                 <span class="font-heading uppercase tracking-wide">TOTAL A PAGAR:</span>
-                <span class="text-emerald-600 dark:text-emerald-400 text-xl font-mono font-black" x-text="formatCurrency(totalAmount)"></span>
+                <span class="text-slate-900 dark:text-white text-xl font-mono font-black" x-text="formatCurrency(totalAmount)"></span>
             </div>
         </div>
 
@@ -236,7 +236,7 @@
                     <button type="button"
                             @click="openCheckoutModal()"
                             :disabled="cart.length === 0"
-                            class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white rounded-xl font-black text-xs sm:text-sm tracking-wide shadow-lg shadow-emerald-950/20 transition cursor-pointer flex items-center justify-center gap-1.5">
+                            class="w-full py-3 bg-tenant hover:bg-tenant-hover disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-tenant-contrast rounded-xl font-black text-xs sm:text-sm tracking-wide shadow-lg shadow-tenant/20 transition cursor-pointer flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-cash-register text-xs"></i>
                         <span>[F9] FECHAR CONTA DA MESA</span>
                     </button>
@@ -255,7 +255,7 @@
                             @click="openCheckoutModal()"
                             :disabled="cart.length === 0"
                             aria-label="Abrir modal para finalizar a venda (F9)"
-                            class="py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed text-white rounded-xl font-black text-xs sm:text-sm tracking-wide shadow-lg shadow-emerald-950/20 transition active:scale-95 cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5">
+                            class="py-3 bg-tenant hover:bg-tenant-hover disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed text-tenant-contrast rounded-xl font-black text-xs sm:text-sm tracking-wide shadow-lg shadow-tenant/20 transition active:scale-95 cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-cash-register text-xs"></i>
                         <span>[F9] FINALIZAR</span>
                     </button>
@@ -274,7 +274,7 @@
                         @click="openCheckoutModal()"
                         :disabled="cart.length === 0"
                         aria-label="Abrir modal para finalizar a venda (F9)"
-                        class="py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed text-white rounded-xl font-black text-xs sm:text-sm tracking-wide shadow-lg shadow-emerald-950/20 transition active:scale-95 cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5">
+                        class="py-3 bg-tenant hover:bg-tenant-hover disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed text-tenant-contrast rounded-xl font-black text-xs sm:text-sm tracking-wide shadow-lg shadow-tenant/20 transition active:scale-95 cursor-pointer min-h-[44px] flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-cash-register text-xs"></i>
                     <span>[F9] FINALIZAR</span>
                 </button>

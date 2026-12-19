@@ -185,3 +185,65 @@ if (!function_exists('tenant_theme')) {
         return $theme;
     }
 }
+
+if (!function_exists('brand_color_tokens')) {
+    /**
+     * Derive the brand design tokens from a single tenant primary colour.
+     *
+     * Returns RGB triplets ("r g b") for use with Tailwind's `<alpha-value>` syntax:
+     *  - primary / primary_hover: fills (buttons, active states)
+     *  - on_primary: text/icon colour placed on a primary fill (black or white, whichever passes WCAG AA)
+     *  - ink_light / ink_dark: the brand colour adjusted to reach 4.5:1 as text on light / dark surfaces
+     *
+     * Semantic status colours (success, warning, danger, info) are deliberately NOT derived from
+     * the brand, so a tenant colour can never change the meaning of an alert.
+     */
+    function brand_color_tokens(?string $hex): array
+    {
+        $hex = is_string($hex) && preg_match('/^#?[0-9a-fA-F]{6}$/', $hex) ? ltrim($hex, '#') : '10b981';
+        $rgb = [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))];
+
+        $luminance = static function (array $c): float {
+            $lin = array_map(static function ($v) {
+                $v /= 255;
+                return $v <= 0.03928 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4;
+            }, $c);
+
+            return 0.2126 * $lin[0] + 0.7152 * $lin[1] + 0.0722 * $lin[2];
+        };
+        $contrast = static function (array $a, array $b) use ($luminance): float {
+            [$l1, $l2] = [$luminance($a), $luminance($b)];
+
+            return (max($l1, $l2) + 0.05) / (min($l1, $l2) + 0.05);
+        };
+        $mix = static fn (array $c, array $with, float $t): array => array_map(
+            static fn ($v, $w) => (int) round($v + ($w - $v) * $t), $c, $with
+        );
+        $adjustUntil = static function (array $c, array $towards, array $surface) use ($mix, $contrast): array {
+            for ($t = 0.0; $t <= 1.0; $t += 0.05) {
+                $candidate = $mix($c, $towards, $t);
+                if ($contrast($candidate, $surface) >= 4.5) {
+                    return $candidate;
+                }
+            }
+
+            return $towards;
+        };
+        $triplet = static fn (array $c): string => implode(' ', $c);
+
+        $white = [255, 255, 255];
+        $ink = [15, 23, 42];        // slate-900
+        $darkSurface = [15, 23, 42]; // slate-900 card surface in dark mode
+
+        $onPrimary = $contrast($white, $rgb) >= $contrast($ink, $rgb) ? $white : $ink;
+
+        return [
+            'hex'           => '#'.strtolower($hex),
+            'primary'       => $triplet($rgb),
+            'primary_hover' => $triplet($mix($rgb, [0, 0, 0], 0.12)),
+            'on_primary'    => $triplet($onPrimary),
+            'ink_light'     => $triplet($adjustUntil($rgb, [0, 0, 0], $white)),
+            'ink_dark'      => $triplet($adjustUntil($rgb, $white, $darkSurface)),
+        ];
+    }
+}

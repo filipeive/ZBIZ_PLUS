@@ -13,7 +13,7 @@
 
         <div class="hidden md:flex items-center gap-2 text-xs">
             <span class="bg-slate-800/90 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700/80 flex items-center gap-1.5 shadow-sm">
-                <i class="fa-solid fa-store text-emerald-400"></i>
+                <i class="fa-solid fa-store text-tenant-ink"></i>
                 <span class="font-medium truncate max-w-[120px] lg:max-w-[180px]">{{ current_branch()?->name ?? 'Balcão Principal' }}</span>
             </span>
             <span class="bg-slate-800/90 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700/80 flex items-center gap-1.5 shadow-sm">
@@ -42,7 +42,7 @@
             <button @click.stop="openOpenShiftModal()"
                     type="button"
                     aria-label="Abrir novo turno de caixa"
-                    class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-md shadow-emerald-950/40 active:scale-95 cursor-pointer min-h-[32px] shrink-0">
+                    class="bg-tenant hover:bg-tenant-hover text-tenant-contrast text-xs font-black px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-md shadow-tenant/20 active:scale-95 cursor-pointer min-h-[32px] shrink-0">
                 <i class="fa-solid fa-door-open"></i>
                 <span>Abrir Caixa</span>
             </button>

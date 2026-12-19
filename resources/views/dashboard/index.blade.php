@@ -40,13 +40,19 @@
         <!-- Quick Action Buttons -->
         <div class="flex items-center gap-2.5 flex-wrap">
             @if(auth()->user()->isCashier() || auth()->user()->isManager() || auth()->user()->isAdmin())
-            <a href="{{ route('pos.index') }}" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-2">
+            @if(tenant_has_feature('pos'))
+            <a href="{{ route('pos.index') }}" class="px-4 py-2.5 rounded-2xl bg-tenant hover:bg-tenant-hover text-tenant-contrast font-bold text-xs shadow-sm shadow-tenant/20 transition flex items-center gap-2">
                 <i class="fa-solid fa-cash-register"></i> Terminal POS
             </a>
-            <a href="{{ route('sales.manual-create') }}" class="px-4 py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-2">
-                <i class="fa-solid fa-file-invoice-dollar"></i> Registar Venda Manual
+            @endif
+            @if(tenant_has_feature('sales'))
+            <a href="{{ route('sales.manual-create') }}" class="px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 font-bold text-xs shadow-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-file-invoice-dollar text-tenant-ink"></i> Registar Venda Manual
             </a>
-            @if(isset($openShift) && $openShift)
+            @endif
+            @if(!tenant_has_feature('pos'))
+                {{-- Shift actions live in the POS; hide them when the plan has no POS. --}}
+            @elseif(isset($openShift) && $openShift)
                 <div class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                     <span>Caixa aberto desde {{ \Carbon\Carbon::parse($openShift->opened_at)->format('H:i') }}</span>

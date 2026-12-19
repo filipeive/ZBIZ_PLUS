@@ -6,7 +6,7 @@
     - unit: string (opcional, ex: 'MT', 'itens', '%')
     - subtitle: string (opcional)
     - icon: string (opcional)
-    - color: 'emerald' | 'amber' | 'rose' | 'sky' | 'teal' | 'slate' (padrão)
+    - color: 'brand' (padrão, cor do tenant) | 'emerald' | 'amber' | 'rose' | 'sky' | 'teal' | 'slate'
 --}}
 @props([
     'title' => null,
@@ -16,13 +16,14 @@
     'subtitle' => null,
     'description' => null,
     'icon' => null,
-    'color' => 'emerald',
+    'color' => 'brand',
 ])
 
 @php
     $cardTitle = $title ?? $label ?? '';
     $cardSubtitle = $subtitle ?? $description ?? null;
     $colors = [
+        'brand' => 'bg-tenant/10 text-tenant-ink border-tenant/20',
         'emerald' => 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
         'teal' => 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20',
         'amber' => 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
@@ -31,7 +32,7 @@
         'slate' => 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700',
     ];
 
-    $badgeStyle = $colors[$color] ?? $colors['emerald'];
+    $badgeStyle = $colors[$color] ?? $colors['brand'];
 @endphp
 
 <div {{ $attributes->merge(['class' => 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between']) }}>

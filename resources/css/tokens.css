@@ -1,0 +1,29 @@
+/*
+ * ZBIZ+ design tokens — semantic layer.
+ *
+ * Brand tokens (--brand-*) are emitted per tenant by resources/views/partials/brand-tokens.blade.php.
+ * The defaults below only apply to pages rendered without a tenant (landing, auth, errors).
+ *
+ * Semantic status tokens are fixed system colours. They must never be derived from the
+ * tenant brand so that success / warning / danger / info keep their meaning for every tenant.
+ */
+:root {
+    --brand-primary-rgb: 16 185 129;
+    --brand-primary-hover-rgb: 14 163 114;
+    --brand-on-primary-rgb: 15 23 42;
+    --brand-ink-rgb: 11 130 90;
+
+    --status-success-rgb: 5 150 105;   /* emerald-600 */
+    --status-warning-rgb: 217 119 6;   /* amber-600   */
+    --status-danger-rgb: 225 29 72;    /* rose-600    */
+    --status-info-rgb: 2 132 199;      /* sky-600     */
+}
+
+html.dark {
+    --brand-ink-rgb: 16 185 129;
+
+    --status-success-rgb: 52 211 153;  /* emerald-400 */
+    --status-warning-rgb: 251 191 36;  /* amber-400   */
+    --status-danger-rgb: 251 113 133;  /* rose-400    */
+    --status-info-rgb: 56 189 248;     /* sky-400     */
+}

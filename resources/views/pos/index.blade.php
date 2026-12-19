@@ -24,6 +24,8 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
+    @include('partials.brand-tokens')
+
     <style>
         [x-cloak] { display: none !important; }
     </style>

@@ -45,10 +45,6 @@
 
     <style>
         :root {
-            --tenant-primary: {{ $theme['hex'] }};
-            --tenant-primary-glow: {{ $theme['glow'] }};
-            --tenant-primary-soft: {{ hex_to_rgba($theme['hex'], 0.10) }};
-            --tenant-primary-border: {{ hex_to_rgba($theme['hex'], 0.35) }};
             --tenant-gradient-end: rgba(2, 6, 23, 0.88);
             --app-bg: #020617;
             --app-surface: rgba(15, 23, 42, 0.92);
@@ -59,6 +55,8 @@
             color-scheme: dark;
         }
     </style>
+
+    @include('partials.brand-tokens')
 
     @stack('styles')
 </head>

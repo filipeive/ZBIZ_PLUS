@@ -35,6 +35,21 @@ export default {
                     dark: '#124D2A',
                     soft: '#E8F5EE'
                 },
+                // Tenant brand (see resources/css/tokens.css). Use for primary actions, selected
+                // states, focus rings and brand accents. Never for status meaning.
+                tenant: {
+                    DEFAULT: 'rgb(var(--brand-primary-rgb) / <alpha-value>)',
+                    hover: 'rgb(var(--brand-primary-hover-rgb) / <alpha-value>)',
+                    contrast: 'rgb(var(--brand-on-primary-rgb) / <alpha-value>)',
+                    ink: 'rgb(var(--brand-ink-rgb) / <alpha-value>)',
+                },
+                // Semantic status colours, independent of the tenant brand.
+                status: {
+                    success: 'rgb(var(--status-success-rgb) / <alpha-value>)',
+                    warning: 'rgb(var(--status-warning-rgb) / <alpha-value>)',
+                    danger: 'rgb(var(--status-danger-rgb) / <alpha-value>)',
+                    info: 'rgb(var(--status-info-rgb) / <alpha-value>)',
+                },
                 ink: '#0F1A15',
                 muted: '#5A6B62',
                 line: '#E2E8E4',
