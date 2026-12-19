@@ -25,6 +25,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // C11.6: expiração, inactividade e conta activa para tokens Sanctum.
+        \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing(
+            [\App\Support\Auth\ApiTokenPolicy::class, 'accepts']
+        );
+
         if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }

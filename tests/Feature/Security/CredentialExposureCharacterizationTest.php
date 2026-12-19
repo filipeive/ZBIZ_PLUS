@@ -250,11 +250,9 @@ class CredentialExposureCharacterizationTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'intruso@c8.invalid']);
     }
 
-    /** C8-12: tokens Sanctum não expiram e a mudança de senha não revoga os outros tokens. */
-    public function test_c8_12_password_change_does_not_revoke_other_api_tokens(): void
+    /** C8-12 (corrigido no C11.6): a mudança de senha revoga os outros tokens; o actual mantém-se. */
+    public function test_c8_12_password_change_revokes_other_api_tokens(): void
     {
-        $this->assertNull(config('sanctum.expiration'));
-
         $other = $this->adminA->createToken('outro-dispositivo')->plainTextToken;
         $current = $this->adminA->createToken('este-dispositivo')->plainTextToken;
 
@@ -263,8 +261,10 @@ class CredentialExposureCharacterizationTest extends TestCase
             'password' => 'nova-password-c8', 'password_confirmation' => 'nova-password-c8',
         ])->assertOk();
 
-        $this->assertSame(2, $this->adminA->tokens()->count());
+        $this->assertSame(1, $this->adminA->tokens()->count());
         $this->app['auth']->forgetGuards();
-        $this->withToken($other)->getJson('/api/v1/auth/user')->assertOk();
+        $this->withToken($other)->getJson('/api/v1/auth/user')->assertUnauthorized();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($current)->getJson('/api/v1/auth/user')->assertOk();
     }
 }

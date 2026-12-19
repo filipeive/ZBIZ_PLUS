@@ -55,6 +55,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::prefix('auth')->name('auth.')->group(function () {
             Route::get('/user', [AuthController::class, 'user'])->name('user');
             Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+            // C11.6: gestão dos tokens da própria conta.
+            Route::get('/tokens', [AuthController::class, 'tokens'])->name('tokens');
+            Route::delete('/tokens/{tokenId}', [AuthController::class, 'revokeToken'])->whereNumber('tokenId')->name('tokens.revoke');
             Route::patch('/update-profile', [AuthController::class, 'updateProfile'])->name('update-profile');
             Route::patch('/change-password', [AuthController::class, 'changePassword'])->name('change-password');
         });
@@ -281,6 +284,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
             Route::patch('/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('toggle-status');
             Route::post('/{user}/reset-password', [UserController::class, 'resetPassword'])->name('reset-password');
+            Route::post('/{user}/revoke-tokens', [UserController::class, 'revokeTokens'])->name('revoke-tokens');
         });
         
         // ==========================================

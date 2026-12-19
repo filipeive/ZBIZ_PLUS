@@ -365,3 +365,85 @@ O teste C10-F10 foi invertido (`test_c10_f10_tenant_admin_cannot_read_or_clear_p
 - MariaDB 10.11.14: 33/33 (C11.5, C10 de autenticação, `OwnerConsoleSupportModeTest`).
 
 **Nota operacional:** a suíte de testes (incluindo testes anteriores ao C11) acrescenta linhas `testing.*` ao `storage/logs/laravel.log` de desenvolvimento, porque o canal `single` é resolvido no arranque. Só acrescenta, nunca trunca. Proposta: em `phpunit.xml`, `LOG_CHANNEL=null` ou um caminho temporário, numa fase autorizada.
+
+---
+
+## C11.6 — Ciclo de vida dos tokens Sanctum (C10-E2/R7)
+
+### Auditoria
+
+| # | Ponto | Antes |
+|---|---|---|
+| 1 | `config/sanctum.php` | `expiration => null`; `createToken` sem `expires_at`: tokens eternos |
+| 2 | Mudança de palavra-passe (API, perfil web, recuperação por e-mail, reposição pelo admin) | Nenhum token revogado (C8-12, C10-E2b) |
+| 3 | Desactivação da conta | Tokens continuam válidos. Rotas com permissão davam **500** (`CheckPermissions` chamava `Auth::logout()` no `RequestGuard`); `/auth/user` e `/dashboard/counters` continuavam acessíveis (C10-E2c) |
+| 4 | `POST /api/v1/auth/logout` | Com autenticação por sessão (Sanctum stateful) o `TransientToken` não tem `delete()`, o que dá 500 |
+| 5 | Revogação individual ou administrativa | Inexistente |
+| 6 | `UserController::generateSecurePassword` | `str_shuffle` (gerador não criptográfico) na escolha de caracteres e na baralhação |
+
+### Correcção
+
+- **`App\Support\Auth\ApiTokenPolicy`**, registada com `Sanctum::authenticateAccessTokensUsing`:
+  - **tokens novos** (login): `expires_at = agora + SANCTUM_TOKEN_TTL_MINUTES` (43200, 30 dias). A resposta de login ganha o campo `expires_at` (alteração aditiva);
+  - **inactividade:** todo o token com `last_used_at` (ou `created_at`) mais antigo que `SANCTUM_TOKEN_IDLE_MINUTES` (43200) é recusado;
+  - **tokens antigos** (sem `expires_at`) continuam aceites. Não há logout em massa no deploy. Ficam sujeitos à inactividade e, se `SANCTUM_LEGACY_TOKENS_VALID_UNTIL` estiver definido (data ISO), deixam de valer a partir dessa data;
+  - **conta activa:** o token de uma conta com `is_active = false` nunca autentica, mesmo que não tenha sido revogado. A resposta é 401 em todas as rotas `auth:sanctum`.
+  - `sanctum.expiration` global continua `null`. Se fosse definida, invalidaria de uma vez todos os tokens antigos pelo `created_at`.
+- **Revogação automática** no modelo `User` (evento `updated`), que cobre todos os caminhos:
+  - desactivação: revoga **todos** os tokens;
+  - mudança ou reposição de palavra-passe: revoga todos. A excepção é o próprio utilizador a mudar a palavra-passe pela API: o token do pedido mantém-se e os restantes dispositivos são terminados.
+  - Auditoria `api_tokens_revoked` com o número de tokens e o motivo.
+- **`CheckPermissions`** (conta inactiva):
+  - revoga o token actual;
+  - faz logout só em guards com estado;
+  - responde 401 em JSON na API e redirige para o login na web. Deixa de haver 500.
+- **API:**
+  - `POST /auth/logout`: revoga só o token actual, ou termina a sessão quando a autenticação é stateful.
+  - `GET /auth/tokens`: lista os tokens da própria conta (id, nome, datas, `current`), **sem o valor do token**.
+  - `DELETE /auth/tokens/{id}`: revoga um token próprio; um token de outra conta dá 404.
+  - `POST /users/{user}/revoke-tokens` (`manage_users`): revogação administrativa com as regras de hierarquia do C11.3 (403 para alvo superior, 404 para outro tenant).
+- **Web:** `POST /users/{user}/revoke-tokens` com `ensureCanManage`.
+- **Palavras-passe temporárias:** só `random_int`, com baralhação Fisher–Yates sobre `random_int`.
+
+**Compatibilidade**
+- Os clientes da API têm de tratar o 401 voltando a pedir o login. Nenhum cliente no repositório usa tokens da API: o desktop carrega a interface web e o mobile só tem o script de build.
+- Os utilizadores da API terão de voltar a autenticar-se ao fim de 30 dias (configurável) ou após 30 dias sem uso.
+- Os tokens existentes continuam a funcionar até ficarem inactivos ou até à data de corte, se for definida.
+- Não há migração: a coluna `personal_access_tokens.expires_at` já existe (Sanctum 4.3.3).
+
+### Achado pré-existente (não corrigido nesta fase)
+
+**`POST /users/{user}/reset-password` (web) responde sempre 500.**
+- **Causa:** o modelo `TemporaryPassword` escreve `token`, `password_hash` e `used_at`, mas a tabela `temporary_passwords` (migração `0001_01_01_000003`) tem `password` (NOT NULL) e não tem nenhuma dessas colunas.
+- O erro é apanhado no controlador e devolvido como 500 genérico.
+- **Afecta** a reposição de palavra-passe pelo admin na web, a vista de palavras-passe temporárias e a invalidação.
+- **Proposta:** migração **aditiva**, sem alterar a migração histórica:
+  - acrescentar `token` (nullable, único), `password_hash` (nullable) e `used_at` (nullable);
+  - tornar `password` nullable, numa migração nova com `change()` testada em SQLite, MariaDB e MySQL 5.7;
+  - ou ajustar o modelo ao esquema existente.
+  - Fica para decisão, porque altera o fluxo funcional de reposição.
+- A reposição pela API (`/api/v1/users/{user}/reset-password`) funciona e revoga os tokens.
+
+### Testes (`tests/Feature/Security/C11SanctumTokenLifecycleTest.php`, 14)
+
+- O login emite um token com `expires_at` de cerca de 30 dias, igual ao valor na resposta.
+- Token expirado: 401. Token inactivo: 401. Token antigo usado recentemente: 200.
+- Data de corte para tokens antigos: só afecta tokens sem `expires_at`.
+- A desactivação pelo admin (web e API) revoga os tokens e audita.
+- Uma conta desactivada sem eventos (update directo) recebe 401 em `/auth/user`, `/products` e `/dashboard/counters`; nunca 500.
+- Um utilizador inactivo com sessão web é redireccionado para o login e fica sem sessão.
+- Revogação por mudança de palavra-passe no perfil web, reposição pelo admin (API) e recuperação por e-mail (password broker).
+- O logout revoga só o token actual; o logout por sessão não dá 500.
+- Listar e revogar tokens próprios funciona sem expor valores; o token de outra conta dá 404.
+- Revogação administrativa: o admin consegue; o gerente com `manage_users` sobre o admin recebe 403; sobre o tenant B recebe 404; o caixa recebe 403; na web o gerente recebe 403.
+- O gerador de palavras-passe temporárias produz todas as classes de caracteres e não repete valores (50 amostras).
+
+**Testes de caracterização invertidos:**
+- `test_c10_e2_sanctum_tokens_have_expiry_policy`;
+- `test_c10_e2b_password_change_revokes_other_tokens`;
+- `test_c10_e2c_deactivated_user_token_is_revoked`;
+- `test_c8_12_password_change_revokes_other_api_tokens`.
+
+**Resultados**
+- SQLite: 606 aprovados, 3 ignorados.
+- MariaDB 10.11.14: 73/73 (C11.6, C10 de autenticação, C8 de credenciais, C11.1, C11.3).

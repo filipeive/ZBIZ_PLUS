@@ -600,6 +600,7 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
         // Rotas de ação
         Route::post('/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('toggle-status');
         Route::post('/{user}/reset-password', [UserController::class, 'resetPassword'])->name('reset-password');
+        Route::post('/{user}/revoke-tokens', [UserController::class, 'revokeTokens'])->name('revoke-tokens');
         // Rotas de salário e recibos
         Route::post('/{user}/salary-payments', [UserController::class, 'storeSalaryPayment'])->name('salary-payments.store')->middleware('feature:salaries');
         Route::get('/{user}/salary-payments/{payment}/receipt', [UserController::class, 'salaryReceipt'])->name('salary-payments.receipt')->middleware('feature:salaries');

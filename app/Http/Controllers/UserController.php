@@ -625,20 +625,32 @@ class UserController extends Controller
      */
     private function generateSecurePassword(int $length = 12): string
     {
-        $characters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&*';
-        $password = '';
-        
-        // Garantir pelo menos um de cada tipo
-        $password .= substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 1); // Minúscula
-        $password .= substr(str_shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZ'), 0, 1); // Maiúscula
-        $password .= substr(str_shuffle('0123456789'), 0, 1); // Número
-        $password .= substr(str_shuffle('!@#$%&*'), 0, 1); // Símbolo
-        
-        // Completar o resto
-        for ($i = 4; $i < $length; $i++) {
-            $password .= $characters[random_int(0, strlen($characters) - 1)];
+        // C11.6: só random_int (CSPRNG); str_shuffle usa um gerador não criptográfico.
+        $sets = ['abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '0123456789', '!@#$%&*'];
+        $all = implode('', $sets);
+        $chars = [];
+        foreach ($sets as $set) {
+            $chars[] = $set[random_int(0, strlen($set) - 1)];
         }
-        
-        return str_shuffle($password);
+        for ($i = count($chars); $i < $length; $i++) {
+            $chars[] = $all[random_int(0, strlen($all) - 1)];
+        }
+        for ($i = count($chars) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+
+        return implode('', $chars);
+    }
+
+    /**
+     * C11.6: revogação administrativa dos tokens de API de um utilizador gerível.
+     */
+    public function revokeTokens(User $user)
+    {
+        $this->ensureCanManage($user);
+        $count = \App\Support\Auth\ApiTokenPolicy::revokeAll($user, 'revogação administrativa');
+
+        return back()->with('success', $count > 0 ? "{$count} sessão(ões) de API terminada(s)." : 'O utilizador não tinha sessões de API activas.');
     }
 }

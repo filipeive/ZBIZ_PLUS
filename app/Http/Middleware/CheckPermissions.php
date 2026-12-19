@@ -18,7 +18,20 @@ class CheckPermissions
 
         // Verificar se a conta está ativa (forma mais robusta)
         if (isset($user->is_active) && !$user->is_active) {
-            Auth::logout();
+            // C11.6: o guard de tokens (RequestGuard) não tem logout(); antes isto dava 500.
+            $token = \App\Support\Auth\ApiTokenPolicy::currentTokenOf($user instanceof \App\Models\User ? $user : null);
+            $token?->delete();
+            $guard = Auth::guard();
+            if ($guard instanceof \Illuminate\Contracts\Auth\StatefulGuard) {
+                $guard->logout();
+            } elseif ($request->hasSession()) {
+                Auth::guard('web')->logout();
+            }
+
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json(['message' => 'Conta desativada. Contacte o administrador.'], 401);
+            }
+
             return redirect()->route('login')
                 ->withErrors(['account' => 'Sua conta está inativa. Entre em contato com o administrador.']);
         }

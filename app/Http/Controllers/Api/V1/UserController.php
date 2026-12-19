@@ -135,4 +135,15 @@ class UserController extends Controller
 
         return response()->json(['message' => 'Senha redefinida com sucesso.']);
     }
+
+    /**
+     * C11.6: revogação administrativa dos tokens de API (mesmas regras de hierarquia).
+     */
+    public function revokeTokens(Request $request, User $user): JsonResponse
+    {
+        $this->authorizeTarget($request, $user);
+        $count = \App\Support\Auth\ApiTokenPolicy::revokeAll($user, 'revogação administrativa');
+
+        return response()->json(['message' => 'Tokens revogados.', 'revoked' => $count]);
+    }
 }

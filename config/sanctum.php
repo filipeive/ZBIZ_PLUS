@@ -53,6 +53,15 @@ return [
     'expiration' => null,
 
     /*
+    | C11.6: política própria (App\Support\Auth\ApiTokenPolicy). A expiração global acima fica
+    | null para não invalidar de uma vez os tokens existentes; os tokens novos recebem
+    | expires_at absoluto e todos expiram por inactividade.
+    */
+    'token_ttl_minutes' => (int) env('SANCTUM_TOKEN_TTL_MINUTES', 43200),
+    'token_idle_minutes' => (int) env('SANCTUM_TOKEN_IDLE_MINUTES', 43200),
+    'legacy_tokens_valid_until' => env('SANCTUM_LEGACY_TOKENS_VALID_UNTIL'),
+
+    /*
     |--------------------------------------------------------------------------
     | Token Prefix
     |--------------------------------------------------------------------------

@@ -43,6 +43,21 @@ class User extends Authenticatable
         'is_active' => true,
     ];
 
+    /**
+     * C11.6: mudança/reposição de palavra-passe e desactivação revogam os tokens de API.
+     * Quando o próprio utilizador muda a palavra-passe pela API, o token do pedido mantém-se.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (User $user) {
+            if ($user->wasChanged('is_active') && !$user->is_active) {
+                \App\Support\Auth\ApiTokenPolicy::revokeAll($user, 'conta desactivada');
+            } elseif ($user->wasChanged('password')) {
+                \App\Support\Auth\ApiTokenPolicy::revokeAll($user, 'palavra-passe alterada', keepCurrent: true);
+            }
+        });
+    }
+
     protected $hidden = [
         'password',
         'remember_token',

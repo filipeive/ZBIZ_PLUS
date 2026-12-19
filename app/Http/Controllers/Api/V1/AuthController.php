@@ -34,11 +34,14 @@ class AuthController extends Controller
             return response()->json(['message' => 'Conta desativada. Contacte o administrador.'], 403);
         }
 
-        $token = $user->createToken('api-token')->plainTextToken;
+        // C11.6: token com expiração absoluta (aditivo: campo expires_at na resposta).
+        $issued = \App\Support\Auth\ApiTokenPolicy::issue($user, 'api-token');
+        $token = $issued->plainTextToken;
 
         return response()->json([
             'token'      => $token,
             'token_type' => 'Bearer',
+            'expires_at' => $issued->accessToken->expires_at?->toIso8601String(),
             'user'       => [
                 'id'         => $user->id,
                 'name'       => $user->name,
@@ -90,8 +93,48 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        // C11.6: com token pessoal revoga-o; com sessão (Sanctum stateful) termina a sessão.
+        $token = \App\Support\Auth\ApiTokenPolicy::currentTokenOf($request->user());
+        if ($token) {
+            $token->delete();
+        } elseif ($request->hasSession()) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
         return response()->json(['message' => 'Sessão encerrada com sucesso.']);
+    }
+
+    /**
+     * C11.6: tokens da própria conta (sem o valor do token).
+     */
+    public function tokens(Request $request): JsonResponse
+    {
+        $current = \App\Support\Auth\ApiTokenPolicy::currentTokenOf($request->user());
+
+        return response()->json([
+            'data' => $request->user()->tokens()->orderByDesc('id')->get()->map(fn ($t) => [
+                'id'           => $t->id,
+                'name'         => $t->name,
+                'created_at'   => $t->created_at?->toIso8601String(),
+                'last_used_at' => $t->last_used_at?->toIso8601String(),
+                'expires_at'   => $t->expires_at?->toIso8601String(),
+                'current'      => $current && (int) $current->id === (int) $t->id,
+            ])->values(),
+        ]);
+    }
+
+    /**
+     * C11.6: revogação individual de um token da própria conta (404 para tokens alheios).
+     */
+    public function revokeToken(Request $request, int $tokenId): JsonResponse
+    {
+        $token = $request->user()->tokens()->whereKey($tokenId)->first();
+        abort_if(!$token, 404);
+        $token->delete();
+
+        return response()->json(['message' => 'Token revogado.']);
     }
 
     /**

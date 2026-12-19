@@ -68,14 +68,19 @@ class C10AuthLifecycleAuditTest extends TestCase
 
     // ------------------------------------------------------------------ E2
 
-    /** CARACTERIZAÇÃO C10-E2a: tokens Sanctum não expiram. */
-    public function test_characterization_sanctum_tokens_have_no_expiration(): void
+    /**
+     * C10-E2 (corrigido no C11.6): a expiração global continua null (sem logout em massa dos
+     * tokens existentes), mas os tokens novos têm expires_at e todos expiram por inactividade.
+     */
+    public function test_c10_e2_sanctum_tokens_have_expiry_policy(): void
     {
         $this->assertNull(config('sanctum.expiration'));
+        $this->assertGreaterThan(0, (int) config('sanctum.token_ttl_minutes'));
+        $this->assertGreaterThan(0, (int) config('sanctum.token_idle_minutes'));
     }
 
-    /** CARACTERIZAÇÃO C10-E2b: mudar a palavra-passe não revoga tokens existentes. */
-    public function test_characterization_password_change_does_not_revoke_existing_tokens(): void
+    /** C10-E2b (corrigido no C11.6): mudar a palavra-passe revoga os outros tokens. */
+    public function test_c10_e2b_password_change_revokes_other_tokens(): void
     {
         $old = $this->apiToken($this->adminA);
         $other = $this->apiToken($this->adminA);
@@ -85,27 +90,26 @@ class C10AuthLifecycleAuditTest extends TestCase
         ])->assertOk();
 
         $this->app['auth']->forgetGuards();
-        $this->withToken($old)->getJson('/api/v1/auth/user')->assertOk();
-        $this->assertSame(2, $this->adminA->tokens()->count());
+        $this->withToken($old)->getJson('/api/v1/auth/user')->assertUnauthorized();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($other)->getJson('/api/v1/auth/user')->assertOk();
+        $this->assertSame(1, $this->adminA->tokens()->count());
     }
 
     /**
-     * CARACTERIZAÇÃO C10-E2c: desactivar a conta não revoga tokens. Rotas com permissão
-     * recusam, mas com HTTP 500 (CheckPermissions chama Auth::logout() no guard Sanctum,
-     * que não o suporta); rotas sem middleware de permissão (auth/user, dashboard) continuam acessíveis.
+     * C10-E2c (corrigido no C11.6): desactivar a conta revoga os tokens; nenhuma rota
+     * responde 500 nem continua acessível.
      */
-    public function test_characterization_deactivated_user_token_is_not_revoked(): void
+    public function test_c10_e2c_deactivated_user_token_is_revoked(): void
     {
         $token = $this->apiToken($this->managerA);
         $this->managerA->forceFill(['is_active' => false])->save();
-        $this->app['auth']->forgetGuards();
+        $this->assertSame(0, $this->managerA->tokens()->count());
 
-        $this->withToken($token)->getJson('/api/v1/products')->assertStatus(500);
-        $this->app['auth']->forgetGuards();
-        $this->withToken($token)->getJson('/api/v1/auth/user')->assertOk();
-        $this->app['auth']->forgetGuards();
-        $this->withToken($token)->getJson('/api/v1/dashboard/counters')->assertOk();
-        $this->assertSame(1, $this->managerA->tokens()->count());
+        foreach (['/api/v1/products', '/api/v1/auth/user', '/api/v1/dashboard/counters'] as $uri) {
+            $this->app['auth']->forgetGuards();
+            $this->withToken($token)->getJson($uri)->assertUnauthorized();
+        }
     }
 
     // ------------------------------------------------------------------ A1
