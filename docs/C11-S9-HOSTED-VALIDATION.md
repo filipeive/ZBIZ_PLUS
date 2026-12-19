@@ -114,3 +114,38 @@ O ramo funciona no motor real (Percona 5.7.44), e as correcções C11 validadas 
 - F05, F06 e F07 (abertos, baixos).
 
 A compatibilidade com o MySQL 8.0 continua por validar.
+
+## 9. Remediação (2026-12-20)
+
+Commits:
+- `1affa59` (P2, F05, F06, F07, N2, N3);
+- `f364e82` (P4);
+- `754abaf` (P3);
+- `9333b0e` (P5);
+- `c79ac09` (rotas e testes).
+
+P1 foi corrigido no `deploy.py`, que é local e gitignored: o grupo cobre agora `app/` inteiro e o script aborta se algum PHP de `app/` ficar fora do deploy.
+
+| Achado | Correcção | Validação no ambiente hospedado |
+|---|---|---|
+| P1 | `deploy.py` cobre `app/` e tem verificação de cobertura | O segundo deploy (35 ficheiros) correu sem incidente. 548 ficheiros iguais ao HEAD. |
+| P2 | `PublicError`: as mensagens de negócio passam. SQL, PDO, erros PHP e caminhos dão uma mensagem genérica com referência, e o detalhe vai só para o log. Aplicado ao ingest e a 15 controladores e serviços. | Valor fora do intervalo → `invalid_values`, sem SQLSTATE nem SQL |
+| P3 | `TenantScopedDumper`: exportação filtrada da empresa. Fail-closed perante tabelas não classificadas. Segredos e tabelas operacionais só com estrutura. O dump completo continua só para a plataforma. | Backup do tenant 1 criado (0600, sha256 OK): 1 linha em `tenants`, 0 dados de outras empresas, 0 tokens e 0 senhas temporárias. O restauro foi testado em SQLite e MariaDB. |
+| P4 | `StockAvailability` com lock em todas as saídas (API, web, POS, crédito, pedidos, saídas manuais). Responde 422 `insufficient_stock`. Excepções: o canal `pos_offline`, o opt-in por empresa (`settings.allow_negative_stock`) e o opt-in global (`INVENTORY_ALLOW_NEGATIVE_STOCK`). | 9999 unidades com 49 em stock → 422 e stock inalterado. Venda normal → 201. |
+| P5 | Modelo `TemporaryPassword` alinhado com o esquema, mais a migração `used_at` (batch 3). Reposição numa transacção. O login com a senha temporária já não a anula, por isso a troca é obrigatória. | Reposição → 200. Login com a temporária → `/password/change`. Dashboard bloqueado. A senha antiga deixa de funcionar. |
+| F05 | Limite de resposta aplicado durante a transferência | Testes locais com servidor real |
+| F06 | `CURLOPT_PROXY=''` e `NOPROXY=*` | Testes locais: o proxy não recebe nada |
+| F07 | Credenciais só no cabeçalho ou no corpo | Query → 401. Corpo → 200. `verify-license` por query → 422. |
+| N2 | TTL também por `created_at`, para tokens emitidos com expiração | Testes locais |
+| N3 | Validação de intervalos. Totais divergentes ficam em `offline_sync_attempts` para revisão. | Total divergente → `created` e marcado para revisão |
+| §6 | As 15 rotas sem método foram removidas (nenhuma estava referenciada) | Nenhuma rota aponta para um método inexistente |
+| Testes | Ids fixos removidos (`SettingsUpdateTest`, `LocalCloudSyncTest`). Os testes deixam de escrever no `laravel.log` de desenvolvimento. | SQLite: 668 passed e 3 skipped. MariaDB: 672 passed. 0 falhas. |
+
+Backup prévio ao segundo deploy: `/home2/fil59537/zbiz_s9_backups/20261219-220133/` (dump com sha256 `c7adaed7…fb0e`, restauro testado; tarball com sha256 `74b9a669…bd3`).
+
+Pendente:
+- **N1 (assinatura de `license_meta`):** a geração das chaves no servidor e a sua escrita no `.env` remoto não foram autorizadas nesta sessão. O `license_meta` continua sem assinatura.
+- **`AdminController` (ficheiro preservado):** 7 respostas ainda incluem `$e->getMessage()`, visíveis a admins com `manage_settings`. Também não tem a opção de interface para `allow_negative_stock`. Proposta: usar `PublicError::message($e)` nessas 7 linhas e acrescentar o campo à validação de `updateSettings`.
+- **MySQL 8.0:** sem servidor disponível (não há Docker nem binário). O motor de produção, o Percona 5.7.44, está validado.
+- **Dados de teste da S9 no servidor:** contas desactivadas e licença revogada. A remoção aguarda autorização.
+- **Nota:** a exportação da empresa inclui `license_audit_logs.details`, que pode mencionar o email do operador da plataforma que emitiu a licença. Não há credenciais.
