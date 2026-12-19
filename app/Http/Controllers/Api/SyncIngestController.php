@@ -78,13 +78,11 @@ class SyncIngestController extends Controller
                 'payload'    => $license->payload,
                 'signature'  => $license->signature,
             ],
+            // C11 §7: endpoint público; sem dados de contacto nem NUIT (preenchidos localmente).
             'tenant'        => $tenant ? [
                 'id'            => $tenant->id,
                 'slug'          => $tenant->slug,
                 'name'          => $tenant->name,
-                'email'         => $tenant->email,
-                'phone'         => $tenant->phone,
-                'nuit'          => $tenant->nuit,
                 'business_type' => $tenant->business_type,
             ] : null,
             'plan'          => $plan ? [
@@ -630,12 +628,14 @@ class SyncIngestController extends Controller
                     'skipped'  => $skippedMovementsCount,
                 ],
             ],
-            'license_meta' => [
+            // C11 §7: assinados (kid + ECDSA) quando a nuvem tem chave configurada.
+            'license_meta' => \App\Support\Licensing\LicenseMetaSignature::sign([
+                'tenant_slug'               => $tenant->slug,
                 'remote_license_status'     => $tenant->license_status ?? 'active',
                 'remote_license_expires_at' => $tenant->license_expires_at?->toIso8601String(),
                 'remote_tenant_status'      => $tenant->status,
                 'server_time'               => now()->toIso8601String(),
-            ],
+            ]),
             'sales_results'     => $salesResults,
             'movements_results' => $movementsResults,
         ]);

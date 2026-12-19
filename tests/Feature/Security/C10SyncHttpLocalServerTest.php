@@ -317,17 +317,20 @@ class C10SyncHttpLocalServerTest extends TestCase
     }
 
     /**
-     * CARACTERIZAÇÃO C10-E1: `license_meta` da resposta não é assinado; qualquer
-     * servidor que responda 2xx num host autorizado prolonga a licença local.
+     * C10-E1 (corrigido no C11 §7): `license_meta` sem assinatura válida já não prolonga a
+     * licença local (renovação ignorada; o lote é sincronizado normalmente).
      */
-    public function test_characterization_unsigned_license_meta_extends_local_license(): void
+    public function test_c10_e1_unsigned_license_meta_does_not_extend_local_license(): void
     {
         [$tenant] = $this->pendingSale();
         $tenant->forceFill(['license_expires_at' => now()->addDay()])->save();
+        $before = $tenant->fresh()->license_expires_at->toDateString();
         $this->useTenantUrl($tenant, $this->url('license'));
 
-        $this->artisan('zbiz:sync-push', ['--tenant' => $tenant->id])->assertExitCode(0);
+        $this->artisan('zbiz:sync-push', ['--tenant' => $tenant->id])
+            ->expectsOutputToContain('sem assinatura válida')
+            ->assertExitCode(0);
 
-        $this->assertSame('2099-12-31', $tenant->fresh()->license_expires_at->toDateString());
+        $this->assertSame($before, $tenant->fresh()->license_expires_at->toDateString());
     }
 }

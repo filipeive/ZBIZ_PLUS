@@ -152,16 +152,24 @@ class CredentialExposureCharacterizationTest extends TestCase
         Http::assertNotSent(fn ($req) => ($req->header('X-Sync-Token')[0] ?? null) === 'c8-attacker-chosen-token');
     }
 
-    /** C8-04: verify-license é público e devolve PII do tenant e o token de sync a quem tiver o key_code. */
-    public function test_c8_04_public_verify_license_returns_pii_and_sync_token(): void
+    /**
+     * C8-04 (corrigido no C11 §7): o endpoint público verify-license já não devolve e-mail,
+     * telefone nem NUIT. O serial continua a ser a credencial de sync durante a transição
+     * documentada (secção C11.4).
+     */
+    public function test_c8_04_public_verify_license_returns_no_pii(): void
     {
         $issued = $this->issueFor($this->tenantA);
 
         $res = $this->postJson('/api/sync/verify-license', ['license_key' => $issued['key_code']])->assertOk();
 
         $json = json_encode($res->json());
-        $this->assertStringContainsString('a@c8.invalid', $json);
-        $this->assertStringContainsString('400000001', $json);
+        $this->assertStringNotContainsString('a@c8.invalid', $json);
+        $this->assertStringNotContainsString('400000001', $json);
+        $this->assertNull(data_get($res->json(), 'tenant.email'));
+        $this->assertNull(data_get($res->json(), 'tenant.phone'));
+        $this->assertNull(data_get($res->json(), 'tenant.nuit'));
+        $this->assertSame($this->tenantA->slug, data_get($res->json(), 'tenant.slug'));
         $this->assertSame($issued['key_code'], data_get($res->json(), 'sync_config.sync_token'));
     }
 

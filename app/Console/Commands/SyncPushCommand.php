@@ -328,6 +328,10 @@ class SyncPushCommand extends Command
                         ->update(['status' => 'revoked', 'revoked_at' => now()]);
 
                     $this->warn("     ! Alerta: Licença foi revogada/suspensa remotamente pelo servidor central.");
+                } elseif ($remoteLicExpires && !\App\Support\Licensing\LicenseMetaSignature::verify($licenseMeta, $tenant->slug)) {
+                    // C11 §7 (C10-E1): renovação só com metadados assinados por chave confiável.
+                    $this->warn('     ! Renovação de licença recebida sem assinatura válida: ignorada.');
+                    Log::warning('[SyncPush] license_meta sem assinatura válida; renovação ignorada.', ['tenant_id' => $tenant->id]);
                 } elseif ($remoteLicExpires) {
                     $newExpiry = \Carbon\Carbon::parse($remoteLicExpires);
                     if (!$tenant->license_expires_at || $newExpiry->greaterThan($tenant->license_expires_at)) {

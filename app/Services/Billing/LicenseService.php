@@ -130,6 +130,17 @@ class LicenseService
                         $cloudPlan = $cloudData['plan'] ?? [];
                         $cloudSyncConfig = $cloudData['sync_config'] ?? [];
 
+                        // C11 §7: sem data de expiração válida a licença não é activada
+                        // (antes assumia-se +1 ano por omissão).
+                        try {
+                            $cloudExpires = Carbon::parse((string) ($cloudLicense['expires_at'] ?? ''));
+                        } catch (\Throwable) {
+                            $cloudExpires = null;
+                        }
+                        if (empty($cloudLicense['expires_at']) || !$cloudExpires || $cloudExpires->isPast()) {
+                            throw new RuntimeException('Resposta da nuvem sem data de expiração válida: licença não activada.');
+                        }
+
                         return [
                             'payload' => [
                                 'tenant' => [
@@ -152,7 +163,7 @@ class LicenseService
                                 ],
                                 'mode'       => $cloudLicense['mode'] ?? 'local_online',
                                 'starts_at'  => $cloudLicense['starts_at'] ?? now()->toIso8601String(),
-                                'expires_at' => $cloudLicense['expires_at'] ?? now()->addYear()->toIso8601String(),
+                                'expires_at' => $cloudExpires->toIso8601String(),
                             ],
                             'signature'    => $cloudLicense['signature'] ?? '',
                             'key_hash'     => hash('sha256', strtoupper($tokenOrKey)),

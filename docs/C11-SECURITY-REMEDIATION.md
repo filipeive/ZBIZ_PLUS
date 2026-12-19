@@ -680,3 +680,82 @@ Todas as rotas abaixo são **web, protegidas**, excepto a primeira. Nenhuma tem 
 - `convert-to-debt` chega à implementação existente (antes dava 500).
 
 **Resultados:** SQLite 644 aprovados, 3 ignorados. MariaDB 10.11.14: 20/20 (C11 §6, C10 de autenticação, testes de pedidos).
+
+---
+
+## Secção 7 — Licenciamento (C10-E1, C8-04)
+
+### Obrigatório: corrigido
+
+| # | Problema | Correcção |
+|---|---|---|
+| 1 | **PII no endpoint público** `POST /api/sync/verify-license`: devolvia `email`, `phone` e `nuit` da empresa a quem tivesse o serial. O serial esteve visível a caixas no `/profile` (C10-F09), segue por SMS e fica nos logs de auditoria | O bloco `tenant` passa a ter só `id`, `slug`, `name` e `business_type`. O `OfflineSetupCommand` já tratava esses campos como opcionais: a empresa local é criada sem eles e o administrador preenche-os localmente |
+| 2 | **`license_meta` sem assinatura** (C10-E1): qualquer resposta 2xx de um host autorizado prolongava a licença local (`remote_license_expires_at`) | Assinatura **ECDSA P-256/SHA-256** (openssl, sem dependências novas; `sodium` não está disponível) com **`kid`**, detalhada abaixo |
+| 3 | **Activação pela nuvem sem data de expiração:** `LicenseService::verifyToken` assumia `now()->addYear()` quando a resposta não trazia `expires_at` | Sem `expires_at` válido e futuro, a activação é recusada |
+| 4 | Licença expirada aceite no ingest (C8-05/R9) | Corrigido no C11.4 (`isUsable()`) |
+
+**Assinatura de `license_meta`:**
+- A nuvem acrescenta `tenant_slug`, `kid` e `signature` quando tem `LICENSE_META_KID` e `LICENSE_META_PRIVATE_KEY` configurados.
+- A instalação só aplica uma **renovação** se `LicenseMetaSignature::verify` for verdadeiro:
+  - `kid` presente em `LICENSE_META_PUBLIC_KEYS`;
+  - assinatura válida;
+  - `tenant_slug` igual ao local;
+  - `server_time` com menos de 72 h e não no futuro.
+- Caso contrário a renovação é ignorada, com aviso no output e no log. O lote é sincronizado normalmente.
+
+**Compatibilidade da transição**
+
+| Nuvem | Instalação | Resultado |
+|---|---|---|
+| antiga (sem assinatura) | nova | Sincroniza normalmente; renovações por sync são ignoradas. A renovação faz-se por nova activação, como antes |
+| nova, sem chave | nova | Igual à linha anterior (fail-closed) |
+| nova, com chave | nova, com a chave pública | Renovações aplicadas |
+| nova | antiga | A instalação antiga ignora os campos novos e mantém o comportamento antigo (vulnerável até ser actualizada) |
+
+- Nenhuma licença real foi alterada nem invalidada.
+- A revogação e a suspensão continuam a ser aplicadas mesmo sem assinatura. É a direcção segura (bloquear, não estender) e vem só de um host autorizado (C9.3). Fica proposto exigir também assinatura, depois de todas as nuvens assinarem.
+
+### Preparado, não executado
+
+- **Separação entre serial e credencial de ingest:** plano em C11.4 (`sync_credentials` com `kid.segredo`, aceitação dupla com janela, telemetria, fim da transição).
+- **`kid` e transição de chaves:**
+  - `LICENSE_META_PUBLIC_KEYS` aceita várias chaves (`kid:pem_base64,...`);
+  - para rodar: gerar a nova chave, publicar a pública nas instalações juntamente com a antiga, mudar a nuvem para o novo `kid`, e retirar a antiga quando nenhuma instalação a usar (testado).
+- **Geração e armazenamento seguro:**
+  - `php artisan zbiz:license:meta-keygen --out=/caminho/seguro/lm.pem [--kid=...]`;
+  - escreve a privada num ficheiro **novo** com permissões 0600;
+  - **nunca a imprime**;
+  - mostra só a linha pública para as instalações.
+  - Recomendação: guardar a privada num cofre de segredos do servidor da nuvem, fora do repositório e do `.env` partilhado, com cópia offline.
+  - **Não foi gerada nem instalada nenhuma chave real.**
+- **Política de revogação proposta:**
+  1. revogar na consola, o que dá estado `revoked`;
+  2. o ingest passa a recusar com 403 `license_not_usable` (C11.4);
+  3. `license_meta` assinado propaga a revogação;
+  4. quando existirem credenciais de ingest separadas, a revogação da licença revoga as credenciais associadas.
+- **Activação assinada (proposta):** assinar também a resposta de `verify-license` com o mesmo `kid`. Hoje a assinatura HMAC (`LICENSE_SIGNING_KEY`) não pode ser verificada pela instalação sem partilhar o segredo, e partilhá-lo permitiria forjar licenças. Até lá a activação confia no destino HTTPS configurado.
+- **Serial em claro** em `license_keys.key_code` e em `license_audit_logs.key_code` (C8-06/07): proposta de guardar só o hash e um sufixo depois da separação de credenciais. Exige migração aditiva e um período de transição; não foi feito.
+
+### Testes (`tests/Feature/Security/C11LicensingIntegrityTest.php`, 11)
+
+- Sem chaves configuradas: nada é assinado e nada verifica.
+- Uma assinatura válida verifica. Falham:
+  - expiração ou estado adulterados;
+  - outro tenant;
+  - `kid` desconhecido;
+  - assinatura inválida.
+- Metadados antigos (mais de 72 h) ou com hora no futuro são recusados.
+- Rotação de chaves: aceita qualquer `kid` listado e deixa de aceitar o retirado; uma chave privada no lugar da pública não serve para verificar.
+- O ingest assina `license_meta` e a assinatura verifica com a pública.
+- `verify-license` não devolve e-mail, telefone nem NUIT.
+- `sync-push`: uma renovação assinada é aplicada; uma sem assinatura ou forjada (mesmo `kid`, chave errada) é ignorada.
+- `meta-keygen`: ficheiro 0600, privada nunca impressa, não sobrescreve.
+- Activação pela nuvem sem expiração, com expiração inválida ou já passada é recusada; com expiração válida funciona.
+
+**Testes de caracterização invertidos:**
+- `test_c10_e1_unsigned_license_meta_does_not_extend_local_license`;
+- `test_c8_04_public_verify_license_returns_no_pii`.
+
+**Resultados**
+- SQLite: 655 aprovados, 3 ignorados.
+- MariaDB 10.11.14: 55/55 (secção 7, credenciais C8, sync HTTP C10, `tests/Feature/Licensing`) e, depois do ponto 3, 32/32 (secção 7 e `tests/Feature/Licensing`).
