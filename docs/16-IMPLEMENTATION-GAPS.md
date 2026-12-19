@@ -70,6 +70,14 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 - Detalhe: `docs/POS-PRECOS-E-DESCONTOS.md`.
 - Em falta: cotações, encomendas e vendas a crédito (`DebtController`) ainda aceitam preço do cliente; API v1 resolve o tenant por `user->tenant_id`; desconto pós-venda via API não sincroniza o razão financeiro (já não sincronizava).
 
+### 2.4.1 Pagamento insuficiente aceite em silêncio — IMPLEMENTED (ramo `feature/security-data-integrity`, C3) · P0
+- POS, offline, venda manual e API v1 validam o valor pago contra o total do servidor (422 se insuficiente; entrada a crédito ≤ total). Passagem de/para crédito pela edição/API recusada. API v1 passa a lançar recebimentos e dívidas. Ver `docs/PAGAMENTOS-E-RAZAO-FINANCEIRO.md`.
+- Em falta: chave de idempotência em pagamentos parciais de dívidas; repartição de pagamentos mistos.
+
+### 2.4.2 `finances:sync-missing-sales` lança vendas noutra empresa — IMPLEMENTED (ramo `feature/security-data-integrity`, C5) · P0
+- Conta resolvida pelo tenant e filial da venda; sem conta → erro e nada lançado; idempotente e atómico por venda; guarda contra lançamentos entre tenants. Comando não executado fora de testes.
+- **NEEDS VALIDATION** antes de executar em produção: verificações SQL em `docs/PAGAMENTOS-E-RAZAO-FINANCEIRO.md` (contas e lançamentos sem tenant).
+
 ### 2.5 Duplicação de venda por re-submissão no POS — IMPLEMENTED (neste ramo) · P1
 - Chave `offline_id` por checkout reutilizada em tentativas com resultado incerto; índice único `(tenant_id, offline_id)` já existia.
 
@@ -116,6 +124,7 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 
 ### 4.5 POS offline robusto — PARTIALLY IMPLEMENTED · P2
 - Fila em `localStorage`; sem Service Worker para o POS; sem aviso ao terminar sessão com vendas pendentes.
+- C4 (ramo `feature/security-data-integrity`): vendas rejeitadas (ex.: preço desactualizado) recebem 422, ficam na fila marcadas "por rever" e só são reenviadas com revisão de utilizador com `override_price` e motivo; tentativas em `offline_sync_attempts`. Ver `docs/POS-PRECOS-E-DESCONTOS.md`.
 
 ### 4.6 Acessibilidade do POS — NEEDS IMPROVEMENT · P3
 - `user-scalable=no`; pesquisa estreita em tablet.

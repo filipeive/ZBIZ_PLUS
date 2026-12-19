@@ -60,9 +60,18 @@ Na venda manual, o desconto geral é repartido pelas linhas em cêntimos inteiro
 
 Nota: a proporção passou a ser sobre o valor ainda não descontado da linha (antes era sobre o valor bruto). Sem descontos de linha, o resultado é igual.
 
-## Vendas offline
+## Vendas offline (C4)
 
-Uma venda offline com preço desactualizado devolve `synced: false` com a mensagem do preço autorizado. O POS mantém-na na fila local (só remove as sincronizadas). O fluxo de revisão por utilizador autorizado fica para C4.
+- Uma venda offline com preço desactualizado (ou outra regra violada) é **rejeitada**: `POST /pos/sync-offline` devolve **HTTP 422** quando alguma venda do lote é rejeitada, com um resultado por `offline_id` (`synced`, `status`, `error`, `errors`, `requires_review`, `requires_authorization`). As vendas aceites no mesmo lote são gravadas normalmente.
+- Nada é gravado para a venda rejeitada e o preço antigo nunca é aceite em silêncio.
+- O POS mantém a venda **integralmente** na fila local (`localStorage`), marca-a "por rever" e deixa de a reenviar automaticamente. Só remove da fila as vendas confirmadas pelo servidor; a fila nunca é esvaziada às cegas. Não há acção para apagar vendas da fila.
+- Botão "Rever (N)" no cabeçalho do POS → lista das vendas rejeitadas com o motivo:
+  - "Tentar de novo": reenvia sem alterações (ex.: depois de abrir o caixa);
+  - "Rever e reenviar (autorizado)": só para utilizadores com `override_price`; pede um motivo e reenvia com os preços praticados offline (`offline_review`, `offline_review_reason` e `price_override_reason` nas linhas).
+- O servidor recusa `offline_review` de quem não tem `override_price` e exige o motivo.
+- Falhas transitórias (erro de base de dados) não marcam a venda para revisão; continua na fila e é reenviada.
+- Rastreabilidade: cada tentativa fica em `offline_sync_attempts` (tenant, filial, utilizador, `offline_id`, estado `accepted`/`rejected`/`failed`, código HTTP, erros de validação, revisão e motivo, venda criada). A alteração de preço aceite fica em `sale_adjustment_audits` (canal `pos_offline`, utilizador que reviu, motivo).
+- A fila é por tenant e filial no dispositivo: o gerente revê no mesmo dispositivo onde a venda foi feita.
 
 ## Desconto pós-venda
 

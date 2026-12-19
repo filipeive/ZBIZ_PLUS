@@ -27,6 +27,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - Descontos exigem a nova permissão `apply_discount` (por defeito gerente, caixa e staff, como antes) e nunca excedem a linha nem o subtotal; o total não pode ficar negativo. A definição "Permitir Descontos no POS" passa a ser aplicada no servidor.
 - Desconto pós-venda (web e API) exige `edit_sales` e `apply_discount`; valores acima da linha ou do subtotal são recusados em vez de limitados em silêncio; vendas sem preço original ou com desconto global não distribuído são recusadas para não corromper o total.
 
+- Pagamentos: valor pago validado no servidor em todos os canais (POS, offline, venda manual, API v1); pagamento insuficiente devolve 422 em vez de ser elevado em silêncio; entrada a crédito acima do total recusada.
+- Não é possível passar uma venda de/para crédito pela edição web ou pela API (a venda pareceria paga com a dívida activa).
+- `finances:sync-missing-sales` deixa de lançar vendas na conta de outra empresa ou numa conta sem tenant: conta resolvida pelo tenant e filial da venda, sem criação automática de contas, idempotente e atómico por venda; nova opção `--tenant`.
+- Guarda no razão: lançamentos numa conta de outro tenant são recusados.
+- Vendas offline rejeitadas devolvem HTTP 422, ficam na fila local para revisão e só são reenviadas por utilizador com `override_price`, com motivo.
+
 ### Fixed
 - Webhook M-Pesa obtém a subscrição explicitamente pela chave do pagamento (necessário com o scope a falhar fechado).
 - Editar utilizador com nova senha, desactivar utilizador e invalidar senhas temporárias davam erro SQL (coluna `used` inexistente).
@@ -35,9 +41,16 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - Totais de linha do POS calculados em aritmética decimal (bcmath), sem erros de arredondamento de `float`.
 - Venda manual: totais e distribuição do desconto geral em decimal, com os cêntimos residuais repartidos de forma exacta (antes a soma das linhas podia diferir do total em 1 cêntimo).
 - Venda manual sem `customer_phone` ou `notes` no pedido dava erro; os campos passam a ser opcionais.
+- API v1: vendas sem lançamento no razão, vendas a crédito sem dívida, descontos sem relançamento e eliminação sem estorno.
+- Edição de venda: M-Pesa e e-Mola eram oferecidos no formulário mas recusados pela validação.
+- POS offline: a fila deixa de poder ser esvaziada quando a resposta não traz resultados; a mensagem de sucesso só conta vendas efectivamente gravadas.
+- Testes: `memory_limit` de 512M na configuração PHPUnit (a suite completa excedia os 128M por omissão).
 
 ### Added
 - Tabela `sale_adjustment_audits` (migração aditiva) e modelo `SaleAdjustmentAudit` com `BelongsToTenant`.
+- Tabela `offline_sync_attempts` (migração aditiva) e modelo `OfflineSyncAttempt`; modal "Vendas offline por rever" no POS.
+- `FinancialAccountResolver`, `SaleLedgerBackfillService`, `SalePaymentService`.
+- Documentação: `PAGAMENTOS-E-RAZAO-FINANCEIRO.md`.
 - `SalePricingService`: preço autorizado, verificação de permissões de preço/desconto e aritmética monetária decimal.
 - Design tokens de marca por tenant (`brand_color_tokens()`, `partials/brand-tokens`, `resources/css/tokens.css`, Tailwind `tenant-*`/`status-*`), aplicados aos componentes `x-ui`, POS, barra superior e dashboard.
 - Documentação: `MATURITY-AUDIT-2026-12.md`, `16-IMPLEMENTATION-GAPS.md`, `08-TENANT-BRANDING-AND-THEMES.md`, `09-I18N-AND-LOCALIZATION.md`, `17-COMPETITIVE-BENCHMARK.md`.
