@@ -133,7 +133,7 @@ class FinanceController extends Controller
     public function storeTransaction(Request $request)
     {
         $validated = $request->validate([
-            'financial_account_id' => 'required|exists:financial_accounts,id',
+            'financial_account_id' => ['required', Rule::exists('financial_accounts', 'id')->where('tenant_id', current_tenant_id() ?? auth()->user()?->tenant_id)],
             'type' => ['required', 'string', 'max:50', Rule::in(array_keys($this->financialService->manualTransactionTypes()))],
             'amount' => 'required|numeric|min:0.01',
             'transaction_date' => 'required|date',
@@ -179,7 +179,7 @@ class FinanceController extends Controller
             'name' => 'required|string|max:100',
             'type' => ['required', Rule::in(['cash', 'bank', 'mobile_money', 'other'])],
             'opening_balance' => 'nullable|numeric|min:0',
-            'branch_id' => 'nullable|exists:branches,id',
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('tenant_id', current_tenant_id() ?? auth()->user()?->tenant_id)],
             'is_active' => 'nullable|boolean',
             'sort_order' => 'nullable|integer|min:0',
         ]);
@@ -229,7 +229,7 @@ class FinanceController extends Controller
             'name' => 'required|string|max:100',
             'type' => ['required', Rule::in(['cash', 'bank', 'mobile_money', 'other'])],
             'opening_balance' => 'required|numeric|min:0',
-            'branch_id' => 'nullable|exists:branches,id',
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('tenant_id', current_tenant_id() ?? auth()->user()?->tenant_id)],
             'is_active' => 'nullable|boolean',
             'sort_order' => 'nullable|integer|min:0',
         ]);

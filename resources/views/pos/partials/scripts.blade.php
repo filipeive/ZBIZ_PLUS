@@ -23,6 +23,9 @@
             showCheckoutModal: false,
             showCustomerModal: false,
             isSubmitting: false,
+            // One idempotency key per checkout. Kept across retries when the outcome is unknown
+            // (network error, 5xx) so the server returns the original sale instead of a duplicate.
+            checkoutAttemptId: null,
             isLoading: false,
             isSyncing: false,
             offlineQueue: [],
@@ -352,6 +355,7 @@
             },
 
             clearCart() {
+                this.checkoutAttemptId = null;
                 this.cart = [];
                 this.discountAmount = 0;
                 this.customer = null;
@@ -407,7 +411,14 @@
                     return;
                 }
 
+                if (this.isSubmitting) {
+                    return;
+                }
                 this.isSubmitting = true;
+
+                if (!this.checkoutAttemptId) {
+                    this.checkoutAttemptId = 'OFF-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+                }
 
                 const payload = {
                     customer_id: this.customer?.id || null,
@@ -422,7 +433,7 @@
                     amount_paid: this.amountPaid,
                     restaurant_table_id: this.selectedTable?.id || null,
                     order_id: this.activeTableOrderId || null,
-                    offline_id: 'OFF-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7),
+                    offline_id: this.checkoutAttemptId,
                 };
 
                 // 1. Se o navegador já indicar offline sem rede física
@@ -479,6 +490,8 @@
 
                     // 4. Erro de Validação de Regra de Negócio (422)
                     if (res.status === 422) {
+                        // Rejected before anything was persisted: the next attempt may use a new key.
+                        this.checkoutAttemptId = null;
                         let errorMsg = 'Dados da venda inválidos.';
                         try {
                             const errData = await res.json();

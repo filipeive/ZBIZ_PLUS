@@ -51,8 +51,8 @@ class BranchProductInquiryController extends Controller
         $senderBranchId = current_branch_id();
 
         $validated = $request->validate([
-            'recipient_branch_id' => 'required|exists:branches,id',
-            'product_id' => 'required|exists:products,id',
+            'recipient_branch_id' => ['required', \Illuminate\Validation\Rule::exists('branches', 'id')->where('tenant_id', $tenantId)],
+            'product_id' => ['required', \Illuminate\Validation\Rule::exists('products', 'id')->where('tenant_id', $tenantId)],
             'product_name' => 'required|string|max:255',
             'quantity' => 'required|integer|min:1',
             'message' => 'required|string|max:2000',
