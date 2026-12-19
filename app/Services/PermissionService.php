@@ -10,6 +10,12 @@ class PermissionService
     protected ?User $user;
     protected int $cacheTime = 3600; // 1 hora de cache
 
+    /** Versão da chave de cache: muda quando o catálogo de permissões muda. */
+    public const CACHE_VERSION = 'v2';
+
+    /** Chave reservada em settings.role_permissions com as permissões conhecidas ao guardar. */
+    public const KNOWN_PERMISSIONS_KEY = '_known';
+
     public function __construct(User $user = null)
     {
         $this->user = $user ?? auth()->user();
@@ -36,14 +42,40 @@ class PermissionService
         $custom = $tenantObj?->settings['role_permissions'] ?? null;
 
         if (is_array($custom) && !empty($custom)) {
+            $defaults = $defaultPermissions;
+            $known = self::knownPermissionsFor($custom);
+
             foreach ($custom as $role => $perms) {
-                if (is_array($perms)) {
-                    $defaultPermissions[$role] = array_values(array_unique($perms));
+                if (!is_array($perms) || str_starts_with((string) $role, '_')) {
+                    continue;
                 }
+
+                // Permissões que o tenant não conhecia quando guardou: herdam o valor por defeito.
+                $inherited = array_diff($defaults[$role] ?? [], $known);
+
+                $defaultPermissions[$role] = array_values(array_unique(array_merge($perms, $inherited)));
             }
         }
 
         return $defaultPermissions;
+    }
+
+    /**
+     * Permissões que o tenant conhecia quando guardou a personalização.
+     * Personalizações antigas (sem `_known`) conhecem todas excepto as introduzidas depois.
+     */
+    protected static function knownPermissionsFor(array $custom): array
+    {
+        $known = $custom[self::KNOWN_PERMISSIONS_KEY] ?? null;
+
+        if (is_array($known)) {
+            return array_values($known);
+        }
+
+        return array_values(array_diff(
+            array_keys(config('auth_permissions.all_permissions', [])),
+            config('auth_permissions.introduced_permissions', [])
+        ));
     }
 
     /**
@@ -64,7 +96,7 @@ class PermissionService
         $roleName = $this->getRoleName();
         $tenantId = $this->user->tenant_id ?? 0;
 
-        return Cache::remember("user_permissions_{$this->user->id}_t{$tenantId}", $this->cacheTime, function () use ($roleName) {
+        return Cache::remember(self::cacheKey($this->user->id, $tenantId), $this->cacheTime, function () use ($roleName) {
             $rolePermissions = self::getRolePermissionsMap($this->user->tenant);
             return $rolePermissions[$roleName] ?? [];
         });
@@ -147,8 +179,14 @@ class PermissionService
     {
         if ($this->user) {
             $tenantId = $this->user->tenant_id ?? 0;
+            Cache::forget(self::cacheKey($this->user->id, $tenantId));
             Cache::forget("user_permissions_{$this->user->id}_t{$tenantId}");
             Cache::forget("user_permissions_{$this->user->id}");
         }
+    }
+
+    public static function cacheKey(int $userId, int $tenantId): string
+    {
+        return 'user_permissions_'.self::CACHE_VERSION."_{$userId}_t{$tenantId}";
     }
 }

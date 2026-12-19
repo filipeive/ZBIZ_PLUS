@@ -62,7 +62,11 @@ class StorePosSaleRequest extends FormRequest
             'items.*.quantity'   => ['required', 'numeric', 'min:0.01'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],
             'items.*.discount'   => ['nullable', 'numeric', 'min:0'],
+            // Motivos opcionais, registados na auditoria de preço/desconto (C1/C2).
+            'items.*.price_override_reason' => ['nullable', 'string', 'max:255'],
+            'items.*.discount_reason'       => ['nullable', 'string', 'max:255'],
             'discount_amount'    => ['nullable', 'numeric', 'min:0'],
+            'discount_reason'    => ['nullable', 'string', 'max:255'],
             'tax_regime'         => ['nullable', 'string', 'in:normal,exempt'],
             'tax_rate'           => ['nullable', 'numeric', 'min:0', 'max:100'],
             'prices_include_tax' => ['nullable', 'boolean'],

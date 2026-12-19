@@ -10,9 +10,13 @@ use App\Models\Product;
 use App\Models\ProductBatch;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Models\SaleAdjustmentAudit;
+use App\Models\Tenant;
+use App\Models\User;
 use App\Services\Financial\FinancialLedgerService;
 use App\Services\Inventory\StockManagerService;
 use App\Services\Pharmacy\PharmacyBatchService;
+use App\Services\Sales\SalePricingService;
 use Illuminate\Support\Facades\DB;
 
 class CreateSaleFromPosAction
@@ -20,7 +24,8 @@ class CreateSaleFromPosAction
     public function __construct(
         protected StockManagerService $stockService,
         protected FinancialLedgerService $ledgerService,
-        protected PharmacyBatchService $pharmacyBatchService
+        protected PharmacyBatchService $pharmacyBatchService,
+        protected SalePricingService $pricing
     ) {}
 
     /**
@@ -33,10 +38,11 @@ class CreateSaleFromPosAction
         int $tenantId,
         ?int $branchId,
         ?int $userId,
-        bool $pricesIncludeTax = true
+        bool $pricesIncludeTax = true,
+        string $channel = 'pos'
     ): Sale {
         try {
-            return DB::transaction(function () use ($validated, $tenantId, $branchId, $userId, $pricesIncludeTax): Sale {
+            return DB::transaction(function () use ($validated, $tenantId, $branchId, $userId, $pricesIncludeTax, $channel): Sale {
                 // Idempotência por offline_id dentro do mesmo tenant
                 if (!empty($validated['offline_id'])) {
                     $existingSale = Sale::withoutGlobalScopes()
@@ -49,35 +55,66 @@ class CreateSaleFromPosAction
                     }
                 }
 
-            // 1. Carregar produtos com lock pessimista e calcular totais
-            $subtotal = 0.0;
+            // 1. Carregar produtos com lock pessimista e calcular totais.
+            //    O servidor é a autoridade do preço (C1) e dos descontos (C2); valores em bcmath.
+            $user = $userId !== null ? User::find($userId) : null;
+            $tenant = Tenant::find($tenantId);
+            $subtotalDec = '0.00';
             $itemsData = [];
 
-            foreach ($validated['items'] as $item) {
+            foreach ($validated['items'] as $index => $item) {
                 $product = Product::query()
                     ->where('tenant_id', $tenantId)
                     ->lockForUpdate()
                     ->findOrFail($item['product_id']);
 
                 $qty = (float) $item['quantity'];
-                $price = (float) $item['unit_price'];
-                $itemDiscount = (float) ($item['discount'] ?? 0);
-                $totalPrice = ($qty * $price) - $itemDiscount;
+                $qtyDec = SalePricingService::quantity($item['quantity']);
 
-                $subtotal += $totalPrice;
+                $resolved = $this->pricing->resolveUnitPrice(
+                    $product,
+                    $item['unit_price'] ?? null,
+                    $user,
+                    "items.{$index}.unit_price"
+                );
+
+                $lineGross = SalePricingService::lineGross($resolved['price'], $qtyDec);
+                $lineDiscount = SalePricingService::money($item['discount'] ?? 0);
+
+                if (SalePricingService::compare($lineDiscount, '0') !== 0) {
+                    $this->pricing->assertCanDiscount($user, $tenant, true, "items.{$index}.discount");
+                    $this->pricing->assertLineDiscount($lineGross, $lineDiscount, "items.{$index}.discount");
+                }
+
+                $lineTotal = SalePricingService::sub($lineGross, $lineDiscount);
+                $subtotalDec = SalePricingService::add($subtotalDec, $lineTotal);
 
                 $itemsData[] = [
-                    'product'        => $product,
-                    'quantity'       => $qty,
-                    'unit_price'     => $price,
-                    'discount'       => $itemDiscount,
-                    'total_price'    => $totalPrice,
-                    'purchase_price' => (float) $product->purchase_price,
+                    'product'          => $product,
+                    'quantity'         => $qty,
+                    'quantity_dec'     => $qtyDec,
+                    'unit_price'       => (float) $resolved['price'],
+                    'authorized_price' => $resolved['authorized'],
+                    'price_overridden' => $resolved['overridden'],
+                    'price_reason'     => $item['price_override_reason'] ?? null,
+                    'discount'         => (float) $lineDiscount,
+                    'discount_dec'     => $lineDiscount,
+                    'discount_reason'  => $item['discount_reason'] ?? null,
+                    'total_price'      => (float) $lineTotal,
+                    'purchase_price'   => (float) $product->purchase_price,
                 ];
             }
 
-            $discountAmount = (float) ($validated['discount_amount'] ?? 0);
-            $baseTotal = max(0, $subtotal - $discountAmount);
+            $discountDec = SalePricingService::money($validated['discount_amount'] ?? 0);
+
+            if (SalePricingService::compare($discountDec, '0') !== 0) {
+                $this->pricing->assertCanDiscount($user, $tenant, true, 'discount_amount');
+                $this->pricing->assertSaleDiscount($subtotalDec, $discountDec, 'discount_amount');
+            }
+
+            $subtotal = (float) $subtotalDec;
+            $discountAmount = (float) $discountDec;
+            $baseTotal = (float) SalePricingService::sub($subtotalDec, $discountDec);
 
             // Gestão de IVA Moçambique (Modelo A / Art. 9º CIVA)
             $taxRegime = $validated['tax_regime'] ?? 'normal';
@@ -181,13 +218,16 @@ class CreateSaleFromPosAction
                     }
                 }
 
-                SaleItem::create([
+                $saleItem = SaleItem::create([
                     'tenant_id'       => $tenantId,
                     'branch_id'       => $branchId,
                     'sale_id'         => $sale->id,
                     'product_id'      => $item['product']->id,
                     'product_name'    => $item['product']->name,
                     'quantity'        => $item['quantity'],
+                    // Preço efectivamente praticado na linha antes do desconto de linha
+                    // (base de Sale::calculateTotals em operações pós-venda).
+                    'original_unit_price' => $item['unit_price'],
                     'unit_price'      => $item['unit_price'],
                     'purchase_price'  => $item['purchase_price'],
                     'discount_amount' => $item['discount'],
@@ -196,6 +236,8 @@ class CreateSaleFromPosAction
                     'tax_amount'      => $itemTaxAmount,
                     'is_tax_exempt'   => ($taxRegime === 'exempt'),
                 ]);
+
+                $this->auditLine($item, $saleItem, $sale, $tenantId, $branchId, $userId, $channel);
 
                 if ($item['product']->type === 'product') {
                     $hasBatches = ProductBatch::where('tenant_id', $tenantId)
@@ -223,6 +265,21 @@ class CreateSaleFromPosAction
                         $sale->id
                     );
                 }
+            }
+
+            if (SalePricingService::compare($discountDec, '0') > 0) {
+                $this->pricing->audit([
+                    'tenant_id'        => $tenantId,
+                    'branch_id'        => $branchId,
+                    'sale_id'          => $sale->id,
+                    'user_id'          => $userId,
+                    'type'             => SaleAdjustmentAudit::TYPE_SALE_DISCOUNT,
+                    'channel'          => $channel,
+                    'authorized_value' => $subtotalDec,
+                    'applied_value'    => SalePricingService::sub($subtotalDec, $discountDec),
+                    'amount'           => $discountDec,
+                    'reason'           => $validated['discount_reason'] ?? null,
+                ]);
             }
 
             // 5. Se for venda a crédito (Fiado), gerar Dívida e amortização inicial se aplicável
@@ -285,6 +342,43 @@ class CreateSaleFromPosAction
             }
 
             throw $e;
+        }
+    }
+
+    /**
+     * Regista alteração de preço e desconto de linha (quem, tenant, valores, motivo).
+     */
+    protected function auditLine(array $item, SaleItem $saleItem, Sale $sale, int $tenantId, ?int $branchId, ?int $userId, string $channel): void
+    {
+        $base = [
+            'tenant_id'    => $tenantId,
+            'branch_id'    => $branchId,
+            'sale_id'      => $sale->id,
+            'sale_item_id' => $saleItem->id,
+            'product_id'   => $item['product']->id,
+            'user_id'      => $userId,
+            'channel'      => $channel,
+            'quantity'     => $item['quantity_dec'],
+        ];
+
+        if ($item['price_overridden']) {
+            $this->pricing->audit($base + [
+                'type'             => SaleAdjustmentAudit::TYPE_PRICE_OVERRIDE,
+                'authorized_value' => $item['authorized_price'],
+                'applied_value'    => SalePricingService::money($item['unit_price']),
+                'amount'           => SalePricingService::sub(SalePricingService::money($item['unit_price']), $item['authorized_price']),
+                'reason'           => $item['price_reason'],
+            ]);
+        }
+
+        if (SalePricingService::compare($item['discount_dec'], '0') > 0) {
+            $this->pricing->audit($base + [
+                'type'             => SaleAdjustmentAudit::TYPE_LINE_DISCOUNT,
+                'authorized_value' => SalePricingService::lineGross(SalePricingService::money($item['unit_price']), $item['quantity_dec']),
+                'applied_value'    => SalePricingService::money($item['total_price']),
+                'amount'           => $item['discount_dec'],
+                'reason'           => $item['discount_reason'],
+            ]);
         }
     }
 }

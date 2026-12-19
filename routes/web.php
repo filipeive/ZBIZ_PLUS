@@ -283,8 +283,8 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
             Route::get('/export/{format}', [SaleController::class, 'exportSales'])->name('export-data');
         });
 
-        // ===== GESTÃO DE DESCONTOS - Permissão edit_sales =====
-        Route::middleware('permissions:edit_sales')->group(function () {
+        // ===== GESTÃO DE DESCONTOS - Permissões edit_sales E apply_discount =====
+        Route::middleware('permissions:edit_sales,apply_discount')->group(function () {
             // Aplicar desconto a uma venda
             Route::post('/{sale}/discount/apply', [SaleController::class, 'applyDiscount'])
                 ->name('discount.apply');

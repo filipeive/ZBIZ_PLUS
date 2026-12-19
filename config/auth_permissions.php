@@ -75,6 +75,8 @@ return [
             'view_sales',
             'create_sales',
             'edit_sales',
+            'apply_discount',
+            'override_price',
             'view_orders',
             'create_orders',
             'edit_orders',
@@ -122,6 +124,7 @@ return [
             'view_dashboard',
             'view_sales',
             'create_sales',
+            'apply_discount',
             'view_products',
             'view_debts',
             'create_debts',
@@ -138,6 +141,7 @@ return [
             'view_products',
             'view_sales',
             'create_sales',
+            'apply_discount',
             'view_orders',
             'create_orders',
             'view_stock_movements',
@@ -170,6 +174,8 @@ return [
         'create_sales'          => 'Criar Vendas (POS)',
         'edit_sales'            => 'Editar Vendas',
         'delete_sales'          => 'Excluir Vendas',
+        'apply_discount'        => 'Aplicar Descontos (linha e venda)',
+        'override_price'        => 'Alterar Preço de Venda Autorizado',
         'view_orders'           => 'Visualizar Pedidos',
         'manage_orders'         => 'Gerir Pedidos',
         'create_orders'         => 'Criar Pedidos',
@@ -202,6 +208,18 @@ return [
         'manage_customers'      => 'Gerir e Criar Clientes',
         'view_suppliers'        => 'Visualizar Fornecedores',
         'manage_suppliers'      => 'Gerir e Criar Fornecedores',
+    ],
+
+    /*
+     * Permissões introduzidas depois de existirem personalizações por tenant
+     * (tenants.settings.role_permissions). Uma personalização guardada antes de a
+     * permissão existir não a conhece: nesse caso o papel herda o valor por defeito.
+     * Quando o tenant volta a guardar as permissões, a lista `_known` passa a incluí-la
+     * e a escolha explícita do tenant prevalece. Ver PermissionService::getRolePermissionsMap.
+     */
+    'introduced_permissions' => [
+        'apply_discount',
+        'override_price',
     ],
 
     // Menu items configuration

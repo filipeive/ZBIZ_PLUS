@@ -492,7 +492,8 @@ class POSController extends Controller
                     tenantId: $tenantId,
                     branchId: $branchId !== null ? (int) $branchId : null,
                     userId: $userId !== null ? (int) $userId : null,
-                    pricesIncludeTax: $formRequest->pricesIncludeTax()
+                    pricesIncludeTax: $formRequest->pricesIncludeTax(),
+                    channel: 'pos_offline'
                 );
 
                 $synced[] = [

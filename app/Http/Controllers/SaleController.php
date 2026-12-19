@@ -11,6 +11,8 @@ use App\Models\Customer;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
 use App\Services\DiscountService;
+use App\Services\Sales\SalePricingService;
+use App\Models\SaleAdjustmentAudit;
 use App\Services\FinancialService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -214,9 +216,12 @@ class SaleController extends Controller
                 $subtotal = 0;
                 $totalItemDiscount = 0; // Desconto APENAS de itens
                 $createdSaleItems = []; // Array para guardar itens criados
+                $pricing = app(SalePricingService::class);
+                $actor = auth()->user();
+                $priceOverrides = [];
 
                 // --- ETAPA 1: CRIAR ITENS E CALCULAR DESCONTOS DE ITEM ---
-                foreach ($items as $item) {
+                foreach ($items as $index => $item) {
                     $product = Product::find($item['product_id']);
                     if (!$product) throw new \Exception("Produto não encontrado: {$item['product_id']}");
                     
@@ -224,8 +229,13 @@ class SaleController extends Controller
                         throw new \Exception("Stock insuficiente para {$product->name}. Disponível: {$product->stock_quantity}");
                     }
 
-                    $originalUnitPrice = $product->selling_price;
-                    $saleUnitPrice = (float) $item['unit_price'];
+                    // C1: preço diferente do autorizado (preço efectivo, promoção incluída) exige override_price.
+                    $resolved = $pricing->resolveUnitPrice($product, $item['unit_price'], $actor, "items.{$index}.unit_price");
+
+                    $saleUnitPrice = (float) $resolved['price'];
+                    // Preço de tabela como referência do desconto de item; se o preço praticado
+                    // for superior, passa a ser a referência (evita subtotal inferior ao total).
+                    $originalUnitPrice = max((float) $product->selling_price, $saleUnitPrice);
                     $quantity = $item['quantity'];
 
                     // Calcular desconto APENAS a nível de item
@@ -254,6 +264,10 @@ class SaleController extends Controller
                     $subtotal += $originalUnitPrice * $quantity; // Subtotal é sempre baseado no preço original
                     $totalItemDiscount += max(0, $itemDiscountAmount);
                     $createdSaleItems[] = $saleItem; // Adicionar ao array
+
+                    if ($resolved['overridden']) {
+                        $priceOverrides[] = [$saleItem, $product, $resolved, $quantity, $item['price_override_reason'] ?? null];
+                    }
                 }
 
                 // --- ETAPA 2: CALCULAR DESCONTO GERAL ---
@@ -267,6 +281,16 @@ class SaleController extends Controller
                     }
                 }
                 
+                // C2: desconto geral exige apply_discount e não pode exceder o que resta do subtotal.
+                if ($generalDiscountAmount > 0) {
+                    $pricing->assertCanDiscount($actor, current_tenant(), false, 'general_discount');
+                    $pricing->assertSaleDiscount(
+                        SalePricingService::sub(SalePricingService::money($subtotal), SalePricingService::money($totalItemDiscount)),
+                        SalePricingService::money($generalDiscountAmount),
+                        'general_discount'
+                    );
+                }
+
                 // Desconto total final
                 $totalDiscountAmount = $totalItemDiscount + $generalDiscountAmount;
 
@@ -323,6 +347,39 @@ class SaleController extends Controller
                 }
 
                 $this->financialService->syncSaleTransaction($sale->fresh());
+
+                foreach ($priceOverrides as [$overriddenItem, $overriddenProduct, $resolvedPrice, $overriddenQty, $overrideReason]) {
+                    $pricing->audit([
+                        'tenant_id'        => $tenantId,
+                        'branch_id'        => $branchId,
+                        'sale_id'          => $sale->id,
+                        'sale_item_id'     => $overriddenItem->id,
+                        'product_id'       => $overriddenProduct->id,
+                        'user_id'          => auth()->id(),
+                        'type'             => SaleAdjustmentAudit::TYPE_PRICE_OVERRIDE,
+                        'channel'          => 'manual',
+                        'quantity'         => SalePricingService::quantity($overriddenQty),
+                        'authorized_value' => $resolvedPrice['authorized'],
+                        'applied_value'    => $resolvedPrice['price'],
+                        'amount'           => SalePricingService::sub($resolvedPrice['price'], $resolvedPrice['authorized']),
+                        'reason'           => $overrideReason,
+                    ]);
+                }
+
+                if ($generalDiscountAmount > 0) {
+                    $pricing->audit([
+                        'tenant_id'        => $tenantId,
+                        'branch_id'        => $branchId,
+                        'sale_id'          => $sale->id,
+                        'user_id'          => auth()->id(),
+                        'type'             => SaleAdjustmentAudit::TYPE_SALE_DISCOUNT,
+                        'channel'          => 'manual',
+                        'authorized_value' => SalePricingService::money($subtotal),
+                        'applied_value'    => SalePricingService::money($finalTotal),
+                        'amount'           => SalePricingService::money($generalDiscountAmount),
+                        'reason'           => $generalDiscountReason,
+                    ]);
+                }
 
                 // Log detalhado
                 if ($totalDiscountAmount > 0) {
@@ -386,6 +443,8 @@ class SaleController extends Controller
             );
 
             return redirect()->back()->with('success', $message);
+        } catch (\DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
         } catch (\Exception $e) {
             Log::error('Erro ao aplicar desconto: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Erro ao aplicar desconto.');
@@ -411,6 +470,8 @@ class SaleController extends Controller
             );
 
             return redirect()->back()->with('success', $message);
+        } catch (\DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
         } catch (\Exception $e) {
             Log::error('Erro ao remover desconto: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Erro ao remover desconto.');

@@ -590,9 +590,11 @@
                                 </div>
 
                                 <div class="flex items-center gap-1">
+                                    @if(auth()->user()?->hasPermission('override_price'))
                                     <button type="button" class="edit-price-btn px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-sky-500 text-[11px] font-semibold transition cursor-pointer" title="Ajustar Preço Unitário" data-index="${index}">
                                         <i class="fa-solid fa-pen"></i>
                                     </button>
+                                    @endif
                                     <button type="button" class="remove-btn-link px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-500 text-[11px] font-semibold transition cursor-pointer" title="Remover Artigo" data-index="${index}">
                                         <i class="fa-solid fa-trash-can"></i>
                                     </button>

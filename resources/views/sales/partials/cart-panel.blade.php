@@ -143,18 +143,22 @@
                         Artigos no Carrinho
                     </span>
                     <div class="flex items-center gap-1.5">
+                        @if(auth()->user()?->hasPermission('apply_discount'))
                         <button type="button" 
                                 id="toggle-discount"
                                 class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/70 rounded-lg text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
                             <i class="fa-solid fa-percent text-[10px]"></i>
                             <span>Desconto (F3)</span>
                         </button>
+                        @endif
+                        @if(auth()->user()?->hasPermission('override_price'))
                         <button type="button" 
                                 id="edit-prices"
                                 class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 dark:hover:bg-sky-900/50 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/70 rounded-lg text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
                             <i class="fa-solid fa-pen text-[10px]"></i>
                             <span>Editar Preços</span>
                         </button>
+                        @endif
                     </div>
                 </div>
 

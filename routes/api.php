@@ -133,6 +133,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::middleware('permission:edit_sales')->group(function () {
                 Route::put('/{sale}', [SaleController::class, 'update'])->name('update');
                 Route::patch('/{sale}/payment-status', [SaleController::class, 'updatePaymentStatus'])->name('update-payment-status');
+            });
+
+            // Descontos pós-venda: exigem edit_sales E apply_discount (Workstream C2)
+            Route::middleware('permission:edit_sales,apply_discount')->group(function () {
                 Route::patch('/{sale}/discount', [SaleController::class, 'applyDiscount'])->name('apply-discount');
                 Route::delete('/{sale}/discount', [SaleController::class, 'removeDiscount'])->name('remove-discount');
             });

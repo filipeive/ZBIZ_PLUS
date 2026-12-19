@@ -132,6 +132,8 @@
     {{-- Cart Financial Summary & Checkout Controls --}}
     <div class="bg-white dark:bg-slate-900 p-3 sm:p-4 border-t border-slate-200 dark:border-slate-800 shadow-xl space-y-3 shrink-0" x-data="{ showDiscountBox: false }">
         
+        {{-- Desconto só visível com apply_discount e descontos activos no tenant (validado também no servidor) --}}
+        @if(auth()->user()?->hasPermission('apply_discount') && app(\App\Services\Sales\SalePricingService::class)->tenantAllowsDiscount(current_tenant()))
         {{-- Quick Discount Accordion --}}
         <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-2.5 space-y-2">
             <div class="flex items-center justify-between">
@@ -159,6 +161,7 @@
                 </div>
             </div>
         </div>
+        @endif
 
         {{-- Botão de Incluir IVA (16% Moçambique / Isenção Art. 9º) --}}
         <div class="p-2.5 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl space-y-2">

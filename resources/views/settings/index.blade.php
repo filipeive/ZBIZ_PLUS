@@ -429,6 +429,10 @@
                 </div>
 
                 <div class="overflow-x-auto">
+                    {{-- Regista as permissões conhecidas no momento em que o tenant guarda (ver PermissionService). --}}
+                    @foreach(array_keys($allPermissions ?? []) as $knownPermKey)
+                    <input type="hidden" name="role_permissions[_known][]" value="{{ $knownPermKey }}">
+                    @endforeach
                     <table class="w-full text-left text-xs border-separate border-spacing-y-1">
                         <thead>
                             <tr class="text-content-dimmed uppercase text-[10px] tracking-wider font-bold">

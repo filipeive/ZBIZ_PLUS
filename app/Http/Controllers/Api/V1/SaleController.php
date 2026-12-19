@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Models\SaleAdjustmentAudit;
+use App\Services\Sales\SalePricingService;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -68,9 +70,24 @@ class SaleController extends Controller
             ],
             'items.*.quantity'   => 'required|integer|min:1',
             'items.*.unit_price' => 'nullable|numeric|min:0',
+            'items.*.price_override_reason' => 'nullable|string|max:255',
         ]);
 
-        return DB::transaction(function () use ($data, $request) {
+        // C1: o servidor é a autoridade do preço. Validar antes de abrir a transacção,
+        // para que um preço não autorizado devolva 422 sem efeitos.
+        $pricing = app(SalePricingService::class);
+        $resolvedPrices = [];
+        foreach ($data['items'] as $index => $itemData) {
+            $product = Product::where('tenant_id', $tenantId)->findOrFail($itemData['product_id']);
+            $resolvedPrices[$index] = $pricing->resolveUnitPrice(
+                $product,
+                $itemData['unit_price'] ?? null,
+                $request->user(),
+                "items.{$index}.unit_price"
+            );
+        }
+
+        return DB::transaction(function () use ($data, $request, $pricing, $resolvedPrices) {
             $tenantId = $this->tenantId($request);
             $branchId = $request->user()?->branch_id;
             $subtotal  = 0;
@@ -90,23 +107,43 @@ class SaleController extends Controller
                 'total_amount'   => 0,
             ]);
 
-            foreach ($data['items'] as $itemData) {
+            foreach ($data['items'] as $index => $itemData) {
                 $product = Product::where('tenant_id', $tenantId)->findOrFail($itemData['product_id']);
-                $unitPrice = $itemData['unit_price'] ?? $product->effective_price;
-                $total = $unitPrice * $itemData['quantity'];
-                $subtotal += $total;
+                $resolved = $resolvedPrices[$index];
+                $unitPrice = (float) $resolved['price'];
+                $totalDec = SalePricingService::lineGross($resolved['price'], SalePricingService::quantity($itemData['quantity']));
+                $total = (float) $totalDec;
+                $subtotal = (float) SalePricingService::add(SalePricingService::money($subtotal), $totalDec);
 
-                SaleItem::create([
+                $saleItem = SaleItem::create([
                     'sale_id'              => $sale->id,
                     'tenant_id'            => $tenantId,
                     'branch_id'            => $branchId,
                     'product_id'           => $product->id,
                     'quantity'             => $itemData['quantity'],
-                    'original_unit_price'  => $product->selling_price,
+                    'original_unit_price'  => $unitPrice,
                     'unit_price'           => $unitPrice,
                     'total_price'          => $total,
                     'discount_amount'      => 0,
                 ]);
+
+                if ($resolved['overridden']) {
+                    $pricing->audit([
+                        'tenant_id'        => $tenantId,
+                        'branch_id'        => $branchId,
+                        'sale_id'          => $sale->id,
+                        'sale_item_id'     => $saleItem->id,
+                        'product_id'       => $product->id,
+                        'user_id'          => $request->user()?->id,
+                        'type'             => SaleAdjustmentAudit::TYPE_PRICE_OVERRIDE,
+                        'channel'          => 'api',
+                        'quantity'         => SalePricingService::quantity($itemData['quantity']),
+                        'authorized_value' => $resolved['authorized'],
+                        'applied_value'    => $resolved['price'],
+                        'amount'           => SalePricingService::sub($resolved['price'], $resolved['authorized']),
+                        'reason'           => $itemData['price_override_reason'] ?? null,
+                    ]);
+                }
 
                 if ($product->isPhysical()) {
                     $product->updateStock(
@@ -147,18 +184,43 @@ class SaleController extends Controller
         $request->validate([
             'discount_amount'     => 'nullable|numeric|min:0',
             'discount_percentage' => 'nullable|numeric|min:0|max:100',
+            'discount_reason'     => 'nullable|string|max:255',
         ]);
 
-        $discount = $request->discount_amount
-            ?? ($sale->subtotal * ($request->discount_percentage / 100));
+        // C2: o desconto é calculado com aritmética decimal e nunca excede o subtotal
+        // (antes era limitado em silêncio com max(0, ...)). Permissão apply_discount na rota.
+        $subtotal = SalePricingService::money($sale->subtotal);
+        $discount = $request->filled('discount_amount')
+            ? SalePricingService::money($request->input('discount_amount'))
+            : SalePricingService::money(bcdiv(bcmul($subtotal, SalePricingService::money($request->input('discount_percentage', 0)), 6), '100', 6));
 
-        $sale->update([
-            'discount_amount'     => $discount,
-            'discount_percentage' => $request->discount_percentage,
-            'total_amount'        => max(0, $sale->subtotal - $discount),
-        ]);
+        app(SalePricingService::class)->assertSaleDiscount($subtotal, $discount, 'discount_amount');
 
-        return response()->json(['message' => 'Desconto aplicado.', 'data' => $sale]);
+        $totalBefore = SalePricingService::money($sale->total_amount);
+        $total = SalePricingService::sub($subtotal, $discount);
+
+        DB::transaction(function () use ($sale, $request, $discount, $total, $totalBefore) {
+            $sale->update([
+                'discount_amount'     => $discount,
+                'discount_percentage' => $request->discount_percentage,
+                'total_amount'        => $total,
+            ]);
+
+            app(SalePricingService::class)->audit([
+                'tenant_id'        => $sale->tenant_id,
+                'branch_id'        => $sale->branch_id,
+                'sale_id'          => $sale->id,
+                'user_id'          => $request->user()?->id,
+                'type'             => SaleAdjustmentAudit::TYPE_SALE_DISCOUNT,
+                'channel'          => 'api',
+                'authorized_value' => $totalBefore,
+                'applied_value'    => $total,
+                'amount'           => $discount,
+                'reason'           => $request->input('discount_reason'),
+            ]);
+        });
+
+        return response()->json(['message' => 'Desconto aplicado.', 'data' => $sale->fresh()]);
     }
 
     public function removeDiscount(Sale $sale): JsonResponse
