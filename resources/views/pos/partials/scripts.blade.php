@@ -29,6 +29,9 @@
             isLoading: false,
             isSyncing: false,
             offlineQueue: [],
+            // C4: revisão de vendas offline rejeitadas (só utilizadores com override_price)
+            canOverridePrice: @json(auth()->user()?->hasPermission('override_price') ?? false),
+            showOfflineReviewModal: false,
 
             // Turno de Caixa
             shift: @json($activeShift ? ['id' => $activeShift->id, 'opened_at' => ($activeShift->opened_at ? \Carbon\Carbon::parse($activeShift->opened_at)->format('H:i') : now()->format('H:i')), 'opening_balance' => (float)$activeShift->opening_balance] : null),
@@ -882,8 +885,36 @@
                 }
             },
 
-            async syncOffline() {
+            get offlineReviewItems() {
+                return this.offlineQueue.filter(item => item._sync && item._sync.requires_review);
+            },
+
+            offlineSaleTotal(item) {
+                const subtotal = (item.items || []).reduce((sum, line) => sum + (Number(line.quantity) * Number(line.unit_price)) - Number(line.discount || 0), 0);
+                return Math.max(0, subtotal - Number(item.discount_amount || 0));
+            },
+
+            persistOfflineQueue() {
+                localStorage.setItem(this.offlineQueueKey(), JSON.stringify(this.offlineQueue));
+            },
+
+            /**
+             * Sincroniza a fila offline. Sem `onlyIds`, envia apenas as vendas que não aguardam
+             * revisão. Nunca remove da fila uma venda que o servidor não confirmou (C4).
+             */
+            async syncOffline(onlyIds = null) {
                 if (this.offlineQueue.length === 0 || this.isSyncing) return;
+
+                const toSend = this.offlineQueue.filter(item => onlyIds
+                    ? onlyIds.includes(item.offline_id)
+                    : !(item._sync && item._sync.requires_review));
+
+                if (toSend.length === 0) {
+                    if (this.offlineReviewItems.length > 0 && !onlyIds) {
+                        this.notifyWarning('Vendas offline por rever', this.offlineReviewItems.length + ' venda(s) offline aguardam revisão por um utilizador autorizado.');
+                    }
+                    return;
+                }
 
                 const isReachable = await this.checkServerReachability(2500);
                 if (!isReachable) {
@@ -892,6 +923,12 @@
 
                 this.isSyncing = true;
                 try {
+                    const payload = toSend.map(item => {
+                        const clean = Object.assign({}, item);
+                        delete clean._sync;
+                        return clean;
+                    });
+
                     const res = await fetch('{{ url("pos/sync-offline") }}', {
                         method: 'POST',
                         headers: {
@@ -899,23 +936,48 @@
                             'Accept': 'application/json',
                             'X-CSRF-TOKEN': '{{ csrf_token() }}'
                         },
-                        body: JSON.stringify({ sales: this.offlineQueue })
+                        body: JSON.stringify({ sales: payload })
                     });
 
-                    if (res.status === 200 || res.status === 201) {
-                        const data = await res.json();
-                        if (data.success) {
-                            if (Array.isArray(data.results)) {
-                                const successfulIds = data.results.filter(r => r.synced).map(r => r.offline_id);
-                                this.offlineQueue = this.offlineQueue.filter(item => !successfulIds.includes(item.offline_id));
-                            } else {
-                                this.offlineQueue = [];
+                    if (res.status === 200 || res.status === 201 || res.status === 422) {
+                        const data = await res.json().catch(() => ({}));
+                        if (!Array.isArray(data.results)) {
+                            // Resposta inesperada: não mexer na fila.
+                            console.warn('Sync offline: resposta sem resultados; a fila foi mantida.');
+                            return;
+                        }
+
+                        const byId = {};
+                        data.results.forEach(result => { byId[result.offline_id] = result; });
+
+                        let syncedCount = 0;
+                        let reviewCount = 0;
+                        this.offlineQueue = this.offlineQueue.filter(item => {
+                            const result = byId[item.offline_id];
+                            if (!result) return true;
+                            if (result.synced) {
+                                syncedCount++;
+                                return false;
                             }
-                            localStorage.setItem(this.offlineQueueKey(), JSON.stringify(this.offlineQueue));
-                            this.isOnline = true;
-                            this.notifySuccess('Sincronização Concluída', 'Vendas offline foram sincronizadas com sucesso com o servidor.');
-                        } else {
-                            this.notifyError('Falha no Sync', data.message || 'Erro ao sincronizar vendas offline.');
+                            item._sync = {
+                                status: result.status,
+                                error: result.error,
+                                errors: result.errors || {},
+                                requires_review: !!result.requires_review,
+                                requires_authorization: !!result.requires_authorization,
+                                attempted_at: new Date().toISOString(),
+                            };
+                            if (item._sync.requires_review) reviewCount++;
+                            return true;
+                        });
+                        this.persistOfflineQueue();
+                        this.isOnline = true;
+
+                        if (syncedCount > 0) {
+                            this.notifySuccess('Sincronização', syncedCount + ' venda(s) offline sincronizada(s).');
+                        }
+                        if (reviewCount > 0) {
+                            this.notifyWarning('Vendas offline por rever', reviewCount + ' venda(s) foram rejeitadas (ex.: preço alterado) e continuam guardadas neste dispositivo. Abra "Rever" para as reenviar com autorização.');
                         }
                     } else if (res.status === 419) {
                         console.warn('Sync offline adiado: Sessão ou token expirado.');
@@ -927,6 +989,36 @@
                 } finally {
                     this.isSyncing = false;
                 }
+            },
+
+            /** Reenvia uma venda sem alterações (ex.: depois de abrir o caixa). */
+            retryOfflineSale(offlineId) {
+                this.syncOffline([offlineId]);
+            },
+
+            /**
+             * Revisão autorizada: mantém os preços efectivamente praticados na venda offline e
+             * reenvia-a com motivo; o servidor exige override_price e regista a auditoria.
+             */
+            reviewOfflineSale(offlineId) {
+                if (!this.canOverridePrice) {
+                    this.notifyError('Autorização necessária', 'Esta venda tem de ser revista por um utilizador com permissão para autorizar preços.');
+                    return;
+                }
+                const item = this.offlineQueue.find(entry => entry.offline_id === offlineId);
+                if (!item) return;
+
+                const reason = (prompt('Motivo da revisão (obrigatório). A venda será registada com os preços praticados offline:', '') || '').trim();
+                if (reason === '') {
+                    this.notifyWarning('Revisão cancelada', 'Indique o motivo para reenviar a venda.');
+                    return;
+                }
+
+                item.offline_review = true;
+                item.offline_review_reason = reason;
+                (item.items || []).forEach(line => { line.price_override_reason = reason; });
+                this.persistOfflineQueue();
+                this.syncOffline([offlineId]);
             }
         }));
     });

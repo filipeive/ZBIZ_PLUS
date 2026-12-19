@@ -9,6 +9,7 @@ use App\Models\CashShift;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\FinancialAccount;
+use App\Models\OfflineSyncAttempt;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -471,12 +472,18 @@ class POSController extends Controller
         $tenantId = $this->resolveTenantId();
         $branchId = current_branch_id() ?? auth()->user()?->branch_id;
         $userId = auth()->id();
+        $hasRejection = false;
 
-        foreach ($salesList as $saleData) {
+        foreach (is_array($salesList) ? $salesList : [] as $saleData) {
+            $saleData = is_array($saleData) ? $saleData : [];
+            $offlineId = isset($saleData['offline_id']) ? (string) $saleData['offline_id'] : null;
+            $reviewed = filter_var($saleData['offline_review'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $reviewReason = isset($saleData['offline_review_reason']) ? mb_substr((string) $saleData['offline_review_reason'], 0, 255) : null;
+
             try {
                 $formRequest = StorePosSaleRequest::createFrom($request, new StorePosSaleRequest());
                 $formRequest->setUserResolver($request->getUserResolver());
-                $formRequest->replace(is_array($saleData) ? $saleData : []);
+                $formRequest->replace($saleData);
 
                 $validator = Validator::make(
                     $formRequest->all(),
@@ -487,6 +494,21 @@ class POSController extends Controller
 
                 $validated = $validator->validate();
 
+                // C4: a revisão de uma venda offline rejeitada é reservada a quem pode
+                // autorizar preços (override_price) e exige motivo.
+                if ($reviewed) {
+                    if (!auth()->user()?->hasPermission('override_price')) {
+                        throw ValidationException::withMessages([
+                            'offline_review' => 'A revisão de vendas offline rejeitadas requer um utilizador com permissão para autorizar preços (override_price).',
+                        ]);
+                    }
+                    if (trim((string) $reviewReason) === '') {
+                        throw ValidationException::withMessages([
+                            'offline_review_reason' => 'Indique o motivo da revisão da venda offline.',
+                        ]);
+                    }
+                }
+
                 $sale = $this->createSaleAction->execute(
                     validated: $validated,
                     tenantId: $tenantId,
@@ -496,24 +518,92 @@ class POSController extends Controller
                     channel: 'pos_offline'
                 );
 
+                $this->recordOfflineAttempt($tenantId, $branchId, $userId, $offlineId, OfflineSyncAttempt::STATUS_ACCEPTED, 200, $reviewed, $reviewReason, null, $sale->id);
+
                 $synced[] = [
-                    'offline_id' => $saleData['offline_id'] ?? null,
+                    'offline_id' => $offlineId,
                     'synced'     => true,
+                    'status'     => 200,
                     'sale_id'    => $sale->id,
                 ];
-            } catch (\Throwable $e) {
+            } catch (ValidationException $e) {
+                // C4: venda rejeitada (ex.: preço desactualizado). Nada é gravado; o POS mantém-na
+                // na fila local para revisão por um utilizador autorizado.
+                $hasRejection = true;
+                $errors = $e->errors();
+                $requiresAuthorization = collect(array_keys($errors))->contains(
+                    fn ($key) => str_contains($key, 'unit_price') || str_contains($key, 'price_override_reason') || str_contains($key, 'discount')
+                );
+
+                $this->recordOfflineAttempt($tenantId, $branchId, $userId, $offlineId, OfflineSyncAttempt::STATUS_REJECTED, 422, $reviewed, $reviewReason, $errors, null);
+
                 $synced[] = [
-                    'offline_id' => $saleData['offline_id'] ?? null,
-                    'synced'     => false,
-                    'error'      => $e->getMessage(),
+                    'offline_id'             => $offlineId,
+                    'synced'                 => false,
+                    'status'                 => 422,
+                    'error'                  => collect($errors)->flatten()->first() ?? 'Venda inválida.',
+                    'errors'                 => $errors,
+                    'requires_review'        => true,
+                    'requires_authorization' => $requiresAuthorization,
+                ];
+            } catch (\Throwable $e) {
+                report($e);
+                $this->recordOfflineAttempt($tenantId, $branchId, $userId, $offlineId, OfflineSyncAttempt::STATUS_FAILED, 500, $reviewed, $reviewReason, null, null);
+
+                // Falha transitória: a venda continua na fila e será reenviada.
+                $synced[] = [
+                    'offline_id'      => $offlineId,
+                    'synced'          => false,
+                    'status'          => 500,
+                    'error'           => 'Erro temporário ao gravar a venda. Será tentada novamente.',
+                    'requires_review' => false,
                 ];
             }
         }
 
+        $allSynced = collect($synced)->every(fn ($result) => $result['synced']);
+
         return response()->json([
-            'success' => true,
+            'success' => $allSynced,
+            'message' => $hasRejection
+                ? 'Algumas vendas offline foram rejeitadas e continuam na fila local para revisão.'
+                : ($allSynced ? 'Vendas sincronizadas.' : 'Algumas vendas não foram gravadas e continuam na fila local.'),
             'results' => $synced,
-        ]);
+        ], $hasRejection ? 422 : 200);
+    }
+
+    private function recordOfflineAttempt(
+        ?int $tenantId,
+        $branchId,
+        ?int $userId,
+        ?string $offlineId,
+        string $status,
+        int $httpStatus,
+        bool $reviewed,
+        ?string $reviewReason,
+        ?array $errors,
+        ?int $saleId
+    ): void {
+        if (!$tenantId) {
+            return;
+        }
+
+        try {
+            OfflineSyncAttempt::withoutGlobalScopes()->create([
+                'tenant_id'     => $tenantId,
+                'branch_id'     => $branchId !== null ? (int) $branchId : null,
+                'user_id'       => $userId,
+                'offline_id'    => $offlineId !== null ? mb_substr($offlineId, 0, 120) : null,
+                'status'        => $status,
+                'http_status'   => $httpStatus,
+                'reviewed'      => $reviewed,
+                'review_reason' => $reviewReason,
+                'errors'        => $errors,
+                'sale_id'       => $saleId,
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /**

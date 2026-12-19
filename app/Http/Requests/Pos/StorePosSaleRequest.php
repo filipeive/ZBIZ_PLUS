@@ -82,6 +82,9 @@ class StorePosSaleRequest extends FormRequest
             ],
             'notes'              => ['nullable', 'string', 'max:500'],
             'offline_id'         => ['nullable', 'string', 'max:120'],
+            // C4: nova submissão de uma venda offline revista por um utilizador autorizado.
+            'offline_review'        => ['nullable', 'boolean'],
+            'offline_review_reason' => ['nullable', 'string', 'max:255'],
         ];
     }
 

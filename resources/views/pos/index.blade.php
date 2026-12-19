@@ -56,6 +56,7 @@
     {{-- Transaction & Shift Modals --}}
     @include('pos.partials.checkout-modal')
     @include('pos.partials.customer-modal')
+    @include('pos.partials.offline-review-modal')
     @include('pos.partials.shift-modals')
     @if(!empty($isRestaurant))
         @include('pos.partials.table-modal')

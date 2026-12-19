@@ -394,7 +394,8 @@ class PriceAndDiscountAuthorizationTest extends TestCase
             $this->posPayload([$this->item($this->productA, 100.00)], ['offline_id' => 'off-ok']),
         ]]);
 
-        $response->assertOk();
+        // C4: rejeição devolve 422; o resultado por venda permite ao POS manter a rejeitada na fila.
+        $response->assertStatus(422);
         $results = collect($response->json('results'))->keyBy('offline_id');
         $this->assertFalse($results['off-stale']['synced']);
         $this->assertStringContainsString('não corresponde ao preço autorizado', $results['off-stale']['error']);
@@ -628,7 +629,7 @@ class PriceAndDiscountAuthorizationTest extends TestCase
         $offline = $this->postJson('/pos/sync-offline', ['sales' => [
             $this->posPayload([$this->item($this->productA, 90.00)], ['offline_id' => 'off-noreason']),
         ]]);
-        $offline->assertOk()->assertJsonPath('results.0.synced', false);
+        $offline->assertStatus(422)->assertJsonPath('results.0.synced', false);
         $this->assertStringContainsString('motivo', $offline->json('results.0.error'));
 
         $this->post('/sales', $this->manualPayload([['product_id' => $this->productA->id, 'quantity' => 1, 'unit_price' => 50]]))

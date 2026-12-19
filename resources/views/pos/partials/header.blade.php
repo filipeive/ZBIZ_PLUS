@@ -81,6 +81,16 @@
                     <span>Sync (<span x-text="offlineQueue.length"></span>)</span>
                 </button>
             </template>
+
+            {{-- C4: vendas offline rejeitadas aguardam revisão (nunca são apagadas) --}}
+            <template x-if="offlineReviewItems.length > 0">
+                <button @click="showOfflineReviewModal = true"
+                        type="button"
+                        class="bg-rose-500 hover:bg-rose-400 text-white px-2.5 py-1 rounded-lg font-black text-xs flex items-center gap-1.5 shadow cursor-pointer active:scale-95 min-h-[32px]">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Rever (<span x-text="offlineReviewItems.length"></span>)</span>
+                </button>
+            </template>
         </div>
 
         {{-- Fechar POS & Voltar --}}
