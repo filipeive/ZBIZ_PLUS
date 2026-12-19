@@ -73,6 +73,15 @@ class StockMovementController extends Controller
 
         $movementDate = $request->filled('movement_date') ? $request->movement_date : now()->toDateString();
 
+        // S9 (P4): uma saída manual não deixa o stock negativo (salvo permissão da empresa).
+        if ($request->movement_type === 'out' && ($outProduct = Product::find($request->product_id))) {
+            try {
+                \App\Support\Inventory\StockAvailability::assertCanRemove($outProduct, (int) $request->quantity);
+            } catch (\App\Exceptions\InsufficientStockException $e) {
+                return back()->withInput()->withErrors(['quantity' => $e->getMessage()]);
+            }
+        }
+
         StockMovement::create([
             'tenant_id' => current_tenant_id(),
             'branch_id' => current_branch_id(),

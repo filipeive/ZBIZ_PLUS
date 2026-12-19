@@ -205,7 +205,7 @@ class DebtController extends Controller
             DB::rollBack();
             Log::error('Erro ao criar dívida: '.$e->getMessage());
 
-            return back()->withInput()->withErrors(['error' => $e->getMessage()]);
+            return back()->withInput()->withErrors(['error' => \App\Support\Errors\PublicError::message($e)]);
         }
     }
 
@@ -263,6 +263,7 @@ class DebtController extends Controller
             ]);
 
             if ($product->type === 'product') {
+                \App\Support\Inventory\StockAvailability::assertCanRemove($product, (int) $productData['quantity']);
                 $product->decrement('stock_quantity', $productData['quantity']);
 
                 StockMovement::create([
@@ -619,7 +620,7 @@ class DebtController extends Controller
             DB::rollBack();
             Log::error('Erro ao criar venda manual: '.$e->getMessage());
 
-            return response()->json(['success' => false, 'message' => 'Erro: '.$e->getMessage()], 500);
+            return response()->json(['success' => false, 'message' => 'Erro: '.\App\Support\Errors\PublicError::message($e)], 500);
         }
     }
 
@@ -699,6 +700,7 @@ class DebtController extends Controller
                 ]);
 
                 if ($product->type === 'product') {
+                    \App\Support\Inventory\StockAvailability::assertCanRemove($product, (int) $productData['quantity']);
                     $product->decrement('stock_quantity', $productData['quantity']);
 
                     StockMovement::create([
@@ -728,7 +730,7 @@ class DebtController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => \App\Support\Errors\PublicError::message($e),
             ], 500);
         }
     }

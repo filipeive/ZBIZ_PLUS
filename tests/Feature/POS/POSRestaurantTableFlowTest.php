@@ -92,7 +92,7 @@ class POSRestaurantTableFlowTest extends TestCase
             'tenant_id'  => $this->restaurantTenant->id,
             'product_id' => $this->drink->id,
             'branch_id'  => $this->branch->id,
-            'quantity'   => 50,
+            'stock_quantity' => 50, // S9: a chave 'quantity' não existe (stock ficava 0)
         ]);
 
         $this->dish = Product::create([
@@ -110,7 +110,7 @@ class POSRestaurantTableFlowTest extends TestCase
             'tenant_id'  => $this->restaurantTenant->id,
             'product_id' => $this->dish->id,
             'branch_id'  => $this->branch->id,
-            'quantity'   => 30,
+            'stock_quantity' => 30, // S9: a chave 'quantity' não existe (stock ficava 0)
         ]);
 
         $this->table1 = RestaurantTable::create([

@@ -217,6 +217,8 @@ class Product extends Model
         // Caso contrário, atualiza o próprio stock (se for do tipo produto físico)
         if ($this->isPhysical()) {
             if ($type === 'out') {
+                // S9 (P4): sem stock negativo, salvo se a empresa o permitir.
+                \App\Support\Inventory\StockAvailability::assertCanRemove($this, $quantity);
                 $this->decrement('stock_quantity', $quantity);
             } else {
                 $this->increment('stock_quantity', $quantity);

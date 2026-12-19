@@ -264,7 +264,9 @@ class CreateSaleFromPosAction
                         $branchId,
                         $userId,
                         "Venda POS #{$sale->id}",
-                        $sale->id
+                        $sale->id,
+                        // S9 (P4): uma venda offline já ocorreu; não é recusada por falta de stock.
+                        $channel !== 'pos_offline'
                     );
                 }
             }
