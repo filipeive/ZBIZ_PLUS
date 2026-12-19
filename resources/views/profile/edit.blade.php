@@ -219,11 +219,16 @@
 
                     @if($latestKey)
                     <div class="pt-2 border-t border-slate-800/80">
-                        <span class="text-[10px] uppercase font-bold text-slate-500 block">Chave de Licença Registada</span>
-                        <div class="mt-1 flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800 font-mono text-[11px] text-emerald-400">
-                            <span>{{ $latestKey->key_code ?? 'Chave activada' }}</span>
-                            <i class="fa-solid fa-circle-check text-emerald-500 text-xs"></i>
+                        {{-- C11.4 (C10-F09): o serial é uma credencial; aqui só estado e sufixo. --}}
+                        <span class="text-[10px] uppercase font-bold text-slate-500 block">Licença Registada</span>
+                        <div class="mt-1 flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800 font-mono text-[11px] {{ $latestKey->isUsable() ? 'text-emerald-400' : 'text-amber-400' }}">
+                            <span>{{ $latestKey->maskedKeyCode() }}</span>
+                            <i class="fa-solid {{ $latestKey->isUsable() ? 'fa-circle-check text-emerald-500' : 'fa-circle-exclamation text-amber-500' }} text-xs"></i>
                         </div>
+                        <span class="text-[10px] text-slate-500 block mt-1">
+                            Estado: {{ $latestKey->isUsable() ? 'activa' : ($latestKey->isExpired() ? 'expirada' : ($latestKey->status ?? 'desconhecido')) }}
+                            @if($latestKey->expires_at) · válida até {{ $latestKey->expires_at->format('d/m/Y') }} @endif
+                        </span>
                     </div>
                     @endif
                 </div>

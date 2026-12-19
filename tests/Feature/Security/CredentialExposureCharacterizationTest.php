@@ -165,14 +165,15 @@ class CredentialExposureCharacterizationTest extends TestCase
         $this->assertSame($issued['key_code'], data_get($res->json(), 'sync_config.sync_token'));
     }
 
-    /** C8-05: o key_code de uma licença EXPIRADA continua a autenticar o ingest. */
-    public function test_c8_05_ingest_accepts_expired_license_key_code(): void
+    /** C8-05 (corrigido no C11.4): o key_code de uma licença EXPIRADA já não autentica o ingest. */
+    public function test_c8_05_ingest_rejects_expired_license_key_code(): void
     {
         $issued = $this->issueFor($this->tenantA, now()->subDays(60), now()->subDays(30));
         $this->assertSame('issued', $issued['license']->fresh()->status);
 
         $this->postJson('/api/sync/ingest', ['sales' => []], ['X-Sync-Token' => $issued['key_code']])
-            ->assertOk();
+            ->assertForbidden()
+            ->assertJsonPath('code', 'license_not_usable');
     }
 
     /** C8-06: o key_code é guardado em claro na BD e repetido no log de auditoria. */

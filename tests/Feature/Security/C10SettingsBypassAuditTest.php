@@ -111,11 +111,10 @@ class C10SettingsBypassAuditTest extends TestCase
     }
 
     /**
-     * CARACTERIZAÇÃO C10-F09: a página de perfil (sem permissão específica) mostra a chave
-     * de licença completa a qualquer utilizador do tenant; essa chave autentica o ingest da
-     * nuvem para o tenant, mesmo expirada (R9).
+     * C10-F09 (corrigido no C11.4): a página de perfil já não mostra o serial completo,
+     * e um serial expirado já não autentica o ingest.
      */
-    public function test_characterization_profile_page_reveals_license_key_that_authenticates_ingest(): void
+    public function test_c10_f09_profile_masks_license_key_and_expired_key_cannot_ingest(): void
     {
         $keyCode = 'C10-FAKE-LICENSE-KEY-0000-000000000001';
         LicenseKey::withoutGlobalScopes()->create([
@@ -127,15 +126,13 @@ class C10SettingsBypassAuditTest extends TestCase
             'role_id' => Role::firstOrCreate(['name' => 'cashier'], ['guard_name' => 'web'])->id,
             'name' => 'Caixa C10', 'email' => 'caixa.a@c10.invalid', 'password' => Hash::make('password-c10'), 'is_active' => true,
         ]);
-        $this->assertFalse($cashier->hasPermission('manage_integrations'));
-        $this->assertFalse($cashier->hasPermission('manage_settings'));
 
-        $this->actAsTenantUser($cashier)->get('/profile')->assertOk()->assertSee($keyCode);
+        $this->actAsTenantUser($cashier)->get('/profile')->assertOk()
+            ->assertDontSee($keyCode)->assertDontSee('LICENSE-KEY')->assertSee('0001');
 
         $this->app['auth']->forgetGuards();
-        $res = $this->withHeader('X-Sync-Token', $keyCode)->postJson('/api/sync/ingest', [
+        $this->withHeader('X-Sync-Token', $keyCode)->postJson('/api/sync/ingest', [
             'tenant_id' => $this->tenantA->id, 'tenant_slug' => $this->tenantA->slug, 'sales' => [],
-        ]);
-        $this->assertNotSame(401, $res->status(), 'chave expirada aceite como credencial de ingest');
+        ])->assertForbidden();
     }
 }

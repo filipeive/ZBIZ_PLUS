@@ -250,3 +250,68 @@ O teste C10-F02 foi invertido (`test_c10_f02_manage_settings_cannot_self_grant_m
 - MariaDB 10.11.14: 96/96 (C11.1 a C11.3, C10 de definições, `RouteSecurityAndPermissionsTest`), com ligação efectiva verificada pela sonda.
 
 **Observação, fora do âmbito:** as palavras-passe temporárias do `UserController` usam `str_shuffle`, que não é um gerador criptograficamente seguro. Fica registado para o C11.6.
+
+---
+
+## C11.4 — Chave de licença no perfil e autenticação de ingest (C10-F09, Alto)
+
+### Auditoria
+
+| # | Superfície | Achado | Estado anterior |
+|---|---|---|---|
+| 1 | `/profile` (`profile/edit.blade.php`) | Serial completo (`key_code`) visível a qualquer utilizador do tenant, incluindo o caixa | Vulnerável (F09) |
+| 2 | `/settings`, `/api/admin/settings` | Só o sufixo (`activeLicenseSuffix`). `activeLicenseKey` é forçado a `null` | OK desde o C9.2 |
+| 3 | Serialização do modelo `LicenseKey` | Sem `$hidden`. Qualquer `toArray`/`toJson` de um tenant com a relação carregada expunha `key_code`, `key_hash`, `signature` e `payload` | Latente |
+| 4 | Consola do dono (`/owner/tenants*`, certificados) | Serial completo, mas a rota tem o middleware `owner` (só super admin, bloqueada em modo suporte). Uso legítimo: entregar a licença ao cliente | Aceite (plataforma) |
+| 5 | `POST /api/sync/ingest` e `POST /api/sync/backup-upload` | O serial autentica se o estado for `active`/`issued`, **sem verificar `expires_at`**. Um serial expirado continua a dar acesso de escrita à nuvem do tenant (C8-05/R9) | Vulnerável |
+| 6 | `/profile/show`, `/profile/stats`, `/profile/performance` | As vistas não existem (HTTP 500). Não expõem a chave | Pré-existente, vai para a secção 6 |
+| 7 | `LicenseAuditLog.key_code` (C8-06/07) | Serial em claro no log de auditoria, legível só na consola do dono | Aberto, entra na preparação do licenciamento (secção 7) |
+
+### Correcção
+
+- **Perfil:** mostra o serial mascarado (`••••-••••-••••-XXXX`), o estado (activa, expirada, revogada ou suspensa) e a validade. O serial completo deixa de chegar ao browser do tenant.
+- **`LicenseKey`:**
+  - `$hidden = ['key_code', 'key_hash', 'signature', 'payload']`;
+  - novo método `maskedKeyCode()`.
+  - Os ecrãs do dono e os serviços continuam a ler os atributos explicitamente. Nenhum consumidor dependia da serialização (verificado: `LicenseService` lê a resposta HTTP de `verify-license`, não o modelo).
+- **Ingest e upload de backup:** o serial só autentica quando `LicenseKey::isUsable()` é verdadeiro (estado `active`/`issued` **e** não expirado).
+  - Serial desconhecido ou ausente: **401**, como antes.
+  - Serial conhecido mas revogado, suspenso ou expirado: **403** com `code: license_not_usable`. Nada é gravado e os registos ficam pendentes na instalação local.
+  - O token mestre não é afectado.
+
+**Compatibilidade**
+- As instalações com licença válida não mudam de comportamento.
+- As instalações com licença expirada deixam de sincronizar até à renovação. Os dados ficam retidos localmente, não se perdem.
+- Nenhuma licença real foi alterada ou invalidada: a regra só se aplica no momento da autenticação.
+
+### Separação serial/credencial de ingest: preparação, sem execução
+
+Hoje **não existe** na nuvem uma credencial de ingest separada por tenant. Só são aceites o token mestre da infraestrutura e o serial. Por isso, o serial continua a autenticar o ingest, agora limitado a licenças utilizáveis. Proposta de transição, para executar numa fase própria com aprovação:
+
+1. **Migração aditiva:** tabela `sync_credentials` com `id`, `tenant_id`, `kid` (identificador público), `secret_hash` (SHA-256 ou HMAC com pepper), `license_key_id` nullable, `created_at`, `last_used_at`, `revoked_at` e `expires_at`. Nenhuma coluna existente é alterada.
+2. **Emissão:** `verify-license` passa a devolver `sync_config.sync_token = "<kid>.<segredo>"`. O segredo aparece **uma única vez** e só é guardado como hash. O cliente guarda-o em `cloud_sync_token`, que já é cifrado e protegido pelo C9/C11.2.
+3. **Aceitação dupla (transição):** o ingest aceita `kid.segredo`. Durante uma janela configurável (`SYNC_ACCEPT_LICENSE_SERIAL=true`) continua a aceitar o serial utilizável e regista `legacy_serial_auth`.
+4. **Fim da transição:** quando a telemetria mostrar 0 usos do serial, a janela fecha. A revogação de uma licença revoga as credenciais associadas.
+5. **Testes previstos:** migração e rollback em SQLite e MariaDB 10.11, a preparar para MySQL 5.7.44; aceitação dupla; revogação; rotação de `kid`.
+
+Nenhuma credencial real foi rodada nesta fase.
+
+### Testes (`tests/Feature/Security/C11LicenseKeyExposureTest.php`, 11 com os datasets)
+
+- `/profile` para caixa, gerente e admin: sem serial completo, com sufixo e estado;
+- licença expirada mostra "expirada";
+- `/settings` e `/api/admin/settings` sem o serial;
+- a serialização do modelo e do tenant com as relações carregadas não inclui o serial, o hash nem a assinatura;
+- a consola do dono mantém o serial para o super admin e recusa o admin do tenant (403);
+- uma licença expirada, revogada ou suspensa recebe 403 no ingest e no upload de backup, sem ficheiro gravado;
+- uma licença utilizável continua a autenticar; um serial desconhecido ou ausente recebe 401.
+
+**Testes de caracterização invertidos:**
+- `test_c10_f09_profile_masks_license_key_and_expired_key_cannot_ingest`;
+- `test_c8_05_ingest_rejects_expired_license_key_code`.
+
+**Resultados**
+- SQLite: 585 aprovados, 3 ignorados.
+- MariaDB 10.11.14: 44/44 (C11.4, C10 de definições, C8 de credenciais, C10 de sync HTTP).
+
+**Observação:** em `ProfileController::update`, um admin pode alterar o próprio papel. Isto só lhe permite descer de nível, porque a regra de validação exclui `super_admin`. Não é uma elevação de privilégios. Fica registado como incoerência com a regra do C11.3 ("sem alteração do próprio papel") para decisão posterior.

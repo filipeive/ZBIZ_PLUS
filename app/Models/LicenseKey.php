@@ -28,6 +28,20 @@ class LicenseKey extends Model
         'notes',
     ];
 
+    /**
+     * C11.4 (C10-F09): o serial é uma credencial; nunca é serializado para JSON/arrays.
+     * Ecrãs do dono da plataforma usam os atributos explicitamente.
+     */
+    protected $hidden = ['key_code', 'key_hash', 'signature', 'payload'];
+
+    /** Serial mascarado (só os últimos 4 caracteres), para ecrãs do tenant. */
+    public function maskedKeyCode(): string
+    {
+        $raw = (string) ($this->attributes['key_code'] ?? '');
+
+        return $raw === '' ? '—' : '••••-••••-••••-' . substr($raw, -4);
+    }
+
     public static function generateUniqueKeyCode(): string
     {
         do {

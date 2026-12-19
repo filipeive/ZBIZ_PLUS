@@ -117,13 +117,12 @@ class SyncIngestController extends Controller
         $licenseTenantId = null;
 
         if (!$isMasterToken && $providedToken) {
-            $license = \App\Models\LicenseKey::withoutGlobalScopes()
-                ->where('key_code', trim($providedToken))
-                ->whereIn('status', ['active', 'issued'])
-                ->first();
-            if ($license) {
-                $licenseTenantId = $license->tenant_id;
+            // C11.4 (C10-F09/R9): só uma licença utilizável (activa/emitida e não expirada) autentica.
+            $licenseState = $this->resolveIngestLicense((string) $providedToken);
+            if ($licenseState === 'unusable') {
+                return $this->unusableLicenseResponse();
             }
+            $licenseTenantId = $licenseState;
         }
 
         if (!$isMasterToken && !$licenseTenantId) {
@@ -656,13 +655,12 @@ class SyncIngestController extends Controller
         $licenseTenantId = null;
 
         if (!$isMasterToken && $providedToken) {
-            $license = \App\Models\LicenseKey::withoutGlobalScopes()
-                ->where('key_code', trim($providedToken))
-                ->whereIn('status', ['active', 'issued'])
-                ->first();
-            if ($license) {
-                $licenseTenantId = $license->tenant_id;
+            // C11.4 (C10-F09/R9): só uma licença utilizável (activa/emitida e não expirada) autentica.
+            $licenseState = $this->resolveIngestLicense((string) $providedToken);
+            if ($licenseState === 'unusable') {
+                return $this->unusableLicenseResponse();
             }
+            $licenseTenantId = $licenseState;
         }
 
         if (!$isMasterToken && !$licenseTenantId) {
@@ -717,5 +715,30 @@ class SyncIngestController extends Controller
             'uploaded_at' => now()->toIso8601String(),
         ]);
     }
-}
 
+    /**
+     * C11.4: resolve a licença usada como credencial de ingest.
+     * Devolve o tenant_id, null (desconhecida) ou 'unusable' (revogada, suspensa ou expirada).
+     */
+    private function resolveIngestLicense(string $token): int|string|null
+    {
+        $license = \App\Models\LicenseKey::withoutGlobalScopes()
+            ->where('key_code', trim($token))
+            ->first();
+
+        if (!$license) {
+            return null;
+        }
+
+        return $license->isUsable() && $license->tenant_id ? (int) $license->tenant_id : 'unusable';
+    }
+
+    private function unusableLicenseResponse(): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'code'    => 'license_not_usable',
+            'message' => 'A licença não está activa ou expirou. Os registos permanecem pendentes na instalação local.',
+        ], 403);
+    }
+}
