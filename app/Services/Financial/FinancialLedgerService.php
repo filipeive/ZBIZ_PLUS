@@ -27,11 +27,13 @@ class FinancialLedgerService
             $tenantId = $data['tenant_id'] ?? current_tenant_id();
             $branchId = $data['branch_id'] ?? current_branch_id();
 
-            // Lock account for atomic balance check & update
-            $account = FinancialAccount::where('id', $accountId)->lockForUpdate()->first();
+            // Lock account for atomic balance check & update (C5: tenant verificado explicitamente)
+            $account = FinancialAccount::withoutGlobalScopes()->where('id', $accountId)->lockForUpdate()->first();
             if (!$account) {
                 throw new \Exception("Conta financeira não encontrada (ID: {$accountId})");
             }
+            $tenantId ??= $account->tenant_id;
+            FinancialAccountResolver::assertSameTenant($account, $tenantId);
 
             if ($validateBalance && $direction === 'out' && $account->current_balance < $amount) {
                 throw new \Exception(
@@ -79,34 +81,17 @@ class FinancialLedgerService
      */
     public function syncSale(Sale $sale): ?FinancialTransaction
     {
-        if (in_array($sale->payment_method, ['credit', 'debt_settlement'])) {
+        if (in_array($sale->payment_method, FinancialAccountResolver::NON_RECEIPT_METHODS, true)) {
             return null;
         }
 
-        $accountSlug = match ($sale->payment_method) {
-            'mpesa', 'emola' => 'carteira-movel',
-            default          => 'caixa-principal',
-        };
-
-        $accountQuery = FinancialAccount::where('tenant_id', $sale->tenant_id)
-            ->where('slug', $accountSlug)
-            ->where('is_active', true);
-
-        $account = $sale->branch_id
-            ? (clone $accountQuery)->where('branch_id', $sale->branch_id)->first()
-            : null;
-
-        $account ??= (clone $accountQuery)->whereNull('branch_id')->first();
-        $account ??= (clone $accountQuery)->first();
-
-        if (!$account) {
-            $account = FinancialAccount::where('tenant_id', $sale->tenant_id)
-                ->where('is_active', true)
-                ->when($sale->branch_id, fn ($query) => $query->where(function ($branchQuery) use ($sale) {
-                    $branchQuery->where('branch_id', $sale->branch_id)->orWhereNull('branch_id');
-                }))
-                ->first();
-        }
+        // C5: regra única de resolução (tenant + filial da venda), partilhada com FinancialService.
+        $account = app(FinancialAccountResolver::class)->resolve(
+            (int) $sale->tenant_id,
+            $sale->branch_id ? (int) $sale->branch_id : null,
+            $sale->payment_method,
+            ['sale_id' => $sale->id]
+        );
 
         if (!$account) {
             return null;
@@ -174,30 +159,16 @@ class FinancialLedgerService
         $tenantId = $debt ? $debt->tenant_id : current_tenant_id();
         $branchId = $debt ? $debt->branch_id : current_branch_id();
 
-        $accountSlug = match ($payment->payment_method) {
-            'mpesa', 'emola' => 'carteira-movel',
-            default          => 'caixa-principal',
-        };
-
-        $accountQuery = FinancialAccount::where('tenant_id', $tenantId)
-            ->where('slug', $accountSlug)
-            ->where('is_active', true);
-
-        $account = $branchId
-            ? (clone $accountQuery)->where('branch_id', $branchId)->first()
-            : null;
-
-        $account ??= (clone $accountQuery)->whereNull('branch_id')->first();
-        $account ??= (clone $accountQuery)->first();
-
-        if (!$account) {
-            $account = FinancialAccount::where('tenant_id', $tenantId)
-                ->where('is_active', true)
-                ->when($branchId, fn ($q) => $q->where(function ($sub) use ($branchId) {
-                    $sub->where('branch_id', $branchId)->orWhereNull('branch_id');
-                }))
-                ->first();
+        if (!$tenantId) {
+            return null;
         }
+
+        $account = app(FinancialAccountResolver::class)->resolve(
+            (int) $tenantId,
+            $branchId ? (int) $branchId : null,
+            $payment->payment_method ?? 'cash',
+            ['debt_payment_id' => $payment->id]
+        );
 
         if (!$account) {
             return null;

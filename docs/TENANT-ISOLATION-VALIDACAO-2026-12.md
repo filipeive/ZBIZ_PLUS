@@ -36,6 +36,7 @@ Fora de pedidos HTTP o `TenantScope` só filtra se houver tenant no contexto ou 
 - Resultado: o recebimento de uma venda do tenant X pode ser lançado na conta e no saldo do tenant Y. O `tenant_id` da transacção criada também não é definido pelo contexto (não há tenant na consola).
 - `--dry-run` não altera dados; a execução real sim.
 - **Recomendação:** não executar em produção até ser corrigido (opção `--tenant` obrigatória, `TenantContext` definido por tenant e conta resolvida por `tenant_id` e `branch_id` da venda). A correcção toca regras financeiras e fica para aprovação no Workstream C.
+- **Actualização (Workstream C5):** corrigido no ramo `feature/security-data-integrity`. A conta passa a ser resolvida pelo tenant e filial da venda, sem depender do contexto; sem conta, nada é lançado e fica erro em log. Confirmou-se em teste que o código antigo lançava na conta sem tenant criada pela migração `2026_04_15_120000`. Verificações de dados antes de qualquer execução: `docs/PAGAMENTOS-E-RAZAO-FINANCEIRO.md`. O comando não foi executado fora da base de testes.
 
 **`zbiz:backup-cloud-push`**
 - O fallback nativo exporta **todas as tabelas inteiras** (`DB::table($t)->get()`), e o `mysqldump` exporta a base completa. O envio é marcado com um único `tenant_id` (`--tenant` ou `Tenant::first()`, ou `1`).

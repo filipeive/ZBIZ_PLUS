@@ -49,10 +49,13 @@ Optou-se pelo modelo de banco de dados único com isolamento lógico estrito por
    | `LicenseKey`, `LicenseAuditLog` | Dados de plataforma (consola do dono e sincronização por licença). |
 
 7. **Pedidos externos sem tenant** (webhooks, sincronização por licença) devem obter registos por chave explícita com `withoutGlobalScopes()` e `where('tenant_id', ...)`. Exemplo: o webhook M-Pesa obtém a subscrição pela chave do pagamento validado.
-8. **Testes de isolamento:** `tests/Feature/Security/` — `TenantIsolationFailClosedTest`, `SupportModeAuthorizationTest`, `TenantRouteBindingTest`, `OwnerConsoleSupportModeTest`, `TenantModelArchitectureTest`, `CrossTenantUserAccessTest`, `QuotationAuthorizationTest`.
+8. **Testes de isolamento:** `tests/Feature/Security/` — `TenantIsolationFailClosedTest`, `SupportModeAuthorizationTest`, `TenantRouteBindingTest`, `OwnerConsoleSupportModeTest`, `TenantModelArchitectureTest`, `CrossTenantUserAccessTest`, `QuotationAuthorizationTest`; financeiro: `tests/Feature/Finance/SyncMissingSaleTransactionsIsolationTest`.
+
+9. **Razão financeiro:** a conta de um recebimento é resolvida por `FinancialAccountResolver` com o `tenant_id` e o `branch_id` da própria operação (nunca pelo contexto do pedido), e `createTransaction`/`recordTransaction` recusam contas de outro tenant. Assim os lançamentos ficam correctos também na consola e em filas (`finances:sync-missing-sales`). Ver `docs/PAGAMENTOS-E-RAZAO-FINANCEIRO.md`.
 
 ## 3. LIMITAÇÕES CONHECIDAS
 * Fora de pedidos HTTP (comandos Artisan, jobs em fila) o scope não falha fechado; cada comando deve filtrar por tenant.
+* Contas financeiras sem tenant criadas pela migração `2026_04_15_120000` em instalações vazias continuam a existir (não foram alteradas); deixaram de ser usadas para recebimentos.
 * Fora do modo suporte, as rotas `owner` não passam pelo guarda de bindings (âmbito de plataforma, intencional).
 * `AdminController` (definições) usa `Tenant::first()` para o super admin sem tenant activo. O ficheiro tem alterações locais preexistentes e não foi alterado nesta fase.
 * Modelos vinculados com `tenant_id` nulo (linhas antigas) não são bloqueados pelo guarda.

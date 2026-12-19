@@ -10,6 +10,7 @@ use App\Models\FinancialTransaction;
 use App\Models\SalaryPayment;
 use App\Models\Sale;
 use App\Models\UserActivity;
+use App\Services\Financial\FinancialAccountResolver;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -200,10 +201,14 @@ class FinancialService
             $tenantId = $data['tenant_id'] ?? current_tenant_id() ?? auth()->user()?->tenant_id;
             $branchId = $data['branch_id'] ?? current_branch_id() ?? auth()->user()?->branch_id;
 
-            $account = FinancialAccount::lockForUpdate()->find($accountId);
+            // Pesquisa sem scope + verificação explícita do tenant: funciona igual em HTTP e na
+            // consola e nunca lança numa conta de outra empresa (C5).
+            $account = FinancialAccount::withoutGlobalScopes()->lockForUpdate()->find($accountId);
             if (!$account) {
                 throw new \Exception("Conta financeira não encontrada (ID: {$accountId})");
             }
+            $tenantId ??= $account->tenant_id;
+            FinancialAccountResolver::assertSameTenant($account, $tenantId);
 
             // Validate balance for outflows if requested
             if ($validateBalance && $direction === 'out') {
@@ -309,21 +314,35 @@ class FinancialService
         });
     }
 
-    public function syncSaleTransaction(Sale $sale): void
+    /**
+     * Repõe o lançamento de recebimento de uma venda (estorna o anterior e cria o novo).
+     *
+     * C5: a conta é resolvida pelo tenant e pela filial da própria venda (nunca pelo contexto
+     * do pedido), e o lançamento leva explicitamente o tenant/filial da venda. Sem conta
+     * aplicável não há lançamento e fica um erro em log; nenhuma conta é criada.
+     */
+    public function syncSaleTransaction(Sale $sale): ?FinancialTransaction
     {
-        DB::transaction(function () use ($sale) {
-            $this->reverseTransactionsForReference(Sale::class, $sale->id);
+        return DB::transaction(function () use ($sale) {
+            $this->reverseTransactionsForReference(Sale::class, $sale->id, $sale->tenant_id);
 
-            if ($sale->payment_method === 'credit' || $sale->payment_method === 'debt_settlement') {
-                return;
+            if (in_array($sale->payment_method, FinancialAccountResolver::NON_RECEIPT_METHODS, true)) {
+                return null;
             }
 
-            $account = $this->getDefaultAccountForPaymentMethod($sale->payment_method);
+            $account = app(FinancialAccountResolver::class)->resolve(
+                (int) $sale->tenant_id,
+                $sale->branch_id ? (int) $sale->branch_id : null,
+                $sale->payment_method,
+                ['sale_id' => $sale->id]
+            );
             if (!$account) {
-                return;
+                return null;
             }
 
-            $this->createTransaction([
+            return $this->createTransaction([
+                'tenant_id'            => $sale->tenant_id,
+                'branch_id'            => $sale->branch_id,
                 'financial_account_id' => $account->id,
                 'user_id'              => $sale->user_id,
                 'type'                 => 'sale_receipt',
@@ -371,14 +390,30 @@ class FinancialService
     public function syncDebtPaymentTransaction(DebtPayment $payment): void
     {
         DB::transaction(function () use ($payment) {
-            $this->reverseTransactionsForReference(DebtPayment::class, $payment->id);
+            $debt = Debt::withoutGlobalScopes()->find($payment->debt_id);
+            $tenantId = $debt?->tenant_id ?? current_tenant_id();
+            $branchId = $debt?->branch_id ?? current_branch_id();
 
-            $account = $this->getDefaultAccountForPaymentMethod($payment->payment_method);
+            $this->reverseTransactionsForReference(DebtPayment::class, $payment->id, $tenantId);
+
+            if (!$tenantId) {
+                return;
+            }
+
+            // C5: conta resolvida pelo tenant/filial da dívida.
+            $account = app(FinancialAccountResolver::class)->resolve(
+                (int) $tenantId,
+                $branchId ? (int) $branchId : null,
+                $payment->payment_method ?? 'cash',
+                ['debt_payment_id' => $payment->id]
+            );
             if (!$account) {
                 return;
             }
 
             $this->createTransaction([
+                'tenant_id'            => $tenantId,
+                'branch_id'            => $branchId,
                 'financial_account_id' => $account->id,
                 'user_id'              => $payment->user_id,
                 'type'                 => 'debt_payment_receipt',
@@ -433,9 +468,17 @@ class FinancialService
      * In a true ledger system these would be reversal entries,
      * but for backward compatibility we use soft delete.
      */
-    public function reverseTransactionsForReference(string $referenceType, int $referenceId): void
+    public function reverseTransactionsForReference(string $referenceType, int $referenceId, ?int $tenantId = null): void
     {
-        $transactions = FinancialTransaction::where('reference_type', $referenceType)
+        // Com tenant explícito (C5): pesquisa sem scope, limitada ao tenant da referência
+        // (inclui lançamentos antigos sem tenant, que só podem pertencer a esta referência).
+        $query = $tenantId !== null
+            ? FinancialTransaction::withoutGlobalScopes()->where(function ($q) use ($tenantId) {
+                $q->where('tenant_id', $tenantId)->orWhereNull('tenant_id');
+            })
+            : FinancialTransaction::query();
+
+        $transactions = $query->where('reference_type', $referenceType)
             ->where('reference_id', $referenceId)
             ->where('status', '!=', 'reversed')
             ->get();
