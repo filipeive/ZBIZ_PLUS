@@ -611,3 +611,72 @@ Não há restauro na aplicação. Requisitos para qualquer restauro futuro:
 - SQLite: 639 aprovados, 3 ignorados.
 - MariaDB 10.11.14: 29/29 (C11.8, C10 de backups, isolamento, instalação de uma empresa, dumper).
 - O backup real do repositório (`storage/app/backups/backup_t1_…sql`) foi verificado por checksum e está inalterado.
+
+---
+
+## Secção 6 — Rotas que apontam para métodos inexistentes (C10-E3)
+
+**Método:**
+- **Varrimento:** todas as rotas `Controller@método` com `method_exists`, sobre o estado actual.
+- **Consumidores:** procurados em `route('nome')` em `app/` e `resources/`, nos URIs em vistas, `resources/js`, `public/js`, `desktop/*.js` e `mobile/`, e nos testes.
+- **Resultado:** havia 18 no C10. Uma foi corrigida no C11.5 (`admin/logs/export`), uma foi removida e uma foi reencaminhada. Ficam 15, protegidas por um teste de regressão.
+
+### Tabela
+
+Todas as rotas abaixo são **web, protegidas**, excepto a primeira. Nenhuma tem consumidor em vistas, JS, desktop, mobile ou testes, salvo indicação em contrário.
+
+| # | Método e URI | Controlador@método | Protecção | Finalidade provável | Diagnóstico | Decisão |
+|---|---|---|---|---|---|---|
+| 1 | POST `register/verify-admin` | `Auth\RegisterController@verifyAdminPasswordAjax` | **pública** (`guest`), sem limite de pedidos | Validar por AJAX uma "palavra-passe administrativa" global antes do registo | **Legado perigoso:** removido em `cd175ec`; o original comparava com `===` com um valor de `config` com omissão. Consumidor: só o teste C10 | **Removida** (ver análise abaixo) |
+| 2 | POST `orders/{order}/convert-to-debt` | `OrderController@convertToDebt` | `view_orders` + `create_debts` | Converter pedido em dívida | **Mal configurada:** é o mesmo acto que `OrderController@createDebt` (existe) | **Reencaminhada** para `createDebt`, mantendo o nome e a permissão |
+| 3 | GET `products/export/{format}` | `ProductController@exportProducts` | `view_products` | Exportar produtos | Incompleta (nunca implementada) | Proposta: implementar com formato validado (csv/xlsx) e `export_reports`, ou remover |
+| 4 | POST `sales/{sale}/create-debt` | `SaleController@createDebt` | `create_sales` | Venda a crédito para dívida | Incompleta na web. Existe na API (`Api\V1\SaleController@createDebt`) | Proposta: reutilizar a acção da API num serviço comum e exigir `create_debts`. **Não implementada:** regra contabilística |
+| 5 | GET `sales/export/{format}` | `SaleController@exportSales` | `view_sales` | Exportar vendas | Incompleta. `SaleController@export` (`sales/reports/export`) também é um marcador ("será implementada") | Proposta: implementar uma vez e remover o duplicado |
+| 6 | POST `sales/{sale}/items/{item}/discount` | `SaleController@applyItemDiscount` | `edit_sales` + `apply_discount` | Desconto por linha | Incompleta: `DiscountService::applyItemDiscount` existe; o controlador não | **Não implementada:** altera totais e IVA de vendas fechadas (regra fiscal). Requer decisão |
+| 7 | DELETE `sales/{sale}/items/{item}/discount` | `SaleController@removeItemDiscount` | idem | Remover desconto por linha | idem | idem |
+| 8 | GET `sales/reports/discounts` | `SaleController@discountReport` | `view_reports` | Relatório de descontos | Incompleta (`DiscountService::getDiscountStats` existe) | Proposta: implementar só leitura, com `TenantScope` |
+| 9 | GET `sales/reports/discount-impact` | `SaleController@discountImpactReport` | `view_reports` | Impacto dos descontos | Incompleta | idem |
+| 10 | GET `sales/reports/discounts/export/{format}` | `SaleController@exportDiscountReport` | `view_reports` | Exportação do 8 | Incompleta | Depois do 8, com `export_reports` |
+| 11 | GET `sales/api/discount-stats` | `SaleController@getDiscountStats` | `view_sales` | JSON para gráficos | Incompleta | idem 8 |
+| 12 | POST `sales/api/discount/validate` | `SaleController@validateDiscount` | `view_sales` | Validar um desconto antes de aplicar | Incompleta. O POS valida no servidor (`SalePricingService`) | Proposta: remover (a validação autoritária já é feita na criação da venda) |
+| 13 | GET `suppliers/{supplier}` | `SupplierController@show` | `view_suppliers` | Detalhe do fornecedor | Incompleta: não há vista `suppliers/show`; a lista usa `suppliers.edit` | Proposta: redireccionar para `edit` (se `manage_suppliers`) ou implementar a vista |
+| 14 | GET `reports/export-pdf` | `ReportController@exportPDF` | `view_reports` | Exportar relatório em PDF | Legada: `ReportController@export`/`exportExcel` existem noutras rotas | Proposta: reencaminhar depois de confirmar o formato, ou remover |
+| 15 | GET `reports/export-csv` | `ReportController@exportCSV` | `view_reports` | Exportar em CSV | Legada (idem) | idem |
+| 16 | GET `api/products/available` | `DebtController@getAvailableProducts` | só `auth` + tenant | Pesquisa de produtos (Select2) no formulário de dívidas | Legada | Proposta: remover |
+| 17 | GET `api/dashboard/counters` (sem nome) | `DashboardController@getCounters` | só `auth` + tenant | Contadores do dashboard | Legada: a API v1 tem `Api\V1\DashboardController@counters` | Proposta: remover |
+
+### Relacionadas: vistas em falta (não são métodos em falta)
+
+| Método e URI | Controlador | Estado | Proposta |
+|---|---|---|---|
+| GET `profile/show`, `profile/stats`, `profile/performance` | `ProfileController@show/stats/performance` (existem) | As vistas `profile.show`, `profile.stats` e `profile.performance` não existem: HTTP 500. Sem consumidores | Remover as rotas, ou criar as vistas (dados só do próprio utilizador) |
+
+### Análise especial: `POST /register/verify-admin`
+
+- **Origem:**
+  - o commit `8e7011f` (base inicial) tinha `verifyAdminPasswordAjax` e `verifyAdminPassword`, que comparavam o valor recebido com uma palavra-passe administrativa global vinda de `config(...)`, com valor por omissão no código e comparação `===` (sem tempo constante);
+  - o registo exigia esse valor (`admin_password`);
+  - em `cd175ec` o registo passou a ser o assistente de onboarding SaaS: o método foi removido, mas a rota ficou.
+- **Risco de restaurar:**
+  - seria um **oráculo público** sem autenticação nem limite de pedidos (a rota não tinha `throttle`) para descobrir uma palavra-passe global, com resposta diferenciada (200/400);
+  - não há nenhum consumidor actual.
+- **Decisão:** remover a rota. Hoje responde 404. O teste C10-E3a foi invertido (`test_c10_e3a_register_verify_admin_route_removed`).
+
+### Achado durante a análise (corrigido): criação de dívidas sem `create_debts`
+
+- `POST /orders/{order}/create-debt` (implementado) só exigia `view_orders` (permissão do grupo). Por omissão o perfil **staff** tem `view_orders` mas não `create_debts`, por isso podia criar dívidas.
+- `POST /orders/{order}/process-completion` (`edit_orders`) aceitava `action=create_debt` ou `create_sale` sem verificar `create_debts` ou `create_sales`.
+- **Correcção:**
+  - `create-debt` passa a exigir `permissions:create_debts`;
+  - `processCompletion` exige a permissão do acto escolhido (403).
+  - Não muda nenhuma regra contabilística: os perfis com essas permissões fazem o mesmo que antes.
+
+### Testes (`tests/Feature/Security/C11RouteIntegrityTest.php`, 5)
+
+- **Regressão:** a lista de rotas sem método tem de ser exactamente a das 15 documentadas.
+- `/register/verify-admin` responde 404.
+- O staff (com `view_orders` e sem `create_debts`) é recusado em `create-debt` e `convert-to-debt`, sem dívida criada.
+- `process-completion` com `create_debt` sem permissão responde 403.
+- `convert-to-debt` chega à implementação existente (antes dava 500).
+
+**Resultados:** SQLite 644 aprovados, 3 ignorados. MariaDB 10.11.14: 20/20 (C11 §6, C10 de autenticação, testes de pedidos).

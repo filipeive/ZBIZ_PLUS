@@ -636,6 +636,13 @@ class OrderController extends Controller
             'debt_due_date' => 'nullable|date|after_or_equal:today',
         ]);
 
+        // C11 §6: a conclusão exige a permissão do acto escolhido (antes bastava edit_orders).
+        abort_unless(
+            $request->user()?->hasPermission($request->action === 'create_debt' ? 'create_debts' : 'create_sales'),
+            403,
+            'Sem permissão para concluir o pedido desta forma.'
+        );
+
         try {
             $createdSale = null;
 

@@ -52,7 +52,8 @@ Route::get('/sitemap.xml', [PublicPagesController::class, 'sitemap'])->name('pub
 Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
 Route::post('/register', [RegisterController::class, 'register']);
 Route::get('/register/success', [RegisterController::class, 'showSuccess'])->name('register.success');
-Route::post('/register/verify-admin', [RegisterController::class, 'verifyAdminPasswordAjax'])->name('register.verify-admin');
+// C11 §6: removida a rota pública /register/verify-admin (método inexistente desde cd175ec; a função
+// original era um oráculo público, sem limite, de uma palavra-passe administrativa global).
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::post('/demo-login', [AuthController::class, 'demoLogin'])->name('demo.login');
@@ -222,10 +223,12 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
         // converter em venda
         Route::post('/{order}/convert-to-sale', [OrderController::class, 'convertToSale'])->name('convert-to-sale')->middleware('permissions:create_sales');
         // converter em dívida
-        Route::post('/{order}/convert-to-debt', [OrderController::class, 'convertToDebt'])->name('convert-to-debt')->middleware('permissions:create_debts');
+        // C11 §6: convertToDebt nunca existiu; o nome e a permissão provam que é o mesmo acto que createDebt.
+        Route::post('/{order}/convert-to-debt', [OrderController::class, 'createDebt'])->name('convert-to-debt')->middleware('permissions:create_debts');
 
         // NOVA ROTA: Criar dívida diretamente de um pedido
-        Route::post('/{order}/create-debt', [OrderController::class, 'createDebt'])->name('create-debt');
+        // C11 §6: exige create_debts (antes bastava view_orders: o perfil staff criava dívidas).
+        Route::post('/{order}/create-debt', [OrderController::class, 'createDebt'])->name('create-debt')->middleware('permissions:create_debts');
 
         // Rota para API (se ainda for usar para busca de produtos com Select2, por exemplo)
         Route::get('/api/search-products', [OrderController::class, 'searchProducts'])->name('api.search-products');

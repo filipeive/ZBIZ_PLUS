@@ -137,11 +137,11 @@ class C10AuthLifecycleAuditTest extends TestCase
 
     // ------------------------------------------------------------------ E3
 
-    /** CARACTERIZAÇÃO C10-E3a: rota pública aponta para um método inexistente. */
-    public function test_characterization_register_verify_admin_route_points_to_missing_method(): void
+    /** C10-E3a (corrigido no C11 §6): a rota pública sem método foi removida (404). */
+    public function test_c10_e3a_register_verify_admin_route_removed(): void
     {
         $this->assertFalse(method_exists(\App\Http\Controllers\Auth\RegisterController::class, 'verifyAdminPasswordAjax'));
-        $this->postJson('/register/verify-admin', ['password' => 'x'])->assertStatus(500);
+        $this->postJson('/register/verify-admin', ['password' => 'x'])->assertNotFound();
     }
 
     /**
