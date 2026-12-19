@@ -214,6 +214,12 @@ class QuotationController extends Controller
 
         try {
             $sale = DB::transaction(function () use ($quotation, $tenant, $validated) {
+                // Re-check eligibility under a row lock so concurrent submissions cannot convert twice.
+                $locked = Quotation::whereKey($quotation->id)->where('tenant_id', $tenant->id)->lockForUpdate()->first();
+                if (!$locked || !$locked->canBeConverted()) {
+                    throw new \DomainException('Esta cotação já foi convertida ou não se encontra elegível.');
+                }
+
                 $invoiceType = $validated['invoice_type'];
                 $invoiceNumber = Sale::generateNextInvoiceNumber($tenant->id, $invoiceType);
 
@@ -315,6 +321,8 @@ class QuotationController extends Controller
 
             return redirect()->route('sales.show', $sale)
                 ->with('success', "Cotação convertida com sucesso em {$sale->official_invoice_title} ({$sale->invoice_number})!");
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
         } catch (\Exception $e) {
             Log::error('Erro ao converter cotação em venda: ' . $e->getMessage());
             return back()->with('error', 'Falha ao converter cotação: ' . $e->getMessage());

@@ -153,7 +153,7 @@ class DebtController extends Controller
         $type = $request->get('type', 'product');
 
         $products = Product::where('is_active', true)->orderBy('name')->get();
-        $employees = User::where('is_active', true)->orderBy('name')->get();
+        $employees = User::where('tenant_id', current_tenant_id() ?? auth()->user()?->tenant_id)->where('is_active', true)->orderBy('name')->get();
 
         return view('debts.create', compact('type', 'products', 'employees'));
     }
@@ -178,7 +178,7 @@ class DebtController extends Controller
             $rules['customer_document'] = 'nullable|string|max:20';
             $rules['products'] = 'required|string';
         } else {
-            $rules['employee_id'] = 'nullable|exists:users,id';
+            $rules['employee_id'] = ['nullable', \Illuminate\Validation\Rule::exists('users', 'id')->where('tenant_id', current_tenant_id() ?? auth()->user()?->tenant_id)];
             $rules['employee_name'] = 'required|string|max:100';
             $rules['employee_phone'] = 'nullable|string|max:20';
             $rules['employee_document'] = 'nullable|string|max:20';
@@ -508,7 +508,7 @@ class DebtController extends Controller
         }
 
         $products = Product::where('is_active', true)->orderBy('name')->get();
-        $employees = User::where('is_active', true)->orderBy('name')->get();
+        $employees = User::where('tenant_id', current_tenant_id() ?? auth()->user()?->tenant_id)->where('is_active', true)->orderBy('name')->get();
 
         return view('debts.edit', compact('debt', 'products', 'employees'));
     }
@@ -860,7 +860,8 @@ class DebtController extends Controller
     {
         $search = $request->get('q', '');
 
-        $employees = User::where('is_active', true)
+        $employees = User::where('tenant_id', current_tenant_id() ?? auth()->user()?->tenant_id)
+            ->where('is_active', true)
             ->where(function ($query) use ($search) {
                 $query->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%");

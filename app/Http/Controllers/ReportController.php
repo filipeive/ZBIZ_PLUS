@@ -1144,7 +1144,7 @@ class ReportController extends Controller
 
         // Obter listas para filtros
         $categories = \App\Models\ExpenseCategory::orderBy('name')->get();
-        $users = \App\Models\User::where('is_active', true)->orderBy('name')->get();
+        $users = \App\Models\User::where('tenant_id', current_tenant_id() ?? auth()->user()?->tenant_id)->where('is_active', true)->orderBy('name')->get();
 
         return view('reports.expenses_specialized', compact(
             'expenses', 'dateFrom', 'dateTo', 'categoryId', 'userId',

@@ -18,7 +18,9 @@ class ProfileController extends Controller
     public function edit(Request $request): View
     {
         $user = $request->user();
-        $roles = \App\Models\Role::all();
+        $roles = \App\Models\Role::query()
+            ->when(!$request->user()?->isSuperAdmin(), fn ($q) => $q->where('name', '!=', 'super_admin'))
+            ->get();
         $tenant = $user->tenant?->load(['currentSubscription.plan', 'latestLicenseKey']);
         $subscription = $tenant?->activeSubscription() ?? $tenant?->currentSubscription;
 
@@ -40,7 +42,12 @@ class ProfileController extends Controller
         $validated = $request->validate([
             'name'      => 'required|string|max:255',
             'email'     => 'required|string|lowercase|email|max:255|unique:users,email,' . $user->id,
-            'role_id'   => 'nullable|exists:roles,id',
+            'role_id'   => [
+                'nullable',
+                $user->isSuperAdmin()
+                    ? \Illuminate\Validation\Rule::exists('roles', 'id')
+                    : \Illuminate\Validation\Rule::exists('roles', 'id')->where(fn ($q) => $q->where('name', '!=', 'super_admin')),
+            ],
             'is_active' => 'boolean',
         ]);
 

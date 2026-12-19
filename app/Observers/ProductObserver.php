@@ -22,6 +22,7 @@ class ProductObserver
             // Se o estoque acabou de ficar baixo ou esgotou
             if ($oldStock > $minStock && $newStock <= $minStock) {
                 $this->notifyAdminsAndManagers(
+                    $product,
                     'Estoque Baixo Detectado',
                     "O produto '{$product->name}' atingiu o estoque mínimo ({$newStock} unidades).",
                     'warning',
@@ -33,6 +34,7 @@ class ProductObserver
             // Se o estoque esgotou totalmente
             if ($oldStock > 0 && $newStock <= 0) {
                 $this->notifyAdminsAndManagers(
+                    $product,
                     'Produto Esgotado',
                     "O produto '{$product->name}' está sem estoque!",
                     'error',
@@ -43,12 +45,13 @@ class ProductObserver
         }
     }
 
-    private function notifyAdminsAndManagers(string $title, string $message, string $type, string $icon, string $url): void
+    private function notifyAdminsAndManagers(Product $product, string $title, string $message, string $type, string $icon, string $url): void
     {
-        // Encontrar admins e gerentes
-        $users = User::whereHas('role', function($q) {
-            $q->whereIn('name', ['admin', 'manager', 'super_admin']);
-        })->where('is_active', true)->get();
+        // Users are not tenant-scoped: restrict recipients to the product's own tenant.
+        $users = User::where('tenant_id', $product->tenant_id)
+            ->whereHas('role', function ($q) {
+                $q->whereIn('name', ['admin', 'manager']);
+            })->where('is_active', true)->get();
 
         foreach ($users as $user) {
             Notification::create([

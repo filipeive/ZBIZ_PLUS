@@ -22,6 +22,47 @@ class UserController extends Controller
 {
     use LogsActivity; 
 
+    /**
+     * Fields a tenant administrator may set through the user forms.
+     * tenant_id, branch_id (on update) and audit columns are never mass-assigned from the request.
+     */
+    private const EDITABLE_FIELDS = [
+        'name', 'employee_code', 'email', 'phone', 'monthly_salary', 'hire_date',
+        'job_title', 'document_number', 'role_id', 'branch_id',
+    ];
+
+    /**
+     * Users are not tenant-scoped globally, so every {user} route must check ownership.
+     * Returns 404 (not 403) so the existence of other tenants' users is not revealed.
+     */
+    private function ensureSameTenant(User $user): void
+    {
+        $actor = auth()->user();
+        if ($actor?->isSuperAdmin()) {
+            return;
+        }
+
+        $tenantId = current_tenant_id() ?? $actor?->tenant_id;
+        abort_if($tenantId === null || (int) $user->tenant_id !== (int) $tenantId, 404);
+    }
+
+    /**
+     * Only the platform super admin may grant the super_admin role.
+     */
+    private function assignableRoles()
+    {
+        return Role::query()
+            ->when(!auth()->user()?->isSuperAdmin(), fn ($q) => $q->where('name', '!=', 'super_admin'))
+            ->get();
+    }
+
+    private function assignableRoleRule(): \Illuminate\Validation\Rules\Exists
+    {
+        $rule = \Illuminate\Validation\Rule::exists('roles', 'id');
+
+        return auth()->user()?->isSuperAdmin() ? $rule : $rule->where(fn ($q) => $q->where('name', '!=', 'super_admin'));
+    }
+
     public function index(Request $request)
     {
         $tenantId = current_tenant_id() ?? auth()->user()?->tenant_id;
@@ -82,7 +123,7 @@ class UserController extends Controller
 
     public function create()
     {
-        $roles = Role::all();
+        $roles = $this->assignableRoles();
         $defaultRole = request('role');
         return view('users.create', compact('roles', 'defaultRole'));
     }
@@ -108,12 +149,13 @@ class UserController extends Controller
             'hire_date' => 'nullable|date',
             'job_title' => 'nullable|string|max:100',
             'document_number' => 'nullable|string|max:50',
-            'role_id' => 'required|exists:roles,id',
+            'role_id' => ['required', $this->assignableRoleRule()],
+            'branch_id' => ['nullable', \Illuminate\Validation\Rule::exists('branches', 'id')->where('tenant_id', current_tenant_id() ?? auth()->user()?->tenant_id)],
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'password' => 'required|string|min:8|confirmed',
         ]);
 
-        $data = $request->except('photo', 'password_confirmation');
+        $data = $request->only(self::EDITABLE_FIELDS);
 
         if ($request->hasFile('photo')) {
             $data['photo_path'] = $request->file('photo')->store('user-photos', 'public');
@@ -134,6 +176,7 @@ class UserController extends Controller
 
     public function show(User $user)
     {
+        $this->ensureSameTenant($user);
         $user->load(['role', 'activities' => function($query) {
             $query->latest()->limit(5);
         }, 'temporaryPasswords' => function($query) {
@@ -151,8 +194,8 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
-        //$this->authorize('canEdit', $user);
-        $roles = Role::all();
+        $this->ensureSameTenant($user);
+        $roles = $this->assignableRoles();
         return view('users.edit', compact('user', 'roles'));
     }
 
@@ -161,7 +204,7 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
-        //$this->authorize('canEdit', $user);
+        $this->ensureSameTenant($user);
 
         $rules = [
             'name' => 'required|string|max:255',
@@ -172,7 +215,8 @@ class UserController extends Controller
             'hire_date' => 'nullable|date',
             'job_title' => 'nullable|string|max:100',
             'document_number' => 'nullable|string|max:50',
-            'role_id' => 'required|exists:roles,id',
+            'role_id' => ['required', $this->assignableRoleRule()],
+            'branch_id' => ['nullable', \Illuminate\Validation\Rule::exists('branches', 'id')->where('tenant_id', $user->tenant_id)],
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ];
 
@@ -183,7 +227,10 @@ class UserController extends Controller
         $request->validate($rules);
 
         $oldName = $user->name;
-        $data = $request->except('photo', 'password_confirmation', 'password');
+        $data = $request->only(self::EDITABLE_FIELDS);
+        if (!$request->filled('branch_id')) {
+            unset($data['branch_id']);
+        }
 
         if ($request->hasFile('photo')) {
             if ($user->photo_path) {
@@ -196,10 +243,7 @@ class UserController extends Controller
             $data['password'] = Hash::make($request->password);
             
             // Invalidar senhas temporárias quando senha for alterada manualmente
-            $user->activeTemporaryPasswords()->update([
-                'used' => true,
-                'used_at' => now()
-            ]);
+            $user->activeTemporaryPasswords()->update(['is_used' => true]);
         }
 
         $data['is_active'] = $request->boolean('is_active');
@@ -214,6 +258,7 @@ class UserController extends Controller
 
     public function storeSalaryPayment(Request $request, User $user, FinancialService $financialService)
     {
+        $this->ensureSameTenant($user);
         $validated = $request->validate([
             'financial_account_id' => 'required|exists:financial_accounts,id',
             'base_amount' => 'required|numeric|min:0',
@@ -255,6 +300,7 @@ class UserController extends Controller
      */
     public function uploadSalaryReceipt(Request $request, User $user, SalaryPayment $payment)
     {
+        $this->ensureSameTenant($user);
         $request->validate([
             'signed_receipt' => 'required|file|mimes:jpeg,jpg,png,pdf|max:5120',
         ]);
@@ -277,6 +323,7 @@ class UserController extends Controller
      */
     public function salaryReceipt(User $user, SalaryPayment $payment)
     {
+        $this->ensureSameTenant($user);
         $pdf = Pdf::loadView('users.salary-receipt', compact('user', 'payment'));
         
         $filename = 'recibo-salario-' . $user->id . '-' . ($payment->reference_month ? $payment->reference_month->format('m-Y') : $payment->payment_date->format('m-Y')) . '.pdf';
@@ -343,6 +390,7 @@ class UserController extends Controller
      */
     public function destroy(User $user)
     {
+        $this->ensureSameTenant($user);
         $this->authorize('canDelete', $user);
 
         $userName = $user->name;
@@ -364,6 +412,7 @@ class UserController extends Controller
      */
     public function toggleStatus(User $user)
     {
+        $this->ensureSameTenant($user);
         if (!auth()->user()->canEdit($user)) {
             return response()->json([
                 'success' => false,
@@ -376,10 +425,7 @@ class UserController extends Controller
 
         // Se desativado, invalidar senhas temporárias
         if (!$currentStatus === false) {
-            $user->activeTemporaryPasswords()->update([
-                'used' => true,
-                'used_at' => now()
-            ]);
+            $user->activeTemporaryPasswords()->update(['is_used' => true]);
         }
 
         // Registrar log
@@ -476,6 +522,7 @@ class UserController extends Controller
      */
     public function resetPassword(User $user)
     {
+        $this->ensureSameTenant($user);
         if (!auth()->user()->canEdit($user)) {
             return response()->json([
                 'success' => false,
@@ -518,6 +565,7 @@ class UserController extends Controller
      */
     public function temporaryPasswords(User $user)
     {
+        $this->ensureSameTenant($user);
         if (!auth()->user()->canView($user)) {
             return $this->error('users.index', 'Você não tem permissão para visualizar as senhas temporárias deste usuário.');
         }
@@ -532,6 +580,7 @@ class UserController extends Controller
      */
     public function invalidateTemporaryPasswords(User $user)
     {
+        $this->ensureSameTenant($user);
         if (!auth()->user()->canEdit($user)) {
             return response()->json([
                 'success' => false,
@@ -541,10 +590,7 @@ class UserController extends Controller
 
         $count = $user->activeTemporaryPasswords()->count();
         
-        $user->activeTemporaryPasswords()->update([
-            'used' => true,
-            'used_at' => now()
-        ]);
+        $user->activeTemporaryPasswords()->update(['is_used' => true]);
 
         // Registrar log
         $this->logActivity('password_invalidate', "Invalidou {$count} senha(s) temporária(s) do usuário: {$user->name}", $user);

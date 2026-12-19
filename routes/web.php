@@ -333,12 +333,16 @@ Route::middleware(['auth', 'permissions', 'temp.password', 'subscription'])->gro
 
     // ===== COTAÇÕES & PROPOSTAS COMERCIAIS =====
     Route::prefix('quotations')->name('quotations.')->middleware('feature:sales')->group(function () {
-        Route::get('/', [QuotationController::class, 'index'])->name('index');
-        Route::get('/create', [QuotationController::class, 'create'])->name('create');
-        Route::post('/', [QuotationController::class, 'store'])->name('store');
-        Route::get('/{quotation}', [QuotationController::class, 'show'])->name('show');
-        Route::get('/{quotation}/pdf', [QuotationController::class, 'downloadPdf'])->name('pdf');
-        Route::post('/{quotation}/convert', [QuotationController::class, 'convertToSale'])->name('convert');
+        Route::middleware('permissions:create_sales')->group(function () {
+            Route::get('/create', [QuotationController::class, 'create'])->name('create');
+            Route::post('/', [QuotationController::class, 'store'])->name('store');
+            Route::post('/{quotation}/convert', [QuotationController::class, 'convertToSale'])->name('convert');
+        });
+        Route::middleware('permissions:view_sales')->group(function () {
+            Route::get('/', [QuotationController::class, 'index'])->name('index');
+            Route::get('/{quotation}', [QuotationController::class, 'show'])->name('show');
+            Route::get('/{quotation}/pdf', [QuotationController::class, 'downloadPdf'])->name('pdf');
+        });
     });
 
     // ===== DÍVIDAS =====

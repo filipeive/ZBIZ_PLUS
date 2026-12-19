@@ -153,8 +153,8 @@ class SearchController extends Controller
 
         // Buscar Usuários (apenas para admins)
         if (($type === 'all' || $type === 'users') && $this->userCan('manage_users')) {
-            $users = User::where('name', 'LIKE', "%{$query}%")
-                ->orWhere('email', 'LIKE', "%{$query}%")
+            $users = User::where('tenant_id', current_tenant_id() ?? auth()->user()?->tenant_id)
+                ->where(fn ($q) => $q->where('name', 'LIKE', "%{$query}%")->orWhere('email', 'LIKE', "%{$query}%"))
                 ->limit(10)
                 ->get()
                 ->map(function ($user) {
