@@ -8,6 +8,10 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Unreleased]
 
+### Audit (C10 — auditoria independente pós-C9, sem correcções funcionais)
+- Adicionados testes `c10-audit` (35): matriz SSRF com servidores HTTP locais e curl real (fixação de IP, redireccionamentos, limites, timeouts); sync-push ponta a ponta (falhas mantêm registos pendentes); caracterização dos achados C10-F01–F10.
+- Documentados `docs/C10-POST-C9-INDEPENDENT-AUDIT.md` e `docs/C10-DEPLOY-READINESS-CHECKLIST.md`. Conclusão: **NÃO APTO**. C9.2 parcialmente corrigido (F01, F02, F09); novo risco crítico potencial no `SuperAdminSeeder` (F03); MySQL 5.7.44 não validado em execução.
+
 ### Security
 - C9.1: o token mestre de sincronização deixa de ter valor por omissão. Sem `CLOUD_SYNC_TOKEN`/`SYNC_TOKEN` a autenticação por token mestre fica desactivada, e o antigo valor público é sempre recusado. O envio de backups com o token mestre exige um `tenant_id` existente. `sync:push`, `zbiz:backup-cloud-push` e `zbiz:offline-setup` não usam nem escrevem um token por omissão.
 - C9.2: o token de sincronização nunca é mostrado nas definições nem devolvido em JSON (só "configurado"/"não configurado"); o serial da licença aparece pelos últimos 4 caracteres. A nova permissão `manage_integrations` controla o endpoint dedicado `POST /settings/sync/credentials`; os formulários gerais deixam de gravar credenciais. `Tenant::settings` não é serializado.

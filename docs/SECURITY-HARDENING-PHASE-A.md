@@ -186,3 +186,25 @@ Testes existentes ajustados, sem remoção:
 | Limite de resposta só quando há `Content-Length` | Baixo; as respostas de sync são pequenas |
 | `config('auth_permissions.admin_registration_password')` com valor por omissão (não usado) e rota `register/verify-admin` para um método inexistente | Novo, baixo. Remover |
 | Métodos antigos do `AdminController` sem rota | Código morto; remover quando o ficheiro preservado for resolvido |
+
+---
+
+## Adenda C10 — auditoria independente pós-C9 (2026-12-19)
+
+Esta adenda não altera os resultados registados acima; acrescenta conclusões posteriores. Detalhe e evidência: `docs/C10-POST-C9-INDEPENDENT-AUDIT.md`.
+
+- **C9.2 parcialmente corrigido:**
+  - **C10-F01:** em MySQL/MariaDB, as variantes de chave (`CLOUD_SYNC_TOKEN`, `"cloud_sync_token "`, `Cloud_Sync_Url`) em `POST /admin/settings` sobrescrevem as credenciais sem `manage_integrations`.
+  - **C10-F02:** `manage_settings` permite conceder a si próprio `manage_integrations` via `role_permissions`.
+  - **C10-F09:** `/profile` mostra a chave de licença completa a qualquer utilizador do tenant.
+- **Novos achados:**
+  - **C10-F03** (Crítico potencial): palavra-passe do super admin por omissão no seeder, reposta em cada `db:seed`.
+  - **C10-F10** (Alto): `/admin/logs` expõe e apaga o log global.
+  - **C10-F04** (Médio): sync rejeitado reportado como sucesso.
+  - F05–F08 (Baixo/Médio).
+- **Reclassificações:**
+  - O risco "backup de instalação com uma só empresa inclui utilizadores sem tenant" passa de **Baixo** a **Médio** (offline) / **Alto** (servidor cloud com uma só empresa), em conjunto com C10-F08 (ficheiros antigos adoptados sem prova do conteúdo).
+  - "Limite de resposta só com `Content-Length`" passa a C10-F05 (Baixo, confirmado com servidor local).
+- **Confirmados como corrigidos:** C9.1, C9.3 (com residuais F05/F06), C9.4 em servidores com várias empresas e C9.5.
+- **Percona/MySQL 5.7.44: NÃO VALIDADO EM EXECUÇÃO.** MariaDB 10.11.14 validada (suite e script de migração).
+- **Prontidão: NÃO APTO.**
