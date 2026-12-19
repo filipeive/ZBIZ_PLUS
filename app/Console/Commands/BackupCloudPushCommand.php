@@ -94,55 +94,23 @@ class BackupCloudPushCommand extends Command
             }
         }
 
-        // Enviar para a nuvem
+        // Enviar para a nuvem (C9.3: destino e token só da configuração, validados pela política)
         $this->info("☁️ A preparar envio do backup para a Nuvem ZBIZ+...");
-
-        $cloudUrl = ($tenant ? Setting::where('tenant_id', $tenant->id)->where('key', 'cloud_sync_url')->value('value') : null)
-            ?: config('services.sync.cloud_url', 'https://zbizplus.online/api/sync/ingest');
-
-        if (str_contains($cloudUrl, '/api/sync/ingest')) {
-            $uploadUrl = str_replace('/api/sync/ingest', '/api/sync/backup-upload', $cloudUrl);
-        } else {
-            $uploadUrl = rtrim($cloudUrl, '/') . '/api/sync/backup-upload';
-        }
-
-        $syncToken = \App\Support\Sync\SyncCredentials::outboundToken($tenant?->id);
-        if ($syncToken === null) {
-            $this->error('Token de sincronização não configurado (definição do tenant ou CLOUD_SYNC_TOKEN). Envio cancelado.');
-            return 1;
-        }
-
-        $this->line("• Destino: <comment>{$uploadUrl}</comment>");
         $this->line("• Ficheiro: <comment>{$filename}</comment>");
-        $this->line("• Tenant ID: <comment>" . ($tenant?->id ?? 1) . "</comment>");
+        $this->line("• Tenant ID: <comment>" . ($tenant?->id ?? '-') . "</comment>");
 
-        try {
-            $response = Http::timeout(120)
-                ->withHeaders([
-                    'X-Sync-Token' => $syncToken,
-                    'Accept'       => 'application/json',
-                ])
-                ->attach('backup_file', file_get_contents($filePath), $filename)
-                ->post($uploadUrl, [
-                    'tenant_id' => $tenant?->id ?? 1,
-                    'filename'  => $filename,
-                ]);
+        $result = app(\App\Services\Backups\CloudBackupUploader::class)->upload($filePath, $filename, $tenant?->id);
 
-            if ($response->successful()) {
-                $data = $response->json();
-                $this->info("🎉 SUCESSO: " . ($data['message'] ?? 'Backup transferido com sucesso para o cofre da nuvem!'));
-                if (isset($data['size_bytes'])) {
-                    $this->line("• Bytes Gravados na Nuvem: " . number_format($data['size_bytes']) . " bytes");
-                }
-                return 0;
+        if ($result['success']) {
+            $this->info("🎉 SUCESSO: " . $result['message']);
+            if (!empty($result['size_bytes'])) {
+                $this->line("• Bytes Gravados na Nuvem: " . number_format($result['size_bytes']) . " bytes");
             }
-
-            $this->error("❌ Falha na resposta da nuvem (HTTP {$response->status()}): " . ($response->json('message') ?? $response->body()));
-            return 1;
-        } catch (\Throwable $e) {
-            $this->error("❌ Erro de conexão ao enviar backup: " . $e->getMessage());
-            return 1;
+            return 0;
         }
+
+        $this->error("❌ " . $result['message']);
+        return 1;
     }
 }
 

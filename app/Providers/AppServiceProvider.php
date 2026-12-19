@@ -16,6 +16,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(TenantContext::class, function () {
             return new TenantContext();
         });
+
+        $this->app->bind(\App\Support\Sync\HostResolver::class, \App\Support\Sync\DnsHostResolver::class);
     }
 
     /**

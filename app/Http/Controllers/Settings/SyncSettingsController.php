@@ -29,7 +29,15 @@ class SyncSettingsController extends Controller
 
         $changes = [];
         if ($request->has('cloud_sync_url')) {
-            $changes['cloud_sync_url'] = trim((string) ($validated['cloud_sync_url'] ?? ''));
+            $url = trim((string) ($validated['cloud_sync_url'] ?? ''));
+            if ($url !== '') {
+                try {
+                    app(\App\Support\Sync\SyncTargetPolicy::class)->assertStructurallyAllowed($url);
+                } catch (\App\Support\Sync\UnsafeSyncTargetException $e) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['cloud_sync_url' => $e->getMessage()]);
+                }
+            }
+            $changes['cloud_sync_url'] = $url;
         }
         if ($request->boolean('clear_cloud_sync_token')) {
             $changes['cloud_sync_token'] = '';

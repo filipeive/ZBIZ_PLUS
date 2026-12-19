@@ -214,13 +214,26 @@ class SyncPushCommand extends Command
             // Permitir override por definições do próprio Tenant
             $tenantCloudUrl = \App\Models\Setting::where('tenant_id', $tenant->id)->where('key', 'cloud_sync_url')->value('value');
             $tenantSyncMode = \App\Models\Setting::where('tenant_id', $tenant->id)->where('key', 'sync_mode')->value('value');
-            $effectiveCloudUrl = (!empty($tenantCloudUrl) && filter_var($tenantCloudUrl, FILTER_VALIDATE_URL)) ? $tenantCloudUrl : $cloudUrl;
-            $effectiveSyncToken = \App\Support\Sync\SyncCredentials::outboundToken($tenant->id);
+            $effectiveCloudUrl = !empty($tenantCloudUrl) ? trim((string) $tenantCloudUrl) : (string) $cloudUrl;
 
             if ($isAuto && strtolower((string) $tenantSyncMode) === 'manual') {
                 $this->line("   -> Sync do tenant definido como manual; envio automático ignorado.");
                 continue;
             }
+
+            // C9.3: destino validado (HTTPS, host autorizado pelo operador, IP público fixado).
+            try {
+                $target = app(\App\Support\Sync\SyncTargetPolicy::class)->resolve($effectiveCloudUrl);
+            } catch (\App\Support\Sync\UnsafeSyncTargetException $e) {
+                if ($e->unresolvable && $checkOnline) {
+                    $this->line("   -> Sem ligação à internet — a operar em modo offline. Sincronização adiada.");
+                    continue;
+                }
+                $this->error("   -> Destino de sincronização recusado: {$e->getMessage()}");
+                $hadCredentialError = true;
+                continue;
+            }
+            $effectiveSyncToken = \App\Support\Sync\SyncCredentials::outboundTokenFor($tenant->id, $target);
 
             if ($effectiveSyncToken === null) {
                 $this->error("   -> Token de sincronização não configurado para este tenant nem no ambiente (CLOUD_SYNC_TOKEN). Envio ignorado.");
@@ -236,7 +249,8 @@ class SyncPushCommand extends Command
             if ($checkOnline) {
                 $probeUrl = $this->resolveHealthProbeUrl($effectiveCloudUrl);
                 try {
-                    $probe = Http::timeout(3)->connectTimeout(2)->get($probeUrl);
+                    $probeTarget = $target->withPath((string) parse_url($probeUrl, PHP_URL_PATH));
+                    $probe = \App\Support\Sync\SyncHttp::for($probeTarget, 3)->get($probeTarget->url);
                     if ($probe->status() >= 500) {
                         $this->line("   -> Nuvem temporariamente indisponível (HTTP {$probe->status()}) — a operar em modo offline. Sincronização adiada.");
                         continue;
@@ -251,12 +265,8 @@ class SyncPushCommand extends Command
             $this->line("   A enviar pacote para a nuvem: <comment>{$effectiveCloudUrl}</comment>...");
 
             try {
-                $response = Http::timeout(15)
-                    ->withHeaders([
-                        'X-Sync-Token' => $effectiveSyncToken,
-                        'Accept'       => 'application/json',
-                    ])
-                    ->post($effectiveCloudUrl, $requestData);
+                $response = \App\Support\Sync\SyncHttp::for($target, 15, $effectiveSyncToken)
+                    ->post($target->url, $requestData);
 
                 if ($response->successful()) {
                     $resJson = $response->json();

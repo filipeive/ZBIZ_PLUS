@@ -627,12 +627,13 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
         Route::post('/settings/sync/credentials', [\App\Http\Controllers\Settings\SyncSettingsController::class, 'update'])
             ->middleware('permissions:manage_integrations')->name('admin.sync.settings.update');
         Route::post('/settings/backups/create', [AdminController::class, 'createBackup'])->name('admin.backup.create');
-        Route::post('/settings/backups/create-and-push', [AdminController::class, 'createAndPushBackup'])->name('admin.backup.create_and_push');
-        Route::post('/settings/backups/{filename}/cloud-push', [AdminController::class, 'pushBackupToCloud'])->name('admin.backup.cloud_push');
+        // C9.3: envio para a nuvem só para destinos configurados e validados no servidor.
+        Route::post('/settings/backups/create-and-push', [\App\Http\Controllers\Backups\BackupCloudPushController::class, 'createAndPush'])->name('admin.backup.create_and_push');
+        Route::post('/settings/backups/{filename}/cloud-push', [\App\Http\Controllers\Backups\BackupCloudPushController::class, 'push'])->name('admin.backup.cloud_push');
         Route::get('/settings/backups/{filename}/download', [AdminController::class, 'downloadBackup'])->name('admin.backup.download');
         Route::delete('/settings/backups/{filename}', [AdminController::class, 'deleteBackup'])->name('admin.backup.delete');
         Route::post('/settings/sync/push', [AdminController::class, 'syncPush'])->name('admin.sync.push');
-        Route::post('/settings/sync/test-connection', [AdminController::class, 'testSyncConnection'])->name('admin.sync.test_connection');
+        Route::post('/settings/sync/test-connection', [\App\Http\Controllers\Sync\SyncConnectionController::class, 'test'])->name('admin.sync.test_connection');
         Route::prefix('documents/templates')->name('documents.templates.')->group(function () {
             Route::get('/', [DocumentTemplateController::class, 'index'])->name('index');
             Route::post('/settings', [DocumentTemplateController::class, 'updateSettings'])->name('settings.update');

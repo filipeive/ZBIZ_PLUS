@@ -45,6 +45,11 @@ return [
         // Sem valor por omissão (C9.1): sem CLOUD_SYNC_TOKEN/SYNC_TOKEN o token mestre fica desactivado.
         'token'     => env('CLOUD_SYNC_TOKEN', env('SYNC_TOKEN')),
         'mode'      => env('SYNC_MODE', 'auto'),
+        // C9.3: destinos de saída. O host de cloud_url é sempre permitido; outros só por lista do operador.
+        'allowed_hosts'         => env('SYNC_ALLOWED_HOSTS', ''),
+        'insecure_http_hosts'   => env('SYNC_INSECURE_HTTP_HOSTS', ''),
+        'allow_private_targets' => (bool) env('SYNC_ALLOW_PRIVATE_TARGETS', false),
+        'max_response_bytes'    => (int) env('SYNC_MAX_RESPONSE_BYTES', 1048576),
     ],
 
     'mpesa' => [

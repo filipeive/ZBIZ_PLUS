@@ -333,7 +333,9 @@ class LocalCloudSyncTest extends TestCase
             ->assertViewHas('pendingSyncSales', 1)
             ->assertSee('Sincronização Híbrida de Dados');
 
-        // Atualizar URL e Token pelo endpoint dedicado (C9.2: os formulários gerais já não gravam credenciais)
+        // Atualizar URL e Token pelo endpoint dedicado (C9.2: os formulários gerais já não gravam credenciais).
+        // C9.3: o host tem de estar autorizado pelo operador (SYNC_ALLOWED_HOSTS).
+        config(['services.sync.allowed_hosts' => 'custom-cloud.zbizplus.com']);
         $postResponse = $this->post(route('admin.sync.settings.update'), [
             'cloud_sync_url'   => 'https://custom-cloud.zbizplus.com/api/sync/ingest',
             'cloud_sync_token' => 'custom_token_456_long_enough',

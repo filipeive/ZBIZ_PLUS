@@ -40,4 +40,21 @@ final class SyncCredentials
     {
         return self::tenantToken($tenantId) ?? self::environmentToken();
     }
+
+    /**
+     * Token a enviar para um destino validado (C9.3): o token do tenant vai para
+     * qualquer host autorizado; o token do ambiente (no servidor cloud, o mestre)
+     * só vai para o host configurado pelo operador em CLOUD_SYNC_URL.
+     */
+    public static function outboundTokenFor(?int $tenantId, SyncTarget $target): ?string
+    {
+        $tenantToken = self::tenantToken($tenantId);
+        if ($tenantToken !== null) {
+            return $tenantToken;
+        }
+
+        $operatorHost = app(SyncTargetPolicy::class)->operatorHost();
+
+        return $operatorHost !== null && $operatorHost === $target->host ? self::environmentToken() : null;
+    }
 }

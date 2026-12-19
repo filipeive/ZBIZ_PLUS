@@ -639,9 +639,7 @@
         testCloud() {
             this.testing = true;
             this.testResult = null;
-            const url = document.getElementById('cloud_sync_url_input').value;
-            const token = document.getElementById('cloud_sync_token_input').value;
-            
+            // C9.3: o servidor testa sempre o destino e o token já guardados; nada é enviado pelo browser.
             fetch('{{ route('admin.sync.test_connection') }}', {
                 method: 'POST',
                 headers: {
@@ -649,7 +647,7 @@
                     'X-CSRF-TOKEN': '{{ csrf_token() }}',
                     'Accept': 'application/json'
                 },
-                body: JSON.stringify({ cloud_url: url, sync_token: token })
+                body: JSON.stringify({})
             })
             .then(res => res.json().then(data => ({ status: res.status, ok: res.ok, data })))
             .then(res => {
@@ -790,7 +788,7 @@
                                    required
                                    placeholder="https://zbizplus.online/api/sync/ingest"
                                    class="w-full px-3.5 py-2.5 bg-surface-base border border-border-default rounded-xl text-xs text-content-main placeholder:text-content-dimmed focus:ring-2 focus:ring-teal-500/50 outline-none font-mono">
-                            <span class="text-[10px] text-content-dimmed mt-1 block">Endereço HTTP/HTTPS da API de recepção no servidor central.</span>
+                            <span class="text-[10px] text-content-dimmed mt-1 block">Endereço HTTPS autorizado pelo operador da plataforma. "Testar Conexão" usa os parâmetros guardados.</span>
                         </div>
 
                         <div>

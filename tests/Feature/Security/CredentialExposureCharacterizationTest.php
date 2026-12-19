@@ -135,17 +135,21 @@ class CredentialExposureCharacterizationTest extends TestCase
             ->assertDontSee(self::FAKE_MASTER, false);
     }
 
-    /** C8-03: "testar ligação" envia o token (mestre, por omissão) para um URL fornecido pelo utilizador. */
-    public function test_c8_03_test_connection_sends_master_token_to_user_supplied_url(): void
+    /**
+     * C8-03 — CORRIGIDO em C9.3 (expectativa invertida): o URL e o token do pedido são
+     * ignorados; nada é enviado para o destino escolhido pelo browser.
+     */
+    public function test_c8_03_test_connection_ignores_user_supplied_url_and_token(): void
     {
-        Http::fake(['https://attacker.invalid/*' => Http::response(['ok' => true], 200)]);
+        Http::fake(['*' => Http::response(['ok' => true], 200)]);
 
         $this->actingAs($this->adminA)->postJson('/settings/sync/test-connection', [
-            'cloud_url' => 'https://attacker.invalid/collect',
+            'cloud_url'  => 'https://attacker.invalid/collect',
+            'sync_token' => 'c8-attacker-chosen-token',
         ]);
 
-        Http::assertSent(fn ($req) => str_starts_with($req->url(), 'https://attacker.invalid/')
-            && $req->header('X-Sync-Token')[0] === self::FAKE_MASTER);
+        Http::assertNotSent(fn ($req) => str_starts_with($req->url(), 'https://attacker.invalid/'));
+        Http::assertNotSent(fn ($req) => ($req->header('X-Sync-Token')[0] ?? null) === 'c8-attacker-chosen-token');
     }
 
     /** C8-04: verify-license é público e devolve PII do tenant e o token de sync a quem tiver o key_code. */
