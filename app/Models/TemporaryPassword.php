@@ -13,22 +13,31 @@ class TemporaryPassword extends Model
 {
     use HasFactory;
 
+    /**
+     * S9: alinhado com o esquema real (`password`, sem `token` nem `tenant_id`/`branch_id`).
+     * `password_hash` mantém-se como alias de leitura para os consumidores existentes.
+     */
     protected $fillable = [
-        'tenant_id', 'branch_id',
         'user_id',
-        'token',
-        'password_hash',
+        'password',
         'expires_at',
         'is_used',
         'used_at',
         'created_by',
     ];
 
+    protected $hidden = ['password'];
+
     protected $casts = [
         'expires_at' => 'datetime',
         'used_at' => 'datetime',
         'is_used' => 'boolean',
     ];
+
+    public function getPasswordHashAttribute(): ?string
+    {
+        return $this->attributes['password'] ?? null;
+    }
 
     // ===== RELACIONAMENTOS =====
     public function user(): BelongsTo
@@ -64,12 +73,11 @@ class TemporaryPassword extends Model
         // Invalidar senhas temporárias anteriores
         self::where('user_id', $user->id)
             ->where('is_used', false)
-            ->update(['is_used' => true, 'used_at' => now()]);
+            ->update(self::hasUsedAtColumn() ? ['is_used' => true, 'used_at' => now()] : ['is_used' => true]);
 
         return self::create([
             'user_id' => $user->id,
-            'token' => Str::random(64),
-            'password_hash' => Hash::make($plainPassword),
+            'password' => Hash::make($plainPassword),
             'expires_at' => now()->addHours($expirationHours),
             'created_by' => auth()->id(),
         ]);
@@ -88,16 +96,23 @@ class TemporaryPassword extends Model
 
     public function markAsUsed(): void
     {
-        $this->update([
+        $this->update(array_filter([
             'is_used' => true,
-            'used_at' => now(),
-        ]);
+            'used_at' => self::hasUsedAtColumn() ? now() : null,
+        ], fn ($v) => $v !== null));
+    }
+
+    private static function hasUsedAtColumn(): bool
+    {
+        static $has = null;
+
+        return $has ??= \Illuminate\Support\Facades\Schema::hasColumn('temporary_passwords', 'used_at');
     }
 
     public function getExpirationStatusAttribute(): string
     {
         if ($this->is_used) {
-            return 'Usada em ' . $this->used_at->format('d/m/Y H:i');
+            return $this->used_at ? 'Usada em ' . $this->used_at->format('d/m/Y H:i') : 'Usada';
         }
 
         if ($this->isExpired()) {

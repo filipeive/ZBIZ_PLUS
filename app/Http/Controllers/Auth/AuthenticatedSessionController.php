@@ -108,8 +108,8 @@ class AuthenticatedSessionController extends Controller
         $activeTemporaryPassword = $user->getActiveTemporaryPassword();
         
         if ($activeTemporaryPassword && Hash::check($plainPassword, $activeTemporaryPassword->password_hash)) {
-            // Marcar senha temporária como usada
-            $activeTemporaryPassword->markAsUsed();
+            // S9: a senha temporária só fica "usada" quando o utilizador define a nova senha
+            // (PasswordChangeController). Marcá-la aqui anulava a troca obrigatória.
             
             // Registrar atividade específica de uso de senha temporária
             UserActivity::create([

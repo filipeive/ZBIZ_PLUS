@@ -553,13 +553,13 @@ class UserController extends Controller
             // Gerar senha temporária
             $temporaryPassword = $this->generateSecurePassword();
             
-            // Criar registro de senha temporária
-            $tempPassword = TemporaryPassword::createForUser($user, $temporaryPassword, 24);
-            
-            // Atualizar senha do usuário com a temporária
-            $user->update([
-                'password' => Hash::make($temporaryPassword),
-            ]);
+            // S9: registo temporário e nova senha na mesma transacção.
+            $tempPassword = \Illuminate\Support\Facades\DB::transaction(function () use ($user, $temporaryPassword) {
+                $temp = TemporaryPassword::createForUser($user, $temporaryPassword, 24);
+                $user->update(['password' => Hash::make($temporaryPassword)]);
+
+                return $temp;
+            });
 
             // Registrar log
             $this->logActivity('password_reset', "Resetou senha do usuário: {$user->name} (Expira em 24h)", $user);
@@ -572,9 +572,11 @@ class UserController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            $ref = \App\Support\Errors\PublicError::reference($e);
+
             return response()->json([
                 'success' => false,
-                'error' => 'Erro interno do servidor ao resetar a senha.'
+                'error' => 'Erro interno do servidor ao resetar a senha. (ref: ' . $ref . ')'
             ], 500);
         }
     }
