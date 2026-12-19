@@ -40,6 +40,13 @@ final class ApiTokenPolicy
             return false;
         }
 
+        // S9 (N2): TTL absoluto também pela data de emissão (defesa em profundidade face a expires_at).
+        // Só para tokens emitidos com expiração; os antigos (sem expires_at) seguem o corte legado.
+        $ttl = (int) config('sanctum.token_ttl_minutes', 0);
+        if ($ttl > 0 && $token->expires_at !== null && $token->created_at && $token->created_at->lt(now()->subMinutes($ttl))) {
+            return false;
+        }
+
         $idle = (int) config('sanctum.token_idle_minutes', 0);
         $lastSeen = $token->last_used_at ?? $token->created_at;
         if ($idle > 0 && $lastSeen && $lastSeen->lt(now()->subMinutes($idle))) {

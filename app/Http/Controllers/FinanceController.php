@@ -158,7 +158,7 @@ class FinanceController extends Controller
                 ], $isOutflow); // Validate balance for outflows
             });
         } catch (\Exception $e) {
-            return redirect()->route('finances.index')->with('error', $e->getMessage());
+            return redirect()->route('finances.index')->with('error', \App\Support\Errors\PublicError::message($e));
         }
 
         $this->financialService->logActivity(
@@ -351,7 +351,7 @@ class FinanceController extends Controller
                 ]);
             });
         } catch (\Exception $e) {
-            return redirect()->route('finances.index')->with('error', $e->getMessage());
+            return redirect()->route('finances.index')->with('error', \App\Support\Errors\PublicError::message($e));
         }
 
         if (!$transaction) {
@@ -428,7 +428,7 @@ class FinanceController extends Controller
 
             return redirect()->route('finances.index')->with('success', 'Transação revertida com sucesso.');
         } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Erro ao reverter transação: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Erro ao reverter transação: ' . \App\Support\Errors\PublicError::message($e));
         }
     }
 

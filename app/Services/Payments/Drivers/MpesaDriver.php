@@ -124,13 +124,13 @@ class MpesaDriver
                 'amount'          => $amount,
                 'masked_phone'    => $maskedPhone,
                 'env'             => config('services.mpesa.env', 'sandbox'),
-                'error'           => $e->getMessage(),
+                'error'           => \App\Support\Errors\PublicError::message($e),
             ]);
 
             return [
                 'success'     => false,
                 'status'      => 'INS-99',
-                'description' => 'Erro de conexão com o gateway M-Pesa: ' . $e->getMessage(),
+                'description' => 'Erro de conexão com o gateway M-Pesa: ' . \App\Support\Errors\PublicError::message($e),
             ];
         }
     }

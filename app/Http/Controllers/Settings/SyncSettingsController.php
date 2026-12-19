@@ -34,7 +34,7 @@ class SyncSettingsController extends Controller
                 try {
                     app(\App\Support\Sync\SyncTargetPolicy::class)->assertStructurallyAllowed($url);
                 } catch (\App\Support\Sync\UnsafeSyncTargetException $e) {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['cloud_sync_url' => $e->getMessage()]);
+                    throw \Illuminate\Validation\ValidationException::withMessages(['cloud_sync_url' => \App\Support\Errors\PublicError::message($e)]);
                 }
             }
             $changes['cloud_sync_url'] = $url;

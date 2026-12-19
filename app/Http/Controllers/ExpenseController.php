@@ -278,7 +278,7 @@ class ExpenseController extends Controller
 
             $errorMessage = str_contains($e->getMessage(), 'Saldo insuficiente')
                 ? $e->getMessage()
-                : 'Erro ao registrar despesa: ' . $e->getMessage();
+                : 'Erro ao registrar despesa: ' . \App\Support\Errors\PublicError::message($e);
 
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => $errorMessage], 422);
@@ -483,7 +483,7 @@ class ExpenseController extends Controller
 
             $errorMessage = str_contains($e->getMessage(), 'Saldo insuficiente')
                 ? $e->getMessage()
-                : 'Erro ao atualizar despesa: ' . $e->getMessage();
+                : 'Erro ao atualizar despesa: ' . \App\Support\Errors\PublicError::message($e);
 
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json(['success' => false, 'message' => $errorMessage], 422);

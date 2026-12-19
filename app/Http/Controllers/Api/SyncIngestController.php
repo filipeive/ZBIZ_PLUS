@@ -24,7 +24,7 @@ class SyncIngestController extends Controller
      */
     public function verifyLicense(Request $request): JsonResponse
     {
-        $licenseKey = trim((string)($request->input('license_key') ?? $request->header('X-License-Key')));
+        $licenseKey = trim((string)(self::bodyValue($request, 'license_key') ?? $request->header('X-License-Key')));
 
         if (empty($licenseKey)) {
             return response()->json([
@@ -109,7 +109,7 @@ class SyncIngestController extends Controller
         // 1. Autenticação por Token de Sincronização (Master Token ou Chave de Licença do Tenant)
         $providedToken = $request->header('X-Sync-Token')
             ?? $request->bearerToken()
-            ?? $request->input('sync_token');
+            ?? self::bodyValue($request, 'sync_token');
 
         $isMasterToken = \App\Support\Sync\MasterSyncToken::matches($providedToken);
         $licenseTenantId = null;
@@ -401,6 +401,20 @@ class SyncIngestController extends Controller
             $branchId = $resolveBranchId($sData['branch_name'] ?? null, $sData['branch_id'] ?? null);
             $userId   = $resolveUserId($sData['user_name'] ?? null, $sData['user_id'] ?? null);
 
+            // S9 (N3): valores numéricos válidos antes de gravar (evita erros de SQL e valores absurdos).
+            if ($invalid = self::invalidSaleValues($sData)) {
+                Log::warning('[SyncIngest] Venda rejeitada por valores inválidos.', [
+                    'tenant_id' => $resolvedTenantId, 'offline_id' => $offlineId, 'fields' => $invalid,
+                ]);
+                $salesResults[] = [
+                    'offline_id' => $offlineId,
+                    'status'     => 'error',
+                    'code'       => 'invalid_values',
+                    'error'      => 'Valores inválidos em: ' . implode(', ', $invalid) . '. O registo ficou pendente na instalação local.',
+                ];
+                continue;
+            }
+
             // Criar venda
             try {
                 DB::transaction(function () use (
@@ -466,6 +480,27 @@ class SyncIngestController extends Controller
                         ]);
                     }
 
+                    // S9 (N3): totais do cliente divergentes da soma das linhas ficam para revisão.
+                    $itemsTotal = 0.0;
+                    foreach ($items as $item) {
+                        $itemsTotal += (float) ($item['total_price'] ?? (($item['quantity'] ?? 1) * ($item['unit_price'] ?? 0)));
+                    }
+                    $declared = (float) ($sData['subtotal'] ?? $sData['total_amount'] ?? 0);
+                    if ($items !== [] && abs($declared - $itemsTotal) > max(0.05, 0.01 * $itemsTotal)) {
+                        \App\Models\OfflineSyncAttempt::withoutGlobalScopes()->create([
+                            'tenant_id'     => $resolvedTenantId,
+                            'branch_id'     => $branchId,
+                            'user_id'       => $userId,
+                            'offline_id'    => $offlineId,
+                            'status'        => \App\Models\OfflineSyncAttempt::STATUS_ACCEPTED,
+                            'http_status'   => 200,
+                            'reviewed'      => false,
+                            'review_reason' => 'Ingest: subtotal declarado difere da soma das linhas.',
+                            'errors'        => ['totals_mismatch' => ['declared' => round($declared, 2), 'items' => round($itemsTotal, 2)]],
+                            'sale_id'       => $sale->id,
+                        ]);
+                    }
+
                     $createdSalesCount++;
                     $salesResults[] = [
                         'offline_id' => $offlineId,
@@ -499,7 +534,7 @@ class SyncIngestController extends Controller
                 $salesResults[] = [
                     'offline_id' => $offlineId,
                     'status'     => 'error',
-                    'error'      => $e->getMessage(),
+                    'error'      => \App\Support\Errors\PublicError::message($e, 'O servidor rejeitou este registo; ficou pendente na instalação local.'),
                 ];
             } catch (\Exception $e) {
                 Log::error("[SyncIngest] Erro ao ingerir venda: " . $e->getMessage(), [
@@ -510,7 +545,7 @@ class SyncIngestController extends Controller
                 $salesResults[] = [
                     'offline_id' => $offlineId,
                     'status'     => 'error',
-                    'error'      => $e->getMessage(),
+                    'error'      => \App\Support\Errors\PublicError::message($e, 'O servidor rejeitou este registo; ficou pendente na instalação local.'),
                 ];
             }
         }
@@ -588,7 +623,7 @@ class SyncIngestController extends Controller
                 $movementsResults[] = [
                     'offline_id' => $offlineId,
                     'status'     => 'error',
-                    'error'      => $e->getMessage(),
+                    'error'      => \App\Support\Errors\PublicError::message($e, 'O servidor rejeitou este registo; ficou pendente na instalação local.'),
                 ];
             } catch (\Exception $e) {
                 Log::error("[SyncIngest] Erro ao ingerir movimento de stock: " . $e->getMessage(), [
@@ -599,7 +634,7 @@ class SyncIngestController extends Controller
                 $movementsResults[] = [
                     'offline_id' => $offlineId,
                     'status'     => 'error',
-                    'error'      => $e->getMessage(),
+                    'error'      => \App\Support\Errors\PublicError::message($e, 'O servidor rejeitou este registo; ficou pendente na instalação local.'),
                 ];
             }
         }
@@ -649,7 +684,7 @@ class SyncIngestController extends Controller
         // 1. Autenticação por Token (Master Token ou Chave de Licença)
         $providedToken = $request->header('X-Sync-Token')
             ?? $request->bearerToken()
-            ?? $request->input('sync_token');
+            ?? self::bodyValue($request, 'sync_token');
 
         $isMasterToken = \App\Support\Sync\MasterSyncToken::matches($providedToken);
         $licenseTenantId = null;
@@ -740,5 +775,60 @@ class SyncIngestController extends Controller
             'code'    => 'license_not_usable',
             'message' => 'A licença não está activa ou expirou. Os registos permanecem pendentes na instalação local.',
         ], 403);
+    }
+
+    /** Valor máximo de uma coluna decimal(12,2). */
+    private const MAX_AMOUNT = 9999999999.99;
+
+    /**
+     * S9 (N3): campos monetários e quantidades inválidos de uma venda recebida.
+     *
+     * @return list<string>
+     */
+    private static function invalidSaleValues(array $sale): array
+    {
+        $bad = [];
+        foreach (['subtotal', 'total_amount', 'amount_paid', 'change_amount', 'discount_amount', 'tax_amount'] as $field) {
+            if (array_key_exists($field, $sale) && !self::validAmount($sale[$field])) {
+                $bad[] = $field;
+            }
+        }
+        foreach (array_values((array) ($sale['items'] ?? [])) as $i => $item) {
+            if (!is_array($item)) {
+                $bad[] = "items.{$i}";
+                continue;
+            }
+            $qty = $item['quantity'] ?? 1;
+            if (!is_numeric($qty) || (float) $qty <= 0 || (float) $qty > 1000000) {
+                $bad[] = "items.{$i}.quantity";
+            }
+            foreach (['unit_price', 'original_unit_price', 'total_price', 'discount_amount'] as $field) {
+                if (array_key_exists($field, $item) && !self::validAmount($item[$field])) {
+                    $bad[] = "items.{$i}.{$field}";
+                }
+            }
+        }
+
+        return $bad;
+    }
+
+    private static function validAmount(mixed $value): bool
+    {
+        if ($value === null) {
+            return true;
+        }
+
+        return is_numeric($value) && is_finite((float) $value) && (float) $value >= 0 && (float) $value <= self::MAX_AMOUNT;
+    }
+
+    /**
+     * S9/C10-F07: credenciais só do corpo (JSON ou formulário), nunca da query string,
+     * para não ficarem em logs de acesso, proxies ou histórico.
+     */
+    private static function bodyValue(Request $request, string $key): ?string
+    {
+        $value = $request->isJson() ? $request->json($key) : $request->request->get($key);
+
+        return is_string($value) && $value !== '' ? $value : null;
     }
 }

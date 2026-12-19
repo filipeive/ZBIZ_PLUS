@@ -194,14 +194,16 @@ class C10SyncHttpLocalServerTest extends TestCase
         SyncHttp::for($target, 5)->get($target->url);
     }
 
-    /** CARACTERIZAÇÃO C10-F05: sem Content-Length o limite de resposta não é aplicado. */
-    public function test_characterization_body_without_content_length_bypasses_size_limit(): void
+    /**
+     * C10-F05 — CORRIGIDO na C11 §9 (expectativa invertida): sem Content-Length o limite
+     * é aplicado ao que é recebido (callback de progresso) e o pedido é abortado.
+     */
+    public function test_c10_f05_body_without_content_length_respects_size_limit(): void
     {
         $target = $this->policy()->resolve($this->url('bigchunked'));
-        $res = SyncHttp::for($target, 10)->get($target->url);
 
-        $this->assertSame(200, $res->status());
-        $this->assertGreaterThan((int) config('services.sync.max_response_bytes'), strlen($res->body()));
+        $this->expectException(\Throwable::class);
+        SyncHttp::for($target, 10)->get($target->url);
     }
 
     public function test_total_timeout_is_enforced(): void
@@ -217,11 +219,10 @@ class C10SyncHttpLocalServerTest extends TestCase
     }
 
     /**
-     * CARACTERIZAÇÃO C10-F06: com HTTP_PROXY no ambiente do processo, o pedido vai
-     * para o proxy (que resolve o nome por si) — a fixação de IP deixa de se aplicar
-     * e o proxy recebe o token.
+     * C10-F06 — CORRIGIDO na C11 §9 (expectativa invertida): HTTP_PROXY no ambiente é
+     * ignorado; a ligação é directa ao IP fixado e o proxy nunca recebe o token.
      */
-    public function test_characterization_proxy_environment_overrides_ip_pinning(): void
+    public function test_c10_f06_proxy_environment_is_ignored_and_pinning_holds(): void
     {
         $previous = getenv('HTTP_PROXY');
         putenv('HTTP_PROXY=http://127.0.0.1:' . $this->port2);
@@ -234,11 +235,8 @@ class C10SyncHttpLocalServerTest extends TestCase
             unset($_SERVER['HTTP_PROXY']);
         }
 
-        $proxyHits = $this->hits($this->log2);
-        $this->assertCount(1, $proxyHits, 'o pedido foi entregue ao proxy');
-        $this->assertTrue($proxyHits[0]['absolute']);
-        $this->assertSame(hash('sha256', self::TOKEN), $proxyHits[0]['token_sha']);
-        $this->assertSame([], $this->hits($this->log1));
+        $this->assertSame([], $this->hits($this->log2), 'o proxy não recebe nenhum pedido');
+        $this->assertCount(1, $this->hits($this->log1), 'o pedido segue directo para o destino');
     }
 
     // ---------------------------------------------------------------- sync-push ponta a ponta

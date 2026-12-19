@@ -26,7 +26,7 @@ class CloudBackupUploader
         try {
             $ingest = $this->policy->resolve(SyncDestination::ingestUrlFor($tenantId));
         } catch (UnsafeSyncTargetException $e) {
-            return ['success' => false, 'message' => $e->getMessage()];
+            return ['success' => false, 'message' => \App\Support\Errors\PublicError::message($e)];
         }
 
         $target = $ingest->withPath(SyncDestination::backupUploadPath($ingest->url));

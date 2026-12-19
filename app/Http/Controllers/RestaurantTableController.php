@@ -78,7 +78,7 @@ class RestaurantTableController extends Controller
             return to_route('orders.edit', $order->id)->with('success', 'Novo pedido iniciado para a ' . $table->name);
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->with('error', 'Erro ao criar pedido para a mesa: ' . $e->getMessage());
+            return back()->with('error', 'Erro ao criar pedido para a mesa: ' . \App\Support\Errors\PublicError::message($e));
         }
     }
 

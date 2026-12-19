@@ -114,16 +114,21 @@ class C10AuthLifecycleAuditTest extends TestCase
 
     // ------------------------------------------------------------------ A1
 
-    /** CARACTERIZAÇÃO C10-F07: o ingest aceita o token na query string (fica em logs de acesso). */
-    public function test_characterization_ingest_accepts_token_in_query_string(): void
+    /**
+     * C10-F07 — CORRIGIDO na C11 §9 (expectativa invertida): o token na query string é
+     * ignorado (401); no corpo JSON e no cabeçalho continua aceite.
+     */
+    public function test_c10_f07_ingest_ignores_token_in_query_string(): void
     {
         config(['services.sync.token' => 'c10-fake-master-token-query-000001']);
+        $payload = ['tenant_id' => $this->tenantA->id, 'tenant_slug' => $this->tenantA->slug, 'sales' => []];
 
-        $res = $this->postJson('/api/sync/ingest?sync_token=c10-fake-master-token-query-000001', [
-            'tenant_id' => $this->tenantA->id, 'tenant_slug' => $this->tenantA->slug, 'sales' => [],
-        ]);
+        $this->postJson('/api/sync/ingest?sync_token=c10-fake-master-token-query-000001', $payload)->assertStatus(401);
+        $this->postJson('/api/sync/backup-upload?sync_token=c10-fake-master-token-query-000001', [])->assertStatus(401);
+        $this->postJson('/api/sync/verify-license?license_key=ZBIZ-AAAA-BBBB-CCCC-DDDD', [])->assertStatus(422);
 
-        $this->assertNotSame(401, $res->status());
+        $this->assertNotSame(401, $this->postJson('/api/sync/ingest', $payload + ['sync_token' => 'c10-fake-master-token-query-000001'])->status());
+        $this->assertNotSame(401, $this->withHeader('X-Sync-Token', 'c10-fake-master-token-query-000001')->postJson('/api/sync/ingest', $payload)->status());
     }
 
     public function test_ingest_rejects_missing_and_wrong_tokens_when_master_unset(): void

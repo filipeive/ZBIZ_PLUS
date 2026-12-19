@@ -25,7 +25,7 @@ class SyncConnectionController extends Controller
         try {
             $target = $policy->resolve(SyncDestination::ingestUrlFor($tenant?->id));
         } catch (UnsafeSyncTargetException $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            return response()->json(['success' => false, 'message' => \App\Support\Errors\PublicError::message($e)], 422);
         }
 
         $token = SyncCredentials::outboundTokenFor($tenant?->id, $target);

@@ -29,7 +29,7 @@ class BackupController extends Controller
             $record = $this->backups->create($request->user(), 'web');
         } catch (AuthorizationException $e) {
             $this->backups->audit($request->user(), 'backup_access_denied', null, 'Criação de backup recusada');
-            return $this->back('error', $e->getMessage(), 403);
+            return $this->back('error', \App\Support\Errors\PublicError::message($e), 403);
         } catch (Throwable $e) {
             Log::error('Erro ao gerar backup', ['error' => class_basename($e)]);
             return $this->back('error', 'Erro ao gerar o backup.');
@@ -67,7 +67,7 @@ class BackupController extends Controller
             $record = $this->backups->create($request->user(), 'web');
         } catch (AuthorizationException $e) {
             $this->backups->audit($request->user(), 'backup_access_denied', null, 'Criação de backup recusada');
-            return $this->back('error', $e->getMessage(), 403);
+            return $this->back('error', \App\Support\Errors\PublicError::message($e), 403);
         } catch (Throwable $e) {
             Log::error('Erro ao gerar backup', ['error' => class_basename($e)]);
             return $this->back('error', 'Erro ao gerar o backup.');

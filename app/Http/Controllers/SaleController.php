@@ -438,7 +438,7 @@ class SaleController extends Controller
             ]);
 
             return redirect()->back()
-                ->with('error', 'Erro ao processar venda: ' . $e->getMessage())
+                ->with('error', 'Erro ao processar venda: ' . \App\Support\Errors\PublicError::message($e))
                 ->withInput();
         }
     }
@@ -468,7 +468,7 @@ class SaleController extends Controller
 
             return redirect()->back()->with('success', $message);
         } catch (\DomainException $e) {
-            return redirect()->back()->with('error', $e->getMessage());
+            return redirect()->back()->with('error', \App\Support\Errors\PublicError::message($e));
         } catch (\Exception $e) {
             Log::error('Erro ao aplicar desconto: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Erro ao aplicar desconto.');
@@ -495,7 +495,7 @@ class SaleController extends Controller
 
             return redirect()->back()->with('success', $message);
         } catch (\DomainException $e) {
-            return redirect()->back()->with('error', $e->getMessage());
+            return redirect()->back()->with('error', \App\Support\Errors\PublicError::message($e));
         } catch (\Exception $e) {
             Log::error('Erro ao remover desconto: ' . $e->getMessage());
             return redirect()->back()->with('error', 'Erro ao remover desconto.');
@@ -649,7 +649,7 @@ class SaleController extends Controller
 
         } catch (\Exception $e) {
             \Log::error('Erro no Quick View da venda ' . ($sale->id ?? 'desconhecida'), [
-                'error' => $e->getMessage(),
+                'error' => \App\Support\Errors\PublicError::message($e),
                 'trace' => $e->getTraceAsString(),
                 'user_id' => auth()->id(),
                 'sale_id' => $sale->id ?? null

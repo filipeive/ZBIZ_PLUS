@@ -32,10 +32,10 @@ class LicenseActivationController extends Controller
                 current_tenant(),
                 null,
                 \Illuminate\Support\Str::limit($validated['license_key'] ?? '', 30),
-                ['error' => $e->getMessage()]
+                ['error' => \App\Support\Errors\PublicError::message($e)]
             );
 
-            return back()->withInput()->with('error', $e->getMessage());
+            return back()->withInput()->with('error', \App\Support\Errors\PublicError::message($e));
         }
 
         return redirect()->route('dashboard.index')->with('success', 'Licença ativada com sucesso.');

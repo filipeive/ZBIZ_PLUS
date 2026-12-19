@@ -270,7 +270,7 @@ class OrderController extends Controller
                 'exception' => $e
             ]);
 
-            return back()->withErrors(['error' => 'Erro ao criar pedido: ' . $e->getMessage()])->withInput();
+            return back()->withErrors(['error' => 'Erro ao criar pedido: ' . \App\Support\Errors\PublicError::message($e)])->withInput();
         }
     }
 
@@ -356,11 +356,11 @@ class OrderController extends Controller
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Erro ao criar dívida: ' . $e->getMessage()
+                    'message' => 'Erro ao criar dívida: ' . \App\Support\Errors\PublicError::message($e)
                 ], 500);
             }
 
-            return back()->with('error', 'Erro ao criar dívida: ' . $e->getMessage());
+            return back()->with('error', 'Erro ao criar dívida: ' . \App\Support\Errors\PublicError::message($e));
         }
     }
     // Método para converter pedido em venda
@@ -468,11 +468,11 @@ class OrderController extends Controller
             if ($request->expectsJson()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Erro ao converter pedido: ' . $e->getMessage()
+                    'message' => 'Erro ao converter pedido: ' . \App\Support\Errors\PublicError::message($e)
                 ], 500);
             }
 
-            return back()->with('error', 'Erro ao converter pedido: ' . $e->getMessage());
+            return back()->with('error', 'Erro ao converter pedido: ' . \App\Support\Errors\PublicError::message($e));
         }
     }
     // Mostra os detalhes de um pedido (página completa)
@@ -569,7 +569,7 @@ class OrderController extends Controller
             return redirect()->route('orders.show', $order)->with('success', 'Pedido atualizado com sucesso!');
         } catch (\Exception $e) {
             Log::error("Erro ao atualizar pedido #{$order->id}: " . $e->getMessage());
-            return back()->with('error', 'Erro ao atualizar pedido: ' . $e->getMessage())->withInput();
+            return back()->with('error', 'Erro ao atualizar pedido: ' . \App\Support\Errors\PublicError::message($e))->withInput();
         }
     }
 
@@ -603,7 +603,7 @@ class OrderController extends Controller
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Erro ao atualizar status: ' . $e->getMessage()
+                    'message' => 'Erro ao atualizar status: ' . \App\Support\Errors\PublicError::message($e)
                 ], 500);
             }
 
@@ -767,7 +767,7 @@ class OrderController extends Controller
             return redirect()->route('orders.show', $order)->with('success', 'Pedido concluído com sucesso!');
         } catch (\Exception $e) {
             Log::error("Erro ao processar conclusão do pedido #{$order->id}: " . $e->getMessage());
-            return back()->with('error', 'Ocorreu um erro: ' . $e->getMessage());
+            return back()->with('error', 'Ocorreu um erro: ' . \App\Support\Errors\PublicError::message($e));
         }
     }
 

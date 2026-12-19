@@ -165,7 +165,7 @@ class QuotationController extends Controller
                 ->with('success', "Cotação {$quotation->quotation_number} criada com sucesso!");
         } catch (\Exception $e) {
             Log::error('Erro ao criar cotação: ' . $e->getMessage());
-            return back()->withInput()->with('error', 'Erro ao salvar cotação: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Erro ao salvar cotação: ' . \App\Support\Errors\PublicError::message($e));
         }
     }
 
@@ -322,10 +322,10 @@ class QuotationController extends Controller
             return redirect()->route('sales.show', $sale)
                 ->with('success', "Cotação convertida com sucesso em {$sale->official_invoice_title} ({$sale->invoice_number})!");
         } catch (\DomainException $e) {
-            return back()->with('error', $e->getMessage());
+            return back()->with('error', \App\Support\Errors\PublicError::message($e));
         } catch (\Exception $e) {
             Log::error('Erro ao converter cotação em venda: ' . $e->getMessage());
-            return back()->with('error', 'Falha ao converter cotação: ' . $e->getMessage());
+            return back()->with('error', 'Falha ao converter cotação: ' . \App\Support\Errors\PublicError::message($e));
         }
     }
 }

@@ -96,7 +96,7 @@ class SmsService
         } catch (\Exception $e) {
             Log::error('[SMS] Exceção no envio via httpSMS: ' . $e->getMessage());
             self::logSms(null, $toNormalized, $message, false, $e->getMessage());
-            return [false, 'Erro no serviço de SMS: ' . $e->getMessage()];
+            return [false, 'Erro no serviço de SMS: ' . \App\Support\Errors\PublicError::message($e)];
         }
     }
 

@@ -110,10 +110,10 @@ class CategoryController extends Controller
             if ($request->wantsJson() || $request->ajax()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Erro interno do servidor: ' . $e->getMessage()
+                    'message' => 'Erro interno do servidor: ' . \App\Support\Errors\PublicError::message($e)
                 ], 500);
             }
-            return redirect()->back()->with('error', 'Erro interno do servidor: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Erro interno do servidor: ' . \App\Support\Errors\PublicError::message($e));
         }
     }
 
