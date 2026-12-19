@@ -29,6 +29,19 @@ class Tenant extends Model
     ];
 
     /** C9.2: as definições incluem credenciais de integração; nunca serializar em JSON. */
+    /** C11.2: segredos em `settings` (JSON) só mudam pelo caminho autorizado. */
+    protected static function booted(): void
+    {
+        static::saving(function (Tenant $tenant) {
+            if ($tenant->isDirty('settings')) {
+                \App\Support\Settings\SensitiveSettings::assertTenantSettingsWritable(
+                    (array) ($tenant->getOriginal('settings') ?? []),
+                    (array) ($tenant->settings ?? [])
+                );
+            }
+        });
+    }
+
     protected $hidden = [
         'settings',
     ];

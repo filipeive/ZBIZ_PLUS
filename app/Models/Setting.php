@@ -9,6 +9,21 @@ class Setting extends Model
     protected $fillable = [
         'tenant_id', 'branch_id','key', 'value', 'group', 'type'];
 
+    /** C11.2: nenhuma definição sensível é gravada ou apagada fora do caminho autorizado. */
+    protected static function booted(): void
+    {
+        static::saving(function (Setting $setting) {
+            \App\Support\Settings\SensitiveSettings::assertSettingWritable(
+                (string) $setting->key,
+                !$setting->exists || $setting->isDirty('value') || $setting->isDirty('key')
+            );
+        });
+
+        static::deleting(function (Setting $setting) {
+            \App\Support\Settings\SensitiveSettings::assertSettingWritable((string) $setting->key, true);
+        });
+    }
+
     /**
      * Get a setting value by key.
      *

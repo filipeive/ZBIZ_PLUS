@@ -623,7 +623,7 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
         Route::get('/settings', [\App\Http\Controllers\Settings\SettingsPageController::class, 'settingsView'])->name('admin.settings');
         Route::post('/settings', [AdminController::class, 'updateSettings'])->middleware('settings.integrations')->name('admin.settings.update');
         Route::get('/api/admin/settings', [\App\Http\Controllers\Settings\SettingsPageController::class, 'getSettings'])->name('admin.settings.get');
-        Route::post('/admin/settings', [AdminController::class, 'saveSettings'])->middleware('settings.integrations')->name('admin.settings.save');
+        Route::post('/admin/settings', [AdminController::class, 'saveSettings'])->middleware('settings.integrations:kv')->name('admin.settings.save');
         Route::post('/settings/sync/credentials', [\App\Http\Controllers\Settings\SyncSettingsController::class, 'update'])
             ->middleware('permissions:manage_integrations')->name('admin.sync.settings.update');
         // C9.4: backups identificados por uuid, com propriedade verificada no servidor (BackupService).

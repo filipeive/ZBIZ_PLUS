@@ -21,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->prepend(\App\Http\Middleware\ForceCanonicalUrl::class);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        // C11.2: activa o guarda de persistência de definições sensíveis durante pedidos HTTP.
+        $middleware->prepend(\App\Http\Middleware\TrackSensitiveSettingsContext::class);
 
         $middleware->web(append: [
             \App\Http\Middleware\IdentifyTenant::class,

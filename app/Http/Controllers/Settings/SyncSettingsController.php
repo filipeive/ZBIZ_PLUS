@@ -46,7 +46,8 @@ class SyncSettingsController extends Controller
         }
 
         if ($changes !== []) {
-            DB::transaction(function () use ($tenant, $changes) {
+            // C11.2: caminho autorizado (rota com manage_integrations) para gravar segredos.
+            \App\Support\Settings\SensitiveSettings::allowWrites(fn () => DB::transaction(function () use ($tenant, $changes) {
                 $settings = $tenant->settings ?? [];
                 foreach ($changes as $key => $value) {
                     $settings[$key] = $value;
@@ -56,7 +57,7 @@ class SyncSettingsController extends Controller
                     );
                 }
                 $tenant->forceFill(['settings' => $settings])->save();
-            });
+            }));
 
             // Auditoria só com os nomes das chaves alteradas, nunca os valores.
             UserActivity::create([

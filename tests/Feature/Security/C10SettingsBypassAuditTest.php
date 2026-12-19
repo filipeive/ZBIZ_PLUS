@@ -10,7 +10,6 @@ use App\Support\Sync\SyncCredentials;
 use App\Support\Sync\SyncDestination;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\BuildsSecurityTenants;
@@ -19,10 +18,10 @@ use Tests\TestCase;
 /**
  * C10 — auditoria independente do C9.2 (separação manage_settings / manage_integrations).
  *
- * Os testes "CARACTERIZAÇÃO" registam o comportamento inseguro actual (achados
- * C10-F01 e C10-F02) e devem ser invertidos quando a correcção for autorizada.
- * C10-F01 depende do motor: em MySQL/MariaDB (colação utf8mb4_unicode_ci, insensível a
- * maiúsculas e PAD SPACE) a variante da chave sobrescreve a credencial; em SQLite não.
+ * Os testes "CARACTERIZAÇÃO" registam o comportamento inseguro actual e devem ser
+ * invertidos quando a correcção for autorizada. C10-F01 (variantes de chave que, em
+ * MySQL/MariaDB, a colação utf8mb4_unicode_ci tratava como a chave canónica) foi
+ * corrigido em C11.2 e os testes respectivos invertidos.
  */
 #[Group('c10-audit')]
 class C10SettingsBypassAuditTest extends TestCase
@@ -40,11 +39,6 @@ class C10SettingsBypassAuditTest extends TestCase
         $this->buildSecurityTenants();
         Setting::withoutGlobalScopes()->updateOrCreate(['tenant_id' => $this->tenantA->id, 'key' => 'cloud_sync_token'], ['value' => self::TOKEN_A]);
         Setting::withoutGlobalScopes()->updateOrCreate(['tenant_id' => $this->tenantA->id, 'key' => 'cloud_sync_url'], ['value' => self::URL_A]);
-    }
-
-    private function isMysqlFamily(): bool
-    {
-        return in_array(DB::getDriverName(), ['mysql', 'mariadb'], true);
     }
 
     /** Controlo positivo: as chaves exactas continuam a ser removidas pelo middleware. */
@@ -68,37 +62,28 @@ class C10SettingsBypassAuditTest extends TestCase
         $this->assertSame(self::TOKEN_A, SyncCredentials::tenantToken($this->tenantA->id));
     }
 
-    /** CARACTERIZAÇÃO C10-F01 (variante em maiúsculas). */
-    public function test_characterization_upper_case_key_variant(): void
+    /** C10-F01 — CORRIGIDO em C11.2 (expectativa invertida): variante em maiúsculas. */
+    public function test_c10_f01_upper_case_key_variant_is_ignored(): void
     {
         $this->actAsTenantUser($this->managerA)->postJson('/admin/settings', ['CLOUD_SYNC_TOKEN' => self::ATTACKER])->assertOk();
 
-        $this->assertSame(
-            $this->isMysqlFamily() ? self::ATTACKER : self::TOKEN_A,
-            SyncCredentials::tenantToken($this->tenantA->id)
-        );
+        $this->assertSame(self::TOKEN_A, SyncCredentials::tenantToken($this->tenantA->id));
     }
 
-    /** CARACTERIZAÇÃO C10-F01 (espaço final, só possível em JSON). */
-    public function test_characterization_trailing_space_key_variant(): void
+    /** C10-F01 — CORRIGIDO em C11.2 (expectativa invertida): espaço final (JSON). */
+    public function test_c10_f01_trailing_space_key_variant_is_ignored(): void
     {
         $this->actAsTenantUser($this->managerA)->postJson('/admin/settings', ['cloud_sync_token ' => self::ATTACKER])->assertOk();
 
-        $this->assertSame(
-            $this->isMysqlFamily() ? self::ATTACKER : self::TOKEN_A,
-            SyncCredentials::tenantToken($this->tenantA->id)
-        );
+        $this->assertSame(self::TOKEN_A, SyncCredentials::tenantToken($this->tenantA->id));
     }
 
-    /** CARACTERIZAÇÃO C10-F01 (URL). O destino continua sujeito à allowlist C9.3 no envio. */
-    public function test_characterization_mixed_case_url_variant(): void
+    /** C10-F01 — CORRIGIDO em C11.2 (expectativa invertida): variante do URL. */
+    public function test_c10_f01_mixed_case_url_variant_is_ignored(): void
     {
         $this->actAsTenantUser($this->managerA)->postJson('/admin/settings', ['Cloud_Sync_Url' => self::URL_ATTACKER])->assertOk();
 
-        $this->assertSame(
-            $this->isMysqlFamily() ? self::URL_ATTACKER : self::URL_A,
-            SyncDestination::ingestUrlFor($this->tenantA->id)
-        );
+        $this->assertSame(self::URL_A, SyncDestination::ingestUrlFor($this->tenantA->id));
     }
 
     /**

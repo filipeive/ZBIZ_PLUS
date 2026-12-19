@@ -299,18 +299,21 @@ class LicenseService
 
             // Auto-configurar parâmetros de Sincronização Cloud se for modo híbrido/online
             $syncIngestUrl = $verified['sync_config']['ingest_url'] ?? config('services.sync.cloud_url', 'https://zbizplus.online/api/sync/ingest');
-            if ($syncIngestUrl) {
-                \App\Models\Setting::updateOrCreate(
-                    ['tenant_id' => $tenant->id, 'key' => 'cloud_sync_url'],
-                    ['value' => $syncIngestUrl]
-                );
-            }
-            if ($keyCode) {
-                \App\Models\Setting::updateOrCreate(
-                    ['tenant_id' => $tenant->id, 'key' => 'cloud_sync_token'],
-                    ['value' => $keyCode]
-                );
-            }
+            // C11.2: escrita autorizada (dados de uma licença verificada).
+            \App\Support\Settings\SensitiveSettings::allowWrites(function () use ($syncIngestUrl, $keyCode, $tenant) {
+                if ($syncIngestUrl) {
+                    \App\Models\Setting::updateOrCreate(
+                        ['tenant_id' => $tenant->id, 'key' => 'cloud_sync_url'],
+                        ['value' => $syncIngestUrl]
+                    );
+                }
+                if ($keyCode) {
+                    \App\Models\Setting::updateOrCreate(
+                        ['tenant_id' => $tenant->id, 'key' => 'cloud_sync_token'],
+                        ['value' => $keyCode]
+                    );
+                }
+            });
 
             Subscription::updateOrCreate(
                 ['tenant_id' => $tenant->id, 'plan_id' => $plan->id],

@@ -17,15 +17,18 @@ final class SecretSettings
     public const SECRET_KEYS = ['cloud_sync_token'];
 
     /** Chaves de integração que só o endpoint dedicado (manage_integrations) pode gravar. */
-    public const INTEGRATION_KEYS = ['cloud_sync_token', 'cloud_sync_url'];
+    public const INTEGRATION_KEYS = SensitiveSettings::INTEGRATION_KEYS;
 
     public static function redact(array|Collection $settings): array|Collection
     {
         $isCollection = $settings instanceof Collection;
         $array = $isCollection ? $settings->all() : $settings;
 
-        foreach (self::SECRET_KEYS as $key) {
-            unset($array[$key]);
+        // C11.2: remove também variantes e qualquer chave com aspecto de segredo.
+        foreach (array_keys($array) as $key) {
+            if (is_string($key) && (in_array(SensitiveSettings::fold($key), self::SECRET_KEYS, true) || SensitiveSettings::isSecretLike($key))) {
+                unset($array[$key]);
+            }
         }
 
         return $isCollection ? collect($array) : $array;

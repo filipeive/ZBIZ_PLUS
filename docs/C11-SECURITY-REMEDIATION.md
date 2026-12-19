@@ -98,3 +98,56 @@ Cobrem os seguintes cenários:
 - a palavra-passe nunca aparece na saída, na auditoria nem nos logs.
 
 O teste C10-F03 foi invertido. SQLite: suite completa com 520 aprovados e 3 ignorados. MariaDB 10.11.14: ficheiros C11.1 e C10 com 29/29.
+
+---
+
+## C11.2 — Política central de definições sensíveis (C10-F01, Alto)
+
+### Auditoria
+
+| Caminho de escrita | Situação |
+|---|---|
+| `POST /admin/settings` → `AdminController::saveSettings` (ficheiro preservado) | Grava **qualquer chave** de `$request->all()` com `Setting::updateOrCreate`. Não há consumidor na interface (nenhuma vista ou JS chama esta rota). |
+| `POST /settings` → `AdminController::updateSettings` (preservado) | Grava só campos nomeados, mais `role_permissions` (C11.3). |
+| `ProtectIntegrationSettings` (C9.2) | Lista negra de 2 chaves exactas. As variantes passavam e, em MySQL/MariaDB, a colação `utf8mb4_unicode_ci` (insensível a maiúsculas e acentos, PAD SPACE, caracteres ignoráveis) fazia-as coincidir com a linha canónica. |
+| `SyncSettingsController` (dedicado, `manage_integrations`) | Caminho legítimo. |
+| `LicenseService::activateForTenant` | Escreve `cloud_sync_url`/`cloud_sync_token` a partir de uma licença verificada (legítimo). |
+| `DocumentTemplateController` | Só `rent_contract` em `tenants.settings`. |
+| Escritas por query builder (`Setting::where()->update()`) | Não existem em `app/` (só a remoção de `logo_path` no `AdminController`). Não passam pelos eventos do modelo; ficam registadas como limite conhecido. |
+
+### Correcção
+
+- **`App\Support\Settings\SensitiveSettings`, a política central:**
+  - `fold()` normaliza os nomes: largura total, caracteres invisíveis (`\p{Cf}`, `\p{Cc}`), marcas combinatórias, acentos (`Str::ascii`, sem depender de `intl`), minúsculas e separadores;
+  - chaves de integração (`cloud_sync_token`, `cloud_sync_url`), chaves privilegiadas (`role_permissions`) e chaves com aspecto de segredo (`*_token`, `*_secret`, `*_password`, `api_key`, …);
+  - nomes canónicos `^[a-z][a-z0-9_]{0,63}$`.
+- **Guarda de persistência nos modelos** (`Setting::saving/deleting`, `Tenant::saving` para o JSON `settings`). Durante um pedido HTTP (marcado pelo middleware global `TrackSensitiveSettingsContext`):
+  - uma chave sensível só é gravada ou apagada dentro de `SensitiveSettings::allowWrites()`;
+  - os nomes não canónicos são recusados;
+  - as variantes não canónicas de chaves sensíveis nunca são gravadas, em nenhum contexto.
+
+  Isto cobre também o caso em que a colação encontra a linha canónica: a chave da linha é canónica, mas o valor muda fora do caminho autorizado. A recusa responde HTTP 403 (`SensitiveSettingWriteException`).
+- **`ProtectIntegrationSettings`** (formulários gerais):
+  - remove chaves sensíveis e as suas variantes do corpo, da query e do JSON;
+  - recusa (422) nomes não canónicos;
+  - no modo `kv` (`POST /admin/settings`) bloqueia também `role_permissions` e valores não escalares (payloads aninhados);
+  - regista `sensitive_setting_write_blocked` com os nomes normalizados, **nunca valores**.
+- **Caminhos autorizados** envolvidos em `allowWrites`: `SyncSettingsController` (rota com `manage_integrations`, que audita `integration_settings_updated`) e `LicenseService`.
+- **`SecretSettings::redact`:** remove também variantes e chaves com aspecto de segredo.
+- Os formulários gerais deixaram de gravar segredos **para qualquer perfil**, incluindo admin e super admin. O único caminho é o endpoint dedicado.
+
+### Testes (`C11SensitiveSettingsPolicyTest`, 36 com o dataset)
+
+Cobrem:
+- 13 variantes do token e do URL, em JSON, formulário e query string;
+- admin e super admin no endpoint genérico;
+- payloads aninhados e valores não escalares;
+- chaves privilegiadas e com aspecto de segredo;
+- definições não sensíveis continuam a funcionar;
+- auditoria sem valores;
+- o endpoint dedicado continua a ser o caminho autorizado;
+- o guarda responde 403 em rotas arbitrárias;
+- semântica dentro e fora do HTTP;
+- redacção.
+
+Os 3 testes C10-F01 foram invertidos. MariaDB 10.11.14: 53/53 (C11.2 + C10 + `SecretSettingsExposureTest`). SQLite: 557 aprovados, 3 ignorados.
