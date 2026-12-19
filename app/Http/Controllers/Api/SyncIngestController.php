@@ -113,9 +113,7 @@ class SyncIngestController extends Controller
             ?? $request->bearerToken()
             ?? $request->input('sync_token');
 
-        $expectedToken = config('services.sync.token', env('SYNC_TOKEN', 'zbiz_sync_default_token'));
-
-        $isMasterToken = $providedToken && hash_equals((string)$expectedToken, (string)$providedToken);
+        $isMasterToken = \App\Support\Sync\MasterSyncToken::matches($providedToken);
         $licenseTenantId = null;
 
         if (!$isMasterToken && $providedToken) {
@@ -654,8 +652,7 @@ class SyncIngestController extends Controller
             ?? $request->bearerToken()
             ?? $request->input('sync_token');
 
-        $expectedToken = config('services.sync.token', env('SYNC_TOKEN', 'zbiz_sync_default_token'));
-        $isMasterToken = $providedToken && hash_equals((string)$expectedToken, (string)$providedToken);
+        $isMasterToken = \App\Support\Sync\MasterSyncToken::matches($providedToken);
         $licenseTenantId = null;
 
         if (!$isMasterToken && $providedToken) {
@@ -682,7 +679,18 @@ class SyncIngestController extends Controller
             'filename'    => 'nullable|string|max:255',
         ]);
 
-        $tenantId = $licenseTenantId ?? $request->input('tenant_id') ?? 1;
+        // Com o token mestre o tenant tem de ser indicado e existir (sem tenant 1 por omissão).
+        if ($licenseTenantId) {
+            $tenantId = $licenseTenantId;
+        } else {
+            $tenantId = (int) $request->input('tenant_id');
+            if ($tenantId <= 0 || !\App\Models\Tenant::withoutGlobalScopes()->whereKey($tenantId)->exists()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tenant de destino inválido.',
+                ], 422);
+            }
+        }
         $file = $request->file('backup_file');
         $originalName = $request->input('filename') ?? $file->getClientOriginalName();
         $safeName = preg_replace('/[^a-zA-Z0-9_\-\.]/', '_', $originalName);

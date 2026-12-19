@@ -20,7 +20,7 @@ class OfflineSetupCommand extends Command
     protected $signature = 'zbiz:offline-setup
                             {--db=sqlite : Motor de BD local (sqlite ou mysql)}
                             {--cloud-url=https://zbizplus.online/api/sync/ingest : Endpoint de sincronização na nuvem}
-                            {--sync-token=zbiz_sync_default_token : Token inicial de sincronização}
+                            {--sync-token= : Token inicial de sincronização (opcional; a activação da licença define-o)}
                             {--sync-mode=auto : Modo de sync (auto = quando houver internet, manual = apenas manual)}
                             {--license-key= : Chave serial ZBIZ-... ou token assinado}
                             {--license-file= : Caminho para ficheiro .lic/.txt contendo a licença}
@@ -35,7 +35,7 @@ class OfflineSetupCommand extends Command
     {
         $db = strtolower(trim((string) $this->option('db'))) === 'mysql' ? 'mysql' : 'sqlite';
         $cloudUrl = trim((string) $this->option('cloud-url')) ?: 'https://zbizplus.online/api/sync/ingest';
-        $syncToken = trim((string) $this->option('sync-token')) ?: 'zbiz_sync_default_token';
+        $syncToken = trim((string) $this->option('sync-token'));
         $syncMode = strtolower(trim((string) $this->option('sync-mode'))) === 'manual' ? 'manual' : 'auto';
         $customEnv = trim((string) $this->option('env-path'));
         $envPath = $customEnv !== '' ? $customEnv : base_path('.env');
@@ -60,9 +60,13 @@ class OfflineSetupCommand extends Command
             'CACHE_STORE' => 'file',
             'QUEUE_CONNECTION' => 'sync',
             'CLOUD_SYNC_URL' => $cloudUrl,
-            'CLOUD_SYNC_TOKEN' => $syncToken,
             'SYNC_MODE' => $syncMode,
         ];
+
+        // Só grava o token se for indicado: sem valor por omissão (C9.1) e sem apagar um token já existente.
+        if ($syncToken !== '') {
+            $envUpdates['CLOUD_SYNC_TOKEN'] = $syncToken;
+        }
 
         $removeKeys = $db === 'sqlite' ? ['DB_DATABASE'] : [];
         $this->upsertEnvFile($envPath, $envUpdates, $removeKeys);
@@ -81,7 +85,7 @@ class OfflineSetupCommand extends Command
             config([
                 'database.default' => $db,
                 'services.sync.cloud_url' => $cloudUrl,
-                'services.sync.token' => $syncToken,
+                'services.sync.token' => $syncToken !== '' ? $syncToken : config('services.sync.token'),
                 'services.sync.mode' => $syncMode,
             ]);
             if ($db === 'sqlite') {
@@ -98,7 +102,7 @@ class OfflineSetupCommand extends Command
                 config([
                     'database.default' => $db,
                     'services.sync.cloud_url' => $cloudUrl,
-                    'services.sync.token' => $syncToken,
+                    'services.sync.token' => $syncToken !== '' ? $syncToken : config('services.sync.token'),
                     'services.sync.mode' => $syncMode,
                 ]);
                 if ($db === 'sqlite') {

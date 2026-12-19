@@ -97,8 +97,11 @@ class CredentialExposureCharacterizationTest extends TestCase
         );
     }
 
-    /** C8-01: sem CLOUD_SYNC_TOKEN/SYNC_TOKEN, config/services.php cai num token mestre literal. */
-    public function test_c8_01_master_sync_token_has_hardcoded_fallback(): void
+    /**
+     * C8-01 — CORRIGIDO em C9.1 (expectativa invertida): sem CLOUD_SYNC_TOKEN/SYNC_TOKEN
+     * não existe token mestre e o antigo valor por omissão é recusado.
+     */
+    public function test_c8_01_master_sync_token_has_no_hardcoded_fallback(): void
     {
         $saved = [];
         foreach (['CLOUD_SYNC_TOKEN', 'SYNC_TOKEN'] as $k) {
@@ -116,14 +119,12 @@ class CredentialExposureCharacterizationTest extends TestCase
             }
         }
 
-        $this->assertIsString($fallback);
-        $this->assertNotSame('', $fallback, 'Existe um token mestre por omissão quando o .env não o define.');
+        $this->assertNull($fallback, 'Não pode existir token mestre por omissão.');
 
-        // E esse valor dá acesso de escrita ao ingest de QUALQUER tenant.
         config(['services.sync.token' => $fallback]);
         $this->postJson('/api/sync/ingest', ['tenant_id' => $this->tenantB->id, 'sales' => []], [
-            'X-Sync-Token' => $fallback,
-        ])->assertOk();
+            'X-Sync-Token' => 'zbiz_sync_default_token',
+        ])->assertStatus(401);
     }
 
     /** C8-02: o token mestre da plataforma aparece no formulário de definições de um tenant sem token próprio. */

@@ -27,7 +27,6 @@ class SyncPushCommand extends Command
         $this->info("==============================================================================");
 
         $cloudUrl = config('services.sync.cloud_url', 'https://zbizplus.online/api/sync/ingest');
-        $syncToken = config('services.sync.token', env('SYNC_TOKEN', 'zbiz_sync_default_token'));
         $limit = (int)$this->option('limit');
         $dryRun = (bool)$this->option('dry-run');
         $isAuto = (bool)$this->option('auto');
@@ -52,6 +51,7 @@ class SyncPushCommand extends Command
         }
 
         $totalSyncedSales = 0;
+        $hadCredentialError = false;
         $totalSyncedMovements = 0;
 
         foreach ($tenants as $tenant) {
@@ -213,13 +213,18 @@ class SyncPushCommand extends Command
 
             // Permitir override por definições do próprio Tenant
             $tenantCloudUrl = \App\Models\Setting::where('tenant_id', $tenant->id)->where('key', 'cloud_sync_url')->value('value');
-            $tenantSyncToken = \App\Models\Setting::where('tenant_id', $tenant->id)->where('key', 'cloud_sync_token')->value('value');
             $tenantSyncMode = \App\Models\Setting::where('tenant_id', $tenant->id)->where('key', 'sync_mode')->value('value');
             $effectiveCloudUrl = (!empty($tenantCloudUrl) && filter_var($tenantCloudUrl, FILTER_VALIDATE_URL)) ? $tenantCloudUrl : $cloudUrl;
-            $effectiveSyncToken = !empty($tenantSyncToken) ? $tenantSyncToken : $syncToken;
+            $effectiveSyncToken = \App\Support\Sync\SyncCredentials::outboundToken($tenant->id);
 
             if ($isAuto && strtolower((string) $tenantSyncMode) === 'manual') {
                 $this->line("   -> Sync do tenant definido como manual; envio automático ignorado.");
+                continue;
+            }
+
+            if ($effectiveSyncToken === null) {
+                $this->error("   -> Token de sincronização não configurado para este tenant nem no ambiente (CLOUD_SYNC_TOKEN). Envio ignorado.");
+                $hadCredentialError = true;
                 continue;
             }
 
@@ -335,6 +340,10 @@ class SyncPushCommand extends Command
         $this->info("==============================================================================");
         $this->info("   FIM DO PROCESSO: {$totalSyncedSales} vendas e {$totalSyncedMovements} movimentos sincronizados.");
         $this->info("==============================================================================");
+
+        if ($hadCredentialError) {
+            return Command::FAILURE;
+        }
 
         return Command::SUCCESS;
     }

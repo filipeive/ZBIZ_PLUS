@@ -106,8 +106,11 @@ class BackupCloudPushCommand extends Command
             $uploadUrl = rtrim($cloudUrl, '/') . '/api/sync/backup-upload';
         }
 
-        $syncToken = ($tenant ? Setting::where('tenant_id', $tenant->id)->where('key', 'cloud_sync_token')->value('value') : null)
-            ?: config('services.sync.token', env('SYNC_TOKEN', 'zbiz_sync_default_token'));
+        $syncToken = \App\Support\Sync\SyncCredentials::outboundToken($tenant?->id);
+        if ($syncToken === null) {
+            $this->error('Token de sincronização não configurado (definição do tenant ou CLOUD_SYNC_TOKEN). Envio cancelado.');
+            return 1;
+        }
 
         $this->line("• Destino: <comment>{$uploadUrl}</comment>");
         $this->line("• Ficheiro: <comment>{$filename}</comment>");

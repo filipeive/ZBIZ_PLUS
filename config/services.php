@@ -42,7 +42,8 @@ return [
 
     'sync' => [
         'cloud_url' => env('CLOUD_SYNC_URL', 'https://zbizplus.online/api/sync/ingest'),
-        'token'     => env('CLOUD_SYNC_TOKEN', env('SYNC_TOKEN', 'zbiz_sync_default_token')),
+        // Sem valor por omissão (C9.1): sem CLOUD_SYNC_TOKEN/SYNC_TOKEN o token mestre fica desactivado.
+        'token'     => env('CLOUD_SYNC_TOKEN', env('SYNC_TOKEN')),
         'mode'      => env('SYNC_MODE', 'auto'),
     ],
 

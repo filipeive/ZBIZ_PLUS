@@ -72,6 +72,8 @@ class OfflineSetupAndSyncModeTest extends TestCase
         config([
             'services.sync.mode' => 'auto',
             'services.sync.cloud_url' => 'https://zbizplus.online/api/sync/ingest',
+            // C9.1: já não há token por omissão; o cenário aqui é "sem internet", não "sem token".
+            'services.sync.token' => 'c9-fake-installation-token',
         ]);
 
         Http::fake(function () {
