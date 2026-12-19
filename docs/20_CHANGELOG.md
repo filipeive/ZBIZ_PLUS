@@ -8,6 +8,18 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Unreleased]
 
+### Security (C11 — correcção dos achados C10; detalhe em `docs/C11-SECURITY-REMEDIATION.md`)
+- C11.1 (F03): sem palavra-passe por omissão do super admin. `zbiz:super-admin:create` e `zbiz:super-admin:reset-password` exigem palavra-passe forte explícita; o seeder nunca repõe nem imprime palavras-passe; seeders de demonstração bloqueados fora de local/testing.
+- C11.2 (F01): política central de definições sensíveis. Chaves normalizadas independentemente da colação, credenciais de integração só pelo endpoint dedicado, payloads aninhados e variantes recusados, auditoria sem valores.
+- C11.3 (F02): delegação de permissões. Ninguém concede o que não pode delegar nem altera o próprio papel; `super_admin` não é atribuível a terceiros; hierarquia sobre os alvos (web e API). **API:** `/api/v1/users` passa a exigir `manage_users`.
+- C11.4 (F09): o serial da licença é mascarado no perfil e nunca é serializado; ingest e upload de backup só aceitam licenças utilizáveis (não expiradas): 403 `license_not_usable`.
+- C11.5 (F10): `/admin/logs*` exclusivo da plataforma; "limpar" arquiva em vez de apagar; operações auditadas.
+- C11.6 (E2): tokens Sanctum com expiração (30 dias), expiração por inactividade, revogação ao mudar ou repor a palavra-passe e ao desactivar a conta, conta inactiva sem acesso (401), listagem e revogação de tokens; o login devolve `expires_at`.
+- C11.7 (F04): `zbiz:sync-push` só marca os registos confirmados pela nuvem; exit code 0, 1 ou 2 (parcial); o ecrã mostra sucesso, parcial ou erro real.
+- C11.8 (F08/E4): backups fail-closed. Ficheiros antigos ficam "unclassified" até `zbiz:backups:classify`; o dump só é do tenant se a base não tiver dados de outros tenants ou da plataforma.
+- Secção 6 (E3): removida a rota pública `/register/verify-admin`; `orders/*/create-debt` e `process-completion` exigem `create_debts`/`create_sales`; as restantes 15 rotas sem método estão documentadas.
+- Secção 7 (E1): renovação de licença por sync só com `license_meta` assinado (ECDSA P-256, `kid`); `verify-license` sem e-mail, telefone nem NUIT; activação sem expiração válida recusada.
+
 ### Audit (C10 — auditoria independente pós-C9, sem correcções funcionais)
 - Adicionados testes `c10-audit` (35): matriz SSRF com servidores HTTP locais e curl real (fixação de IP, redireccionamentos, limites, timeouts); sync-push ponta a ponta (falhas mantêm registos pendentes); caracterização dos achados C10-F01–F10.
 - Documentados `docs/C10-POST-C9-INDEPENDENT-AUDIT.md` e `docs/C10-DEPLOY-READINESS-CHECKLIST.md`. Conclusão: **NÃO APTO**. C9.2 parcialmente corrigido (F01, F02, F09); novo risco crítico potencial no `SuperAdminSeeder` (F03); MySQL 5.7.44 não validado em execução.

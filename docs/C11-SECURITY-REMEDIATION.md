@@ -759,3 +759,60 @@ Todas as rotas abaixo são **web, protegidas**, excepto a primeira. Nenhuma tem 
 **Resultados**
 - SQLite: 655 aprovados, 3 ignorados.
 - MariaDB 10.11.14: 55/55 (secção 7, credenciais C8, sync HTTP C10, `tests/Feature/Licensing`) e, depois do ponto 3, 32/32 (secção 7 e `tests/Feature/Licensing`).
+
+---
+
+## Secção 8 — Migrações
+
+- **O C11 não criou migrações** (`git diff 1b84985..HEAD -- database/migrations` está vazio). Todas as correcções usam colunas existentes:
+  - `personal_access_tokens.expires_at`;
+  - `backup_records.scope` e `backup_records.source` (string 20);
+  - configuração.
+- As migrações propostas e não executadas (credenciais de ingest separadas; esquema de `temporary_passwords`) ficam descritas nas secções C11.4 e C11.6. Quando forem autorizadas serão aditivas e testadas em SQLite, MariaDB 10.11 e MySQL 5.7.44.
+- **Script de compatibilidade** (`scripts/security/c9-migration-compat-check.sh`) na MariaDB 10.11.14 descartável (base `zbiz_c11_compat_test`):
+  - migração completa;
+  - restrições;
+  - rollback e reaplicação da migração `backup_records`;
+  - dados existentes intactos;
+  - base temporária apagada.
+  - Resultado: **OK**.
+- **MySQL 5.7.44 / Percona:** **NÃO VALIDADO** (sem Docker ou Podman neste ambiente).
+- **Suíte completa na MariaDB 10.11.14:** 656 aprovados, 3 falhados. As 3 falhas são as pré-existentes do C10, sem relação com o C11:
+  - `SettingsUpdateTest`: dependente da ordem (`tenant_id ?? 1` com auto-incrementos que não são repostos); passa isolado (1/1);
+  - `LocalCloudSyncTest` ×2: fixture com `license_keys.plan_id` sem plano (FK).
+
+---
+
+## Estado consolidado do C11
+
+| Workstream | Achado C10 | Commit | Testes novos |
+|---|---|---|---|
+| C11.1 Super admin | F03 (Crítico) | `16ff08f` | 18 |
+| C11.2 Definições sensíveis | F01 (Alto) | `048ba55` | 36 |
+| C11.3 Delegação de permissões | F02 (Alto) | `721670c` | 17 |
+| C11.4 Serial de licença | F09 (Alto), C8-05 | `95c4376` | 11 |
+| C11.5 Logs | F10 (Alto) | `daf920b` | 7 |
+| C11.6 Tokens Sanctum | E2, C8-12 | `cf3e9b3` | 14 |
+| C11.7 Resultado do sync | F04 (Médio) | `9a66bbf` | 22 |
+| C11.8 Backups | F08, E4 | `19bfe57` | 11 |
+| §6 Rotas | E3 | `5970dc3` | 5 |
+| §7 Licenciamento | E1, C8-04 | `5ffefac` | 11 |
+
+**Resultados finais**
+- SQLite: **655 aprovados, 3 ignorados, 0 falhas**.
+- MariaDB 10.11.14: **656/659**, com as 3 falhas pré-existentes acima.
+
+**Fora do âmbito do C11** (achados C10 que não constavam da lista de workstreams recebida):
+- F05 (limite de resposta só por `Content-Length`);
+- F06 (variáveis de proxy sobrepõem-se à fixação de IP);
+- F07 (token aceite na query string).
+- Continuam abertos, com as caracterizações C10 activas.
+
+**Achados novos registados, não corrigidos:**
+- esquema de `TemporaryPassword` (a reposição web responde 500);
+- `'error' => $e->getMessage()` por registo no ingest;
+- `ProfileController::update` permite ao admin alterar o próprio papel (só para baixo);
+- os testes escrevem no `laravel.log` de desenvolvimento;
+- 15 rotas sem método e 3 vistas de perfil em falta.
+
+**Pendente:** secção 9, validação no ambiente alojado de testes.
