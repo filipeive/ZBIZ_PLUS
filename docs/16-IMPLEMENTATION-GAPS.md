@@ -50,6 +50,12 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 ### 1.8 Rotas de restaurante sem permissão — NEEDS IMPROVEMENT · P2
 - `restaurant/tables` e `restaurant/kitchen` só verificam tipo de negócio e tenant/filial. Um operador de caixa pode criar e apagar mesas.
 
+### 1.9 Credenciais, sync, backups e tokens da API — NEEDS IMPROVEMENT · P0 · **requer aprovação** (C8)
+- Auditoria e plano em [SECURITY-CREDENTIAL-ROTATION.md](SECURITY-CREDENTIAL-ROTATION.md); 12 testes de caracterização (`c8-characterization`) fixam o comportamento actual.
+- Críticos: token mestre de sync com valor literal por omissão no código; token mestre visível nas definições do tenant; "testar ligação"/"enviar backup" enviam o token para um URL do pedido; backups com o dump de todos os tenants listados e descarregáveis por qualquer tenant; registo público da API v1 com `tenant_id` livre.
+- Altos: `verify-license` público devolve PII e o token de sync; serial de licença usado como token de API e guardado/registado em claro; ingest aceita licenças expiradas; tokens Sanctum sem expiração e não revogados na mudança de senha.
+- Rotação: licenças já activadas não dependem da chave de assinatura; falta `kid`/validação dupla e separar `LICENSE_SIGNING_KEY` de `APP_KEY`. Nenhuma credencial foi rodada.
+
 ---
 
 ## 2. Integridade de dados

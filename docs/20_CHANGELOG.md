@@ -50,6 +50,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - Eliminar uma venda (web e API) repõe o stock da filial e o global tal como foram descontados (a web repunha só o global e a API nada), estorna o razão do tenant da venda, fica auditado e não repete efeitos em pedidos simultâneos. Vendas com dívida, encomenda ou cotação associada deixam de poder ser eliminadas isoladamente.
 
 ### Added
+- Auditoria de credenciais e plano de rotação e invalidação de sessões (`docs/SECURITY-CREDENTIAL-ROTATION.md`), inventário só de leitura sem valores (`docs/sql/credential-exposure-inventory.sql`) e 12 testes de caracterização (`tests/Feature/Security/CredentialExposureCharacterizationTest.php`). Nenhuma credencial foi rodada nem revogada.
 - Relatório da auditoria só de leitura de uma cópia da produção (`docs/PRODUCTION-FINANCIAL-RECONCILIATION-REPORT.md`): razão consistente, 3 contas sem tenant vazias, propostas para o provisionamento de contas e a data da migração de idempotência (não aplicadas).
 - Auditoria de reconciliação financeira só de leitura (`docs/sql/financial-reconciliation-audit.sql`) e plano de migração histórica (`docs/FINANCIAL-DATA-RECONCILIATION.md`), não executado.
 - Coluna `debt_payments.idempotency_key` com índice único `(debt_id, idempotency_key)` (migração aditiva).
