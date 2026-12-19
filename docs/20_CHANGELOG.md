@@ -45,8 +45,13 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - Edição de venda: M-Pesa e e-Mola eram oferecidos no formulário mas recusados pela validação.
 - POS offline: a fila deixa de poder ser esvaziada quando a resposta não traz resultados; a mensagem de sucesso só conta vendas efectivamente gravadas.
 - Testes: `memory_limit` de 512M na configuração PHPUnit (a suite completa excedia os 128M por omissão).
+- Pagamentos de dívidas idempotentes: o formulário e a API (`Idempotency-Key`) enviam uma chave por pagamento, com índice único `(debt_id, idempotency_key)`. Um duplo clique ou um reenvio já não regista dois pagamentos nem dois recebimentos; a mesma chave com outro valor é recusada.
+- API v1 de dívidas: os pagamentos passam a usar a acção da web (lock, saldo validado, recebimento no razão, métodos válidos); `mark-as-paid` exige o meio de pagamento e regista o pagamento do saldo (antes marcava como paga sem receber); cancelar só dívidas activas ou parcialmente pagas, com devolução do stock das dívidas de produtos; eliminar só dívidas canceladas e sem pagamentos.
+- Eliminar uma venda (web e API) repõe o stock da filial e o global tal como foram descontados (a web repunha só o global e a API nada), estorna o razão do tenant da venda, fica auditado e não repete efeitos em pedidos simultâneos. Vendas com dívida, encomenda ou cotação associada deixam de poder ser eliminadas isoladamente.
 
 ### Added
+- Auditoria de reconciliação financeira só de leitura (`docs/sql/financial-reconciliation-audit.sql`) e plano de migração histórica (`docs/FINANCIAL-DATA-RECONCILIATION.md`), não executado.
+- Coluna `debt_payments.idempotency_key` com índice único `(debt_id, idempotency_key)` (migração aditiva).
 - Tabela `sale_adjustment_audits` (migração aditiva) e modelo `SaleAdjustmentAudit` com `BelongsToTenant`.
 - Tabela `offline_sync_attempts` (migração aditiva) e modelo `OfflineSyncAttempt`; modal "Vendas offline por rever" no POS.
 - `FinancialAccountResolver`, `SaleLedgerBackfillService`, `SalePaymentService`.

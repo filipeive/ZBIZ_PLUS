@@ -72,11 +72,24 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 
 ### 2.4.1 Pagamento insuficiente aceite em silêncio — IMPLEMENTED (ramo `feature/security-data-integrity`, C3) · P0
 - POS, offline, venda manual e API v1 validam o valor pago contra o total do servidor (422 se insuficiente; entrada a crédito ≤ total). Passagem de/para crédito pela edição/API recusada. API v1 passa a lançar recebimentos e dívidas. Ver `docs/PAGAMENTOS-E-RAZAO-FINANCEIRO.md`.
-- Em falta: chave de idempotência em pagamentos parciais de dívidas; repartição de pagamentos mistos.
+- Em falta: repartição de pagamentos mistos.
+
+### 2.4.3 Pagamentos de dívidas duplicados — IMPLEMENTED (ramo `feature/security-data-integrity`, C6.3) · P0
+- Chave de idempotência com índice único, lock e saldo em decimal, um recebimento por operação, resposta consistente a repetições. A API passa a usar a mesma acção que a web (antes não lançava no razão e `mark-as-paid` não registava pagamento).
+
+### 2.4.4 Eliminação de venda inconsistente — IMPLEMENTED (ramo `feature/security-data-integrity`, C6.4) · P0
+- Serviço único web/API: lock, stock reposto como foi descontado (filial incluída), razão estornado, auditoria; recusa vendas com dívida, encomenda ou cotação. Cancelar e eliminar dívidas pela API seguem as regras da web.
+- NEEDS IMPROVEMENT: a eliminação continua física e os lotes FEFO não são repostos. A anulação sem apagar depende de uma decisão fiscal.
+
+### 2.4.5 Valores monetários do browser em cotações, encomendas e dívidas — NEEDS IMPROVEMENT · P0 · **requer aprovação**
+- Auditoria e proposta em `docs/FINANCIAL-DATA-RECONCILIATION.md` §5. Os fluxos não foram alterados.
+
+### 2.4.6 Dados históricos do razão por reconciliar — NEEDS VALIDATION · P0 · **requer autorização para consultar dados reais**
+- Consultas só de leitura em `docs/sql/financial-reconciliation-audit.sql`, validadas numa base descartável. O plano de migração (C6.2) não foi executado.
 
 ### 2.4.2 `finances:sync-missing-sales` lança vendas noutra empresa — IMPLEMENTED (ramo `feature/security-data-integrity`, C5) · P0
 - Conta resolvida pelo tenant e filial da venda; sem conta → erro e nada lançado; idempotente e atómico por venda; guarda contra lançamentos entre tenants. Comando não executado fora de testes.
-- **NEEDS VALIDATION** antes de executar em produção: verificações SQL em `docs/PAGAMENTOS-E-RAZAO-FINANCEIRO.md` (contas e lançamentos sem tenant).
+- **NEEDS VALIDATION** antes de executar em produção: auditoria SQL em `docs/sql/financial-reconciliation-audit.sql` (contas e lançamentos sem tenant, ver 2.4.6).
 
 ### 2.5 Duplicação de venda por re-submissão no POS — IMPLEMENTED (neste ramo) · P1
 - Chave `offline_id` por checkout reutilizada em tentativas com resultado incerto; índice único `(tenant_id, offline_id)` já existia.

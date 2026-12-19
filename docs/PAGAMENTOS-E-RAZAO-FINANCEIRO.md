@@ -32,14 +32,40 @@ A integração com o gateway (`MpesaDriver`, webhook) serve apenas as **subscri�
 ### Idempotência
 
 - POS online e offline: chave `offline_id` por venda (índice único `(tenant_id, offline_id)`); uma segunda submissão devolve a venda original, sem novo recebimento.
-- Pagamentos de dívidas: lock da dívida e limite ao saldo em aberto; uma segunda submissão sobre uma dívida liquidada é recusada. Não há chave de idempotência por pagamento parcial (ver limitações).
+- Pagamentos de dívidas: chave de idempotência por pagamento (C6.3, abaixo), lock da dívida e limite ao saldo em aberto.
 
 ### API v1 — consistência financeira
 
 - Vendas a pronto passam a gerar o recebimento no razão (antes não geravam nenhum lançamento).
 - Vendas a crédito passam a gerar a dívida (e a entrada, se houver), como no POS.
 - Desconto e remoção de desconto passam a relançar o recebimento com o novo total e ficam auditados.
-- Eliminar uma venda estorna o recebimento (antes ficava órfão).
+- Eliminar uma venda estorna o recebimento (antes ficava órfão). Desde o C6.4, a eliminação usa o serviço partilhado com a web: repõe o stock, audita e recusa vendas com dívida, encomenda ou cotação (ver `docs/FINANCIAL-DATA-RECONCILIATION.md`).
+
+## C6.3 — Pagamentos de dívidas idempotentes
+
+### Onde um pedido repetido criava dois recebimentos
+
+| Ponto | Antes |
+|---|---|
+| Web `POST /debts/{id}/add-payment` | Tinha lock e limite ao saldo, mas um duplo clique ou um reenvio com saldo suficiente registava **dois pagamentos e dois recebimentos** (confirmado com processos concorrentes em MariaDB: 3 pedidos de 40 MT deram 2 pagamentos) |
+| API `POST /api/v1/debts/{id}/payments` | Sem lock e sem validação do saldo (limitava em silêncio). **Não lançava no razão.** Aceitava qualquer `payment_method`. Gravava `status = 'partial'`, que não é reconhecido |
+| API `PATCH /api/v1/debts/{id}/mark-as-paid` | Marcava a dívida como paga **sem pagamento nem recebimento** |
+| Web `DebtController::markAsPaid` | Sem lock, mas **sem rota** (código morto). Não foi alterado |
+
+### Regra
+
+- O formulário web envia um `idempotency_key` (UUID gerado com a página). A API aceita o cabeçalho `Idempotency-Key` ou o campo `idempotency_key`.
+- Índice único `(debt_id, idempotency_key)`, na migração aditiva `2026_12_20_100000`. A coluna aceita NULL, por isso os pedidos sem chave mantêm o comportamento anterior.
+- `RegisterDebtPaymentAction`, numa transacção:
+  - lock da dívida;
+  - se a chave já existe, devolve o pagamento original sem novo recebimento. Com valor ou método diferente → 422 em `idempotency_key`;
+  - saldo validado em decimal (bcmath) sob lock;
+  - valor acima do saldo → 422;
+  - dívida liquidada ou cancelada → 422;
+  - pagamento, recebimento e estado da dívida gravados juntos: se o lançamento no razão falhar, nada fica gravado.
+- Pedidos concorrentes com a mesma chave: o índice único garante um só registo e o pedido perdedor devolve o original.
+- Resposta a uma repetição: na web, a mensagem "Este pagamento já tinha sido registado (pedido repetido ignorado)"; na API, `200` com `replayed: true` e o mesmo pagamento. Um pagamento novo devolve `201`.
+- A API usa a mesma acção que a web. `payment_method` ∈ `cash, card, transfer, mpesa, emola`. `mark-as-paid` exige `payment_method` e regista um pagamento do saldo em aberto, lido sob lock, com o respectivo recebimento.
 
 ## C5 — `finances:sync-missing-sales`
 
@@ -96,7 +122,8 @@ Lançamentos antigos sem tenant contam como "já lançados" (o comando não os d
 
 - Vendas "misto" (`split`) não têm repartição por meio; o recebimento vai para `caixa-principal`. Na venda manual, `split` antes não gerava lançamento; agora gera (regra única).
 - Pagamento a pronto acima do total em M-Pesa/e-Mola/cartão continua aceite, com troco (comportamento anterior).
-- Pagamentos parciais de dívidas não têm chave de idempotência: um duplo clique com saldo suficiente regista dois pagamentos.
-- Eliminar uma venda pela API não repõe stock nem anula a dívida (comportamento anterior; stock é Workstream D).
+- Clientes da API que não enviam `Idempotency-Key` continuam sem protecção contra reenvios com saldo suficiente. A chave é opcional, para compatibilidade.
+- A venda continua a ser eliminada fisicamente e os lotes FEFO não são repostos (C6.4).
+- Para a auditoria e o plano de reconciliação dos dados históricos ver `docs/FINANCIAL-DATA-RECONCILIATION.md`. As consultas de verificação desta página foram substituídas pelas do ficheiro `docs/sql/financial-reconciliation-audit.sql`.
 - Desconto pós-venda não altera `amount_paid`/troco.
 - Validação em SQLite e MariaDB 10.11 descartável; **não substitui validação em MySQL 8.0**.
