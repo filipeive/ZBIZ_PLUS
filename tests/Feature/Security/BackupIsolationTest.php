@@ -123,15 +123,25 @@ class BackupIsolationTest extends TestCase
         }
     }
 
-    public function test_tenant_admin_cannot_create_full_dumps_on_a_multi_tenant_server(): void
+    /**
+     * C11 §9 (P3, expectativa alterada): num servidor com várias empresas o admin nunca obtém
+     * o dump completo; obtém uma exportação filtrada só com os dados da sua empresa.
+     */
+    public function test_tenant_admin_gets_filtered_export_never_full_dump_on_multi_tenant_server(): void
     {
-        $this->actAsTenantUser($this->adminA)->post('/settings/backups/create')->assertSessionHas('error');
-        $this->actAsTenantUser($this->adminA)->post('/admin/backup')->assertSessionHas('error');
-        $this->actAsTenantUser($this->adminA)->post('/settings/backups/create-and-push')->assertSessionHas('error');
+        $this->actAsTenantUser($this->adminA)->post('/settings/backups/create')->assertSessionHas('success');
 
-        $this->assertSame(0, $this->dumper->calls);
-        $this->assertSame(0, BackupRecord::count());
-        $this->assertSame([], File::files($this->tmpStorage . '/app/backups'));
+        $this->assertSame(0, $this->dumper->calls, 'o dump completo nunca é gerado para o tenant');
+        $record = BackupRecord::firstOrFail();
+        $this->assertSame(['tenant', $this->tenantA->id], [$record->scope, $record->tenant_id]);
+        $sql = File::get($this->tmpStorage . '/app/backups/' . $record->filename);
+        $this->assertStringContainsString($this->adminA->email, $sql);
+        $this->assertStringNotContainsString($this->adminB->email, $sql);
+        $this->assertStringNotContainsString($this->superAdmin->email, $sql);
+        $this->assertStringNotContainsString($this->tenantB->slug, $sql);
+
+        $this->app['auth']->forgetGuards();
+        $this->actAsTenantUser($this->adminB)->get("/settings/backups/{$record->uuid}/download")->assertNotFound();
     }
 
     public function test_super_admin_manages_platform_backups(): void

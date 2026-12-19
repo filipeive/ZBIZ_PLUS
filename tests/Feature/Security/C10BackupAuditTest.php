@@ -82,11 +82,16 @@ class C10BackupAuditTest extends TestCase
         $this->assertSame(2, BackupRecord::count());
     }
 
-    public function test_tenant_admin_cannot_create_backup_on_multi_tenant_server(): void
+    /** C11 §9 (P3, expectativa alterada): no servidor multi-empresa o admin obtém só a exportação filtrada. */
+    public function test_tenant_admin_gets_only_filtered_export_on_multi_tenant_server(): void
     {
         $this->buildSecurityTenants();
         $this->actAsTenantUser($this->adminA)->post('/settings/backups/create');
-        $this->assertSame(0, BackupRecord::count());
+        $record = BackupRecord::firstOrFail();
+        $this->assertSame(['tenant', $this->tenantA->id], [$record->scope, $record->tenant_id]);
+        $sql = File::get($this->tmpStorage . '/app/backups/' . $record->filename);
+        $this->assertStringNotContainsString($this->adminB->email, $sql);
+        $this->assertStringNotContainsString($this->superAdmin->email, $sql);
     }
 
     private function soleTenantInstall(): array
@@ -132,8 +137,13 @@ class C10BackupAuditTest extends TestCase
             'name' => 'Plataforma C10', 'email' => 'owner@c10.invalid', 'password' => Hash::make('owner-c10'), 'is_active' => true,
         ]);
 
-        $this->assertFalse(app(BackupService::class)->canCreate($admin));
-        $this->actingAs($admin)->post('/settings/backups/create')->assertSessionHas('error');
+        // C11 §9 (P3): o admin obtém a exportação filtrada (sem a conta de plataforma), nunca o dump completo.
+        $this->assertNull(app(BackupService::class)->tenantOwningFullDump());
+        $this->actingAs($admin)->post('/settings/backups/create')->assertSessionHas('success');
+        $own = BackupRecord::firstOrFail();
+        $this->assertStringContainsString('_empresa_', $own->filename);
+        $this->assertStringNotContainsString('owner@c10.invalid', File::get($this->tmpStorage . '/app/backups/' . $own->filename));
+        $own->delete();
 
         $record = app(BackupService::class)->create(null, 'cli');
         $this->assertSame('platform', $record->scope);

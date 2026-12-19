@@ -30,6 +30,7 @@ class BackupService
     public function __construct(
         private readonly DatabaseDumper $dumper,
         private readonly TenantDumpEligibility $eligibility,
+        private readonly TenantScopedDumper $scopedDumper,
     ) {
     }
 
@@ -65,9 +66,11 @@ class BackupService
         if ($user->isSuperAdmin()) {
             return true;
         }
-        $owner = $this->tenantOwningFullDump();
 
-        return $owner !== null && (int) $user->tenant_id === (int) $owner->id;
+        // C11 §9 (P3): um utilizador de empresa tem sempre o backup da sua empresa
+        // (completo se a base de dados só tiver os dados dela; caso contrário, filtrado).
+        return $user->tenant_id !== null
+            && Tenant::withoutGlobalScopes()->whereKey($user->tenant_id)->exists();
     }
 
     /**
@@ -193,18 +196,34 @@ class BackupService
             throw new AuthorizationException('Esta base de dados contém dados de outras empresas ou da plataforma: os backups completos são geridos pela plataforma.');
         }
 
-        // C11.8 (C10-E4): só é backup do tenant se a base de dados só tiver dados desse tenant.
-        $tenant = $this->tenantOwningFullDump();
+        // C11.8 (C10-E4): o dump completo só é do tenant se a base de dados só tiver dados dele.
+        $fullOwner = $this->tenantOwningFullDump();
+        $scopedTenant = null;
+        if ($user !== null && !$user->isSuperAdmin()) {
+            $userTenant = Tenant::withoutGlobalScopes()->findOrFail($user->tenant_id);
+            if (!$fullOwner || (int) $fullOwner->id !== (int) $userTenant->id) {
+                // C11 §9 (P3): exportação filtrada só com os dados desta empresa.
+                $scopedTenant = $userTenant;
+            }
+        }
+        $tenant = $scopedTenant ?? $fullOwner;
         $scope = $tenant ? BackupRecord::SCOPE_TENANT : BackupRecord::SCOPE_PLATFORM;
 
         File::ensureDirectoryExists($this->directory(), 0750);
-        $ext = config('database.connections.' . config('database.default') . '.driver') === 'sqlite' ? 'sqlite' : 'sql';
-        $filename = sprintf('backup_%s_%s_%s_%s.%s',
+        $ext = $scopedTenant === null
+            && config('database.connections.' . config('database.default') . '.driver') === 'sqlite' ? 'sqlite' : 'sql';
+        $filename = sprintf('backup_%s%s_%s_%s_%s.%s',
             $scope === BackupRecord::SCOPE_TENANT ? 't' . $tenant->id : 'platform',
+            $scopedTenant ? '_empresa' : '',
             date('Y-m-d_H-i-s'), Str::lower(Str::random(6)), $source, $ext);
         $path = $this->directory() . '/' . $filename;
 
-        $this->dumper->dump($path);
+        try {
+            $scopedTenant ? $this->scopedDumper->dump($scopedTenant, $path) : $this->dumper->dump($path);
+        } catch (\Throwable $e) {
+            File::delete($path);
+            throw $e;
+        }
 
         $record = BackupRecord::query()->create([
             'uuid'       => (string) Str::uuid(),
@@ -217,7 +236,7 @@ class BackupService
             'created_by' => $user?->id,
         ]);
 
-        $this->audit($user, 'backup_created', $record, 'Backup criado (' . $scope . ')');
+        $this->audit($user, 'backup_created', $record, 'Backup criado (' . $scope . ($scopedTenant ? ', exportação filtrada da empresa' : '') . ')');
 
         return $record;
     }

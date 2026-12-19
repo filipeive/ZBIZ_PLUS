@@ -100,22 +100,35 @@ class C11BackupOwnershipTest extends TestCase
         $this->actingAs($this->admin)->get("/settings/backups/{$record->uuid}/download")->assertOk();
     }
 
-    public function test_platform_account_makes_the_dump_a_platform_backup(): void
+    /**
+     * C11 §9 (P3, expectativa alterada): com uma conta de plataforma na base de dados o dump
+     * completo continua a ser da plataforma, mas o admin da empresa obtém uma exportação
+     * filtrada só com os dados dela (sem a conta de plataforma).
+     */
+    public function test_platform_account_makes_full_dump_platform_and_tenant_gets_filtered_export(): void
     {
         $owner = $this->superAdmin();
         $this->assertSame(['users' => 1], app(TenantDumpEligibility::class)->foreignRows($this->tenant));
+        $this->assertNull($this->service()->tenantOwningFullDump());
 
-        $this->actingAs($this->admin)->post('/settings/backups/create')->assertSessionHas('error');
-        $this->assertSame(0, BackupRecord::count());
+        $this->actingAs($this->admin)->post('/settings/backups/create')->assertSessionHas('success');
+        $tenantRecord = BackupRecord::firstOrFail();
+        $this->assertSame(['tenant', $this->tenant->id], [$tenantRecord->scope, $tenantRecord->tenant_id]);
+        $this->assertStringContainsString('_empresa_', $tenantRecord->filename);
+        $sql = File::get($this->service()->pathFor($tenantRecord));
+        $this->assertStringContainsString('admin@c11bk.invalid', $sql);
+        $this->assertStringNotContainsString('owner@c11bk.invalid', $sql);
+        $this->assertStringNotContainsString('owner-c11', $sql);
 
         $record = $this->service()->create($owner, 'web');
         $this->assertSame('platform', $record->scope);
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->admin)->get("/settings/backups/{$record->uuid}/download")->assertNotFound();
+        $this->actingAs($this->admin)->get("/settings/backups/{$tenantRecord->uuid}/download")->assertOk();
         $this->actingAs($owner)->get("/settings/backups/{$record->uuid}/download")->assertOk();
     }
 
-    public function test_rows_of_another_tenant_make_the_dump_a_platform_backup(): void
+    public function test_rows_of_another_tenant_make_full_dump_platform_and_export_excludes_them(): void
     {
         // Linha órfã de outra empresa (ex.: empresa apagada) numa tabela com tenant_id.
         DB::table('financial_accounts')->insert([
@@ -125,15 +138,36 @@ class C11BackupOwnershipTest extends TestCase
 
         $this->assertArrayHasKey('financial_accounts', app(TenantDumpEligibility::class)->foreignRows($this->tenant));
         $this->assertNull($this->service()->tenantOwningFullDump());
-        $this->assertFalse($this->service()->canCreate($this->admin));
+        $this->assertTrue($this->service()->canCreate($this->admin));
+
+        $record = $this->service()->create($this->admin, 'web');
+        $this->assertSame(['tenant', $this->tenant->id], [$record->scope, $record->tenant_id]);
+        $this->assertStringNotContainsString('Conta de outra empresa', File::get($this->service()->pathFor($record)));
     }
 
-    public function test_multi_tenant_server_dump_is_always_platform(): void
+    public function test_multi_tenant_server_full_dump_is_always_platform(): void
     {
         Tenant::create(['name' => 'Outra', 'slug' => 'outra-c11', 'business_type' => 'retail', 'status' => 'active']);
 
-        $this->assertFalse($this->service()->canCreate($this->admin));
+        $this->assertTrue($this->service()->canCreate($this->admin), 'exportação filtrada da própria empresa');
         $this->assertSame('platform', $this->service()->create(null, 'cli')->scope);
+    }
+
+    public function test_unclassified_table_without_tenant_column_fails_closed(): void
+    {
+        $this->superAdmin(); // força a exportação filtrada
+        \Illuminate\Support\Facades\Schema::create('c11_s9_unknown', fn ($t) => $t->id());
+
+        $error = null;
+        try {
+            $this->service()->create($this->admin, 'web');
+        } catch (\RuntimeException $e) {
+            $error = $e->getMessage();
+        }
+        $this->assertNotNull($error, 'deveria recusar uma tabela não classificada');
+        $this->assertStringContainsString('c11_s9_unknown', $error);
+        $this->assertSame(0, BackupRecord::count());
+        $this->assertSame([], File::glob($this->service()->directory() . '/*_empresa_*'));
     }
 
     // ------------------------------------------------------------ F08: ficheiros antigos
