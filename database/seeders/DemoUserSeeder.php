@@ -14,6 +14,8 @@ class DemoUserSeeder extends Seeder
      */
     public function run(): void
     {
+        \App\Support\Seeding\DemoSeedGuard::assertAllowed(static::class);
+
         // Certificar que o papel de admin existe
         $adminRole = Role::where('name', 'admin')->first();
         

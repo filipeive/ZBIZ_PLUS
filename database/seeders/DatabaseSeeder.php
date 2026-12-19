@@ -14,10 +14,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Planos de Subscrição do ZBIZ+, Super Administrador (Owner) e CMS da Landing Page
+        // 1. Planos de Subscrição do ZBIZ+ e CMS da Landing Page.
+        // C11.1: o super admin já não é criado aqui (sem palavras-passe por omissão);
+        // usar `php artisan zbiz:super-admin:create` na instalação inicial.
         $this->call([
             PlanSeeder::class,
-            SuperAdminSeeder::class,
             LandingPageSeeder::class,
         ]);
 
@@ -34,6 +35,10 @@ class DatabaseSeeder extends Seeder
                 ['name' => $roleData['name'], 'guard_name' => 'web'],
                 ['description' => $roleData['description']]
             );
+        }
+
+        if (!app(\App\Services\Auth\SuperAdminProvisioner::class)->exists()) {
+            $this->command?->warn('Nenhum super admin existe. Crie-o com: php artisan zbiz:super-admin:create');
         }
     }
 }

@@ -27,6 +27,8 @@ class OperationalMultiBranchSeeder extends Seeder
 {
     public function run(): void
     {
+        \App\Support\Seeding\DemoSeedGuard::assertAllowed(static::class);
+
         DB::transaction(function () {
             echo "1. Configurando Roles e Permissões...\n";
             $roles = [
@@ -43,7 +45,9 @@ class OperationalMultiBranchSeeder extends Seeder
                 $createdRoles[$key] = Role::firstOrCreate(['name' => $rData['name']], $rData);
             }
 
-            echo "2. Criando Super Administrador SaaS...\n";
+            // C11.1: conta de plataforma de demonstração só em local/testing; nunca altera uma conta existente.
+            if (\App\Support\Seeding\DemoSeedGuard::mayCreateDemoPlatformAccounts()) {
+            echo "2. Criando Super Administrador SaaS (demonstração)...\n";
             User::firstOrCreate(
                 ['email' => 'superadmin@zbizpos.com'],
                 [
@@ -54,6 +58,7 @@ class OperationalMultiBranchSeeder extends Seeder
                     'job_title' => 'Chief Technology Officer',
                 ]
             );
+            }
 
             // Obter ou criar Plano Professional
             $plan = Plan::firstOrCreate(

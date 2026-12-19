@@ -3,85 +3,61 @@
 namespace Database\Seeders;
 
 use App\Models\Role;
-use App\Models\Tenant;
-use App\Models\User;
+use App\Services\Auth\SuperAdminProvisioner;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Env;
+use RuntimeException;
 
+/**
+ * Super admin da plataforma (C11.1).
+ *
+ * - Se já existir um super admin: não altera nada (nunca repõe palavras-passe).
+ * - Se não existir: cria-o só com SUPERADMIN_EMAIL e SUPERADMIN_PASSWORD explícitos
+ *   e robustos; caso contrário falha sem criar nada.
+ * - Nunca imprime a palavra-passe.
+ *
+ * Já não é chamado pelo DatabaseSeeder: a criação inicial faz-se com
+ * `php artisan zbiz:super-admin:create`. Este seeder fica disponível para
+ * automatização explícita (`db:seed --class=SuperAdminSeeder`).
+ */
 class SuperAdminSeeder extends Seeder
 {
-    /**
-     * Run the database seeds to guarantee the platform Owner / Super Admin exists.
-     */
     public function run(): void
     {
-        // 1. Assegurar que os perfis de acesso existem
-        $superAdminRole = Role::firstOrCreate(
-            ['name' => 'super_admin', 'guard_name' => 'web'],
-            ['description' => 'Super Administrador da Plataforma / Owner']
-        );
+        $provisioner = app(SuperAdminProvisioner::class);
+        $provisioner->superAdminRole();
 
-        Role::firstOrCreate(
-            ['name' => 'admin', 'guard_name' => 'web'],
-            ['description' => 'Administrador da Empresa / Gerente Geral']
-        );
-
-        Role::firstOrCreate(
-            ['name' => 'manager', 'guard_name' => 'web'],
-            ['description' => 'Gerente de Loja / Farmacêutico Responsável']
-        );
-
-        Role::firstOrCreate(
-            ['name' => 'cashier', 'guard_name' => 'web'],
-            ['description' => 'Operador de Caixa / Balcão de Venda']
-        );
-
-        // 2. Definir credenciais do SuperAdmin / Owner
-        $name     = env('SUPERADMIN_NAME', 'Super Admin ZBPOS+');
-        $email    = env('SUPERADMIN_EMAIL', 'superadmin@zbizpos.com');
-        $password = env('SUPERADMIN_PASSWORD', 'password123');
-        $phone    = env('SUPERADMIN_PHONE', '862134230');
-
-        // 3. Em ambientes locais/offline, se existir um tenant primário, vincular para conveniência
-        $tenantId = null;
-        if (config('app.installation_mode') === 'offline' || env('INSTALLATION_MODE') === 'offline') {
-            $firstTenant = Tenant::first();
-            if ($firstTenant) {
-                $tenantId = $firstTenant->id;
-            }
+        foreach ([
+            'admin'   => 'Administrador da Empresa / Gerente Geral',
+            'manager' => 'Gerente de Loja / Farmacêutico Responsável',
+            'cashier' => 'Operador de Caixa / Balcão de Venda',
+        ] as $name => $description) {
+            Role::firstOrCreate(['name' => $name, 'guard_name' => 'web'], ['description' => $description]);
         }
 
-        // 4. Criar ou atualizar o SuperAdmin de forma idempotente
-        $superAdmin = User::updateOrCreate(
-            ['email' => $email],
-            [
-                'name'          => $name,
-                'employee_code' => 'SA-001',
-                'phone'         => $phone,
-                'password'      => Hash::make($password),
-                'role_id'       => $superAdminRole->id,
-                'tenant_id'     => $tenantId,
-                'is_active'     => true,
-            ]
-        );
+        if ($provisioner->exists()) {
+            $this->command?->info('Super admin já existe: nenhuma alteração feita (a palavra-passe nunca é reposta por seeders).');
 
-        // 5. Sincronizar Spatie Role se aplicável
-        if (method_exists($superAdmin, 'syncRoles')) {
-            try {
-                $superAdmin->syncRoles(['super_admin']);
-            } catch (\Throwable $e) {
-                // Silencioso caso a tabela intermediária de permissões não esteja ativa
-            }
+            return;
         }
 
-        $this->command?->info("=================================================================");
-        $this->command?->info("✅ SUPERADMIN / OWNER CONFIGURADO COM SUCESSO!");
-        $this->command?->info("   Nome:          {$name}");
-        $this->command?->info("   E-mail:        {$email}");
-        $this->command?->info("   Telemóvel:     {$phone}");
-        $this->command?->info("   Palavra-passe: {$password}");
-        $this->command?->info("   Perfil:        super_admin");
-        $this->command?->info("=================================================================");
+        $email = trim((string) Env::get('SUPERADMIN_EMAIL', ''));
+        $password = Env::get('SUPERADMIN_PASSWORD');
+
+        if ($email === '' || !is_string($password) || $password === '') {
+            throw new RuntimeException(
+                'Super admin não criado: defina SUPERADMIN_EMAIL e SUPERADMIN_PASSWORD, ou use '
+                . '`php artisan zbiz:super-admin:create`. Não existe palavra-passe por omissão.'
+            );
+        }
+
+        $user = $provisioner->create(
+            (string) Env::get('SUPERADMIN_NAME', 'Super Admin'),
+            $email,
+            $password,
+            Env::get('SUPERADMIN_PHONE')
+        );
+
+        $this->command?->info("Super admin criado: {$user->email} (a palavra-passe não é apresentada).");
     }
 }
-

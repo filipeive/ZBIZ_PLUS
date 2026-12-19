@@ -141,14 +141,13 @@ class C10AuthLifecycleAuditTest extends TestCase
     }
 
     /**
-     * CARACTERIZAÇÃO C10-F03: sem SUPERADMIN_PASSWORD o seeder cria o super admin com a
-     * palavra-passe por omissão escrita no código, e cada nova execução repõe-na.
+     * C10-F03 — CORRIGIDO em C11.1 (expectativa invertida): o seeder já não tem palavra-passe
+     * por omissão, falha sem credenciais explícitas e nunca repõe a palavra-passe existente.
      */
-    public function test_characterization_super_admin_seeder_uses_and_resets_code_default_password(): void
+    public function test_c10_f03_super_admin_seeder_has_no_default_password_and_never_resets(): void
     {
         $source = file_get_contents(database_path('seeders/SuperAdminSeeder.php'));
-        $this->assertSame(1, preg_match("/env\('SUPERADMIN_PASSWORD',\s*'([^']+)'\)/", $source, $m), 'valor por omissão presente no código');
-        $default = $m[1];
+        $this->assertSame(0, preg_match("/env\('SUPERADMIN_PASSWORD',\s*'([^']+)'\)/", $source), 'sem valor por omissão no código');
 
         $saved = [];
         foreach (['SUPERADMIN_PASSWORD', 'SUPERADMIN_EMAIL'] as $k) {
@@ -158,13 +157,19 @@ class C10AuthLifecycleAuditTest extends TestCase
         }
 
         try {
+            // Já existe um super admin (fixture): o seeder não lhe toca.
+            $hash = $this->superAdmin->fresh()->password;
             (new SuperAdminSeeder())->run();
-            $owner = User::whereHas('role', fn ($q) => $q->where('name', 'super_admin'))->whereNot('id', $this->superAdmin->id)->firstOrFail();
-            $this->assertTrue(Hash::check($default, $owner->password), 'super admin criado com a palavra-passe do código');
+            $this->assertSame($hash, $this->superAdmin->fresh()->password);
 
-            $owner->forceFill(['password' => Hash::make('owner-rotated-c10')])->save();
-            (new SuperAdminSeeder())->run();
-            $this->assertTrue(Hash::check($default, $owner->fresh()->password), 'nova execução repõe a palavra-passe do código');
+            // Sem nenhum super admin e sem credenciais explícitas: falha sem criar nada.
+            $this->superAdmin->delete();
+            try {
+                (new SuperAdminSeeder())->run();
+                $this->fail('deveria falhar sem SUPERADMIN_PASSWORD');
+            } catch (\RuntimeException) {
+            }
+            $this->assertFalse(User::whereHas('role', fn ($q) => $q->where('name', 'super_admin'))->exists());
         } finally {
             foreach ($saved as $k => [$g, $e, $s]) {
                 if ($g !== false) {

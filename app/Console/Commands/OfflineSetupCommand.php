@@ -17,6 +17,8 @@ use Throwable;
 
 class OfflineSetupCommand extends Command
 {
+    use \App\Console\Concerns\ReadsPrivilegedPassword;
+
     protected $signature = 'zbiz:offline-setup
                             {--db=sqlite : Motor de BD local (sqlite ou mysql)}
                             {--cloud-url=https://zbizplus.online/api/sync/ingest : Endpoint de sincronização na nuvem}
@@ -25,7 +27,7 @@ class OfflineSetupCommand extends Command
                             {--license-key= : Chave serial ZBIZ-... ou token assinado}
                             {--license-file= : Caminho para ficheiro .lic/.txt contendo a licença}
                             {--admin-email= : Email do utilizador administrador local (por omissão usa o email da nuvem)}
-                            {--admin-password= : Senha inicial do administrador local (por omissão password123)}
+                            {--admin-password= : Senha inicial do administrador local (obrigatória quando se cria a empresa; sem ela é pedida de forma oculta)}
                             {--env-path= : Caminho alternativo do .env (usado em testes)}
                             {--no-migrate : Não executar migrações/seeders (útil em testes)}';
 
@@ -120,8 +122,17 @@ class OfflineSetupCommand extends Command
 
         $rawLicense = $this->resolveLicenseInput();
         if ($rawLicense !== null) {
+            // C11.1: sem palavra-passe por omissão. Resolvida antes de criar a empresa ou activar a licença.
+            $adminPassword = null;
+            if (!Tenant::withoutGlobalScopes()->exists()) {
+                $adminPassword = $this->resolveInitialAdminPassword();
+                if ($adminPassword === null) {
+                    return self::FAILURE;
+                }
+            }
+
             try {
-                [$tenant, $adminEmail] = $this->ensureLocalTenantForLicense($rawLicense, $licenses);
+                [$tenant, $adminEmail] = $this->ensureLocalTenantForLicense($rawLicense, $licenses, $adminPassword);
                 $activated = $licenses->activateForTenant($rawLicense, $tenant);
                 $this->info("[4/4] Licença ativada com sucesso para '{$tenant->name}' (Estado: {$activated->status}).");
                 if ($adminEmail) {
@@ -136,6 +147,29 @@ class OfflineSetupCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /** Palavra-passe do administrador inicial: --admin-password ou pergunta oculta; validada; nunca impressa. */
+    private function resolveInitialAdminPassword(): ?string
+    {
+        $password = (string) $this->option('admin-password');
+        if ($password === '') {
+            $password = (string) $this->readPrivilegedPassword();
+        }
+
+        if ($password === '') {
+            $this->error('[!] Indique a palavra-passe do administrador local (--admin-password ou modo interactivo). A empresa e o administrador não foram criados.');
+
+            return null;
+        }
+
+        if ($errors = \App\Support\Auth\PrivilegedPasswordPolicy::errors($password)) {
+            $this->error('[!] Palavra-passe do administrador recusada: ' . implode(' ', $errors) . ' A empresa e o administrador não foram criados.');
+
+            return null;
+        }
+
+        return $password;
     }
 
     private function resolveLicenseInput(): ?string
@@ -156,7 +190,7 @@ class OfflineSetupCommand extends Command
     /**
      * @return array{0: Tenant, 1: ?string}
      */
-    private function ensureLocalTenantForLicense(string $rawLicense, LicenseService $licenses): array
+    private function ensureLocalTenantForLicense(string $rawLicense, LicenseService $licenses, ?string $adminPassword = null): array
     {
         $existing = Tenant::withoutGlobalScopes()->first();
         if ($existing) {
@@ -216,8 +250,9 @@ class OfflineSetupCommand extends Command
             : (filter_var((string) $tenantEmail, FILTER_VALIDATE_EMAIL)
                 ? (string) $tenantEmail
                 : 'admin@' . $tenantSlug . '.local');
-        $customPassword = (string) $this->option('admin-password');
-        $adminPassword = $customPassword !== '' ? $customPassword : 'password123';
+        if ($adminPassword === null) {
+            throw new \RuntimeException('Palavra-passe do administrador inicial em falta.');
+        }
 
         if (!User::where('email', $adminEmail)->exists()) {
             User::create([

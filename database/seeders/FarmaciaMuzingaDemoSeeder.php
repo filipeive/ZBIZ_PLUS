@@ -35,6 +35,8 @@ class FarmaciaMuzingaDemoSeeder extends Seeder
 
     public function run(): void
     {
+        \App\Support\Seeding\DemoSeedGuard::assertAllowed(static::class);
+
         DB::transaction(function () {
             $roles = $this->seedRoles();
             $this->seedTenantAndSubscription();
@@ -50,7 +52,7 @@ class FarmaciaMuzingaDemoSeeder extends Seeder
             $this->seedExpenses();
 
             $this->command?->info('Farmacia Muzinga demo criada/atualizada com sucesso.');
-            $this->command?->line('Login demo: admin@farmaciamuzinga.com / password123');
+            $this->command?->line('Credenciais de demonstração: ver documentação interna (não são impressas).');
         });
     }
 

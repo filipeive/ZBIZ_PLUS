@@ -28,7 +28,7 @@ class CreateClientTenant extends Command
                             {--type=pharmacy : Ramo de atividade (pharmacy, retail, restaurant, reprography, services)}
                             {--admin-name= : Nome do Administrador / Responsável}
                             {--email= : E-mail de login para acesso}
-                            {--password= : Senha de acesso (mínimo 6 caracteres)}
+                            {--password= : Senha de acesso (mín. 12 caracteres; preferir a pergunta oculta)}
                             {--phone= : Telemóvel do responsável}
                             {--nuit= : NUIT da empresa}
                             {--province=Maputo Cidade : Província}
@@ -73,7 +73,18 @@ class CreateClientTenant extends Command
             $email = $this->ask('E-mail de acesso do Administrador', 'admin@' . Str::slug($name) . '.co.mz');
         }
 
-        $password = $this->option('password') ?: $this->secret('Senha de acesso (mínimo 6 caracteres)') ?: '12345678';
+        // C11.1: sem palavra-passe por omissão; validada e nunca impressa.
+
+        $password = (string) ($this->option('password') ?: ($this->input->isInteractive() ? $this->secret('Senha de acesso (mín. 12 caracteres, maiúsculas, minúsculas, números e símbolos)') : ''));
+
+        if ($errors = \App\Support\Auth\PrivilegedPasswordPolicy::errors($password, $email)) {
+
+            $this->error('Palavra-passe recusada: ' . implode(' ', $errors) . ' Nada foi criado.');
+
+
+            return Command::FAILURE;
+
+        }
         $phone = $this->option('phone') ?: $this->ask('Telemóvel do responsável (ex: +258 84 000 0000)', '+258 84 000 0000');
         
         $planSlug = $this->option('plan') ?: 'pharmacy_plus';

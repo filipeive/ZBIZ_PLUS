@@ -160,8 +160,7 @@ echo [✓] AMBIENTE OFFLINE-FIRST CONFIGURADO COM SUCESSO!
 echo     - Pasta instalada:    %APP_DIR%
 echo     - Banco de dados:     SQLite Local ^(database\database.sqlite^)
 echo     - Sincronização:      %SYNC_MODE% ^(%CLOUD_URL%^)
-echo     - Login Empresa ^(se ativou licença^): email da empresa / password123
-echo     - Login Owner:        superadmin@zbizpos.com / password123
+echo     - Login Empresa ^(se ativou licença^): email da empresa / palavra-passe definida durante a instalação
 echo     - Atalhos criados:    "ZBIZ+ Sistema Local" e "ZBIZ+ Sincronizar Nuvem"
 echo ==============================================================================
 echo.

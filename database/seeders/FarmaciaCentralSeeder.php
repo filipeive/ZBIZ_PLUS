@@ -40,6 +40,8 @@ class FarmaciaCentralSeeder extends Seeder
 
     public function run(): void
     {
+        \App\Support\Seeding\DemoSeedGuard::assertAllowed(static::class);
+
         DB::transaction(function () {
             $this->tenant  = Tenant::findOrFail(1);
             $this->branch  = Branch::where('tenant_id', 1)->where('is_main', true)->firstOrFail();
