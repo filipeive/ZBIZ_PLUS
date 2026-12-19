@@ -273,7 +273,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // ==========================================
         // USERS API
         // ==========================================
-        Route::prefix('users')->name('users.')->middleware('permission:manage_settings')->group(function () {
+        Route::prefix('users')->name('users.')->middleware('permission:manage_users')->group(function () {
             Route::get('/', [UserController::class, 'index'])->name('index');
             Route::post('/', [UserController::class, 'store'])->name('store');
             Route::get('/{user}', [UserController::class, 'show'])->name('show');

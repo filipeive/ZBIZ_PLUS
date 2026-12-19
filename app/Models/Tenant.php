@@ -34,10 +34,11 @@ class Tenant extends Model
     {
         static::saving(function (Tenant $tenant) {
             if ($tenant->isDirty('settings')) {
-                \App\Support\Settings\SensitiveSettings::assertTenantSettingsWritable(
-                    (array) ($tenant->getOriginal('settings') ?? []),
-                    (array) ($tenant->settings ?? [])
-                );
+                $before = (array) ($tenant->getOriginal('settings') ?? []);
+                $after = (array) ($tenant->settings ?? []);
+                \App\Support\Settings\SensitiveSettings::assertTenantSettingsWritable($before, $after);
+                // C11.3: permissões dos perfis só pelo caminho com validação de delegação.
+                \App\Support\Auth\PermissionDelegation::assertTenantRolePermissionsWritable($before, $after);
             }
         });
     }

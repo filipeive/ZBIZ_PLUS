@@ -621,7 +621,7 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
     Route::middleware('permissions:manage_settings')->group(function () {
         // C9.2: página e JSON sem segredos; formulários gerais não gravam credenciais de integração.
         Route::get('/settings', [\App\Http\Controllers\Settings\SettingsPageController::class, 'settingsView'])->name('admin.settings');
-        Route::post('/settings', [AdminController::class, 'updateSettings'])->middleware('settings.integrations')->name('admin.settings.update');
+        Route::post('/settings', [AdminController::class, 'updateSettings'])->middleware(['settings.integrations', 'role.delegation'])->name('admin.settings.update');
         Route::get('/api/admin/settings', [\App\Http\Controllers\Settings\SettingsPageController::class, 'getSettings'])->name('admin.settings.get');
         Route::post('/admin/settings', [AdminController::class, 'saveSettings'])->middleware('settings.integrations:kv')->name('admin.settings.save');
         Route::post('/settings/sync/credentials', [\App\Http\Controllers\Settings\SyncSettingsController::class, 'update'])

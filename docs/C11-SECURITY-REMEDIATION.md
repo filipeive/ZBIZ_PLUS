@@ -151,3 +151,102 @@ Cobrem:
 - redacção.
 
 Os 3 testes C10-F01 foram invertidos. MariaDB 10.11.14: 53/53 (C11.2 + C10 + `SecretSettingsExposureTest`). SQLite: 557 aprovados, 3 ignorados.
+
+---
+
+## C11.3 — Protecção da gestão de permissões (C10-F02, Alto)
+
+### Auditoria
+
+| # | Caminho | Problema | Estado anterior |
+|---|---|---|---|
+| 1 | `POST /settings` (`AdminController::updateSettings`) | `role_permissions` gravado em bloco por quem tem `manage_settings`. O gerente podia conceder a si próprio `manage_integrations` (F02) ou qualquer permissão privilegiada | Vulnerável |
+| 2 | `POST /settings` | Sem validação de formato, de permissões conhecidas nem de papéis existentes | Vulnerável |
+| 3 | Qualquer outra rota HTTP que grave `tenants.settings` | Nenhuma protecção ao nível do modelo para `role_permissions` | Vulnerável |
+| 4 | Web `POST/PUT /users` | Quem tem `manage_users` podia atribuir os papéis `admin` e `super_admin`, mudar o próprio papel, e editar, desactivar, repor a palavra-passe ou eliminar um admin | Vulnerável |
+| 5 | API `/api/v1/users` | O grupo exigia `manage_settings` (não `manage_users`). `role_id` só era validado com `exists:roles,id`, o que permitia criar `super_admin` pela API. `branch_id` não estava restringido ao tenant | Vulnerável (escalada para `super_admin`) |
+| 6 | API `/api/v1/users/{id}` | Sem verificação de hierarquia sobre o alvo | Vulnerável |
+
+### Correcção
+
+**`App\Support\Auth\PermissionDelegation` (política central)**
+- **Permissões privilegiadas:** `manage_integrations`, `manage_settings`, `backup_system`, `view_logs`, `manage_users`, `create_users`, `edit_users`, `delete_users`, `activate_users`.
+- **Papéis não configuráveis pela matriz:** `admin` e `super_admin`.
+- **Delegadores plenos:** super admin e admin do tenant.
+- **Outros perfis:** só podem delegar permissões **não privilegiadas que já possuem**, e nunca podem alterar o seu próprio papel.
+- **Comparação por mapas efectivos:** a comparação é feita entre o mapa efectivo antes e depois, incluindo defaults e herança `_known`. Assim, omitir um papel no payload (o que o reverte para os defaults) também conta como alteração.
+- **Validação do payload:** tem de ser um array de arrays; só são aceites permissões conhecidas e papéis existentes (na BD ou na configuração).
+- **Atribuição de papéis (`canAssignRole`):**
+  - `super_admin` nunca é atribuível a terceiros;
+  - o papel `admin` só é atribuível por um admin;
+  - os restantes perfis só atribuem papéis cujas permissões efectivas sejam todas não privilegiadas e já detidas por si.
+- **Gestão de alvos (`canManageUser`):** um super admin só é gerido pelo próprio nível; um admin só é gerido por admins.
+
+**Aplicação da política**
+- **Middleware `role.delegation`** (`EnforceRolePermissionDelegation`) em `POST /settings`:
+  - recusa as violações: 403 em JSON, ou redirecção com erro `role_permissions`;
+  - audita `privilege_escalation_blocked`;
+  - quando a matriz efectiva muda, audita `role_permissions_updated` com o diff (só nomes de papéis e de permissões).
+  - O `AdminController` continua **preservado e inalterado**: a política é imposta à sua volta.
+- **Guarda no modelo `Tenant`:** dentro de um pedido HTTP, qualquer alteração a `role_permissions` fora do âmbito autorizado do middleware lança `SensitiveSettingWriteException` (403). Isto fecha caminhos alternativos. Consola, seeders e migrações não são afectados.
+- **Web `UserController`:**
+  - `ensureCanManage` em `edit`, `update`, `destroy`, `toggleStatus`, `resetPassword` e nas palavras-passe temporárias;
+  - `role_id` restringido a `assignableRoleIds` (mantém-se o papel actual do alvo);
+  - mudar o próprio papel é recusado, excepto ao super admin.
+- **API `Api\V1\UserController`:**
+  - as mesmas regras: 404 para outro tenant, 403 para um alvo hierarquicamente superior, 422 para um papel não atribuível, para o próprio papel ou para uma filial de outro tenant;
+  - `per_page` limitado a 1–100.
+
+**Alteração de contrato da API:** o grupo `/api/v1/users` passa a exigir **`manage_users`** em vez de `manage_settings`.
+- Os clientes que usavam um gerente com `manage_settings` para gerir utilizadores recebem 403.
+- Admin e super admin não são afectados.
+- Nenhum consumidor no repositório (web, desktop, mobile) dependia de `manage_settings` neste grupo.
+
+### Matriz de delegação
+
+| Actor | Alterar a matriz de outros papéis | Conceder permissão privilegiada | Alterar o próprio papel | Atribuir `admin` | Atribuir `super_admin` | Gerir um utilizador admin |
+|---|---|---|---|---|---|---|
+| Super admin | Sim | Sim | n/a | Sim | Sim (provisionamento por CLI recomendado) | Sim |
+| Admin do tenant | Sim | Sim | Não (papel não configurável) | Sim | **Não** | Sim |
+| Gerente com `manage_settings` | Só permissões não privilegiadas que já possui | **Não** | **Não** | **Não** | **Não** | **Não** |
+| Gerente com `manage_users` | — | — | **Não** | **Não** | **Não** | **Não** |
+| Caixa ou utilizador normal | Sem acesso (403) | Não | Não | Não | Não | Não |
+
+A matriz legítima mantém-se. Um admin continua a configurar livremente os papéis `manager`, `cashier`, `stock_manager` e `staff`. O formulário completo de definições continua a funcionar para o gerente quando a matriz não muda (`RouteSecurityAndPermissionsTest` 16/16).
+
+### Testes (`tests/Feature/Security/C11PermissionDelegationTest.php`, 17)
+
+**Matriz de permissões**
+- o gerente não consegue conceder privilégios a si próprio nem a outro papel;
+- o gerente não consegue delegar o que não possui, nem alterar o próprio papel;
+- o gerente consegue delegar uma permissão não privilegiada que possui, com auditoria;
+- definições gerais com a matriz inalterada continuam a funcionar;
+- o admin consegue delegar permissões privilegiadas;
+- payloads malformados (permissão desconhecida, papel desconhecido, não array, `admin`) são recusados sem gravar nada;
+- o caixa recebe 403;
+- uma rota HTTP arbitrária que tente gravar `role_permissions` recebe 403.
+
+**Gestão de utilizadores (web)**
+- o gerente não cria `admin` nem `super_admin`;
+- o gerente não se promove;
+- o gerente não edita, desactiva, repõe a palavra-passe nem elimina o admin;
+- o gerente continua a editar um caixa;
+- o admin não atribui `super_admin` nem muda o próprio papel.
+
+**API**
+- `manage_settings` sem `manage_users` recebe 403;
+- `super_admin` e `admin` recebem 422;
+- filial de outro tenant recebe 422;
+- alteração do próprio papel recebe 422;
+- um alvo admin recebe 403 (incluindo a reposição de palavra-passe);
+- um utilizador de outro tenant recebe 404;
+- a criação de um caixa recebe 201;
+- o admin não cria `super_admin` (422).
+
+O teste C10-F02 foi invertido (`test_c10_f02_manage_settings_cannot_self_grant_manage_integrations`).
+
+**Resultados**
+- SQLite: 574 aprovados, 3 ignorados.
+- MariaDB 10.11.14: 96/96 (C11.1 a C11.3, C10 de definições, `RouteSecurityAndPermissionsTest`), com ligação efectiva verificada pela sonda.
+
+**Observação, fora do âmbito:** as palavras-passe temporárias do `UserController` usam `str_shuffle`, que não é um gerador criptograficamente seguro. Fica registado para o C11.6.

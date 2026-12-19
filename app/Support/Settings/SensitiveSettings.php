@@ -94,6 +94,11 @@ final class SensitiveSettings
         self::$httpDepth = max(0, self::$httpDepth - 1);
     }
 
+    public static function inHttp(): bool
+    {
+        return self::$httpDepth > 0;
+    }
+
     public static function guardActive(): bool
     {
         return self::$httpDepth > 0 && self::$allowDepth === 0;

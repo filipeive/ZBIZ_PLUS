@@ -87,10 +87,10 @@ class C10SettingsBypassAuditTest extends TestCase
     }
 
     /**
-     * CARACTERIZAÇÃO C10-F02 (todos os motores): quem tem manage_settings concede a
-     * si próprio manage_integrations via role_permissions e depois troca o token.
+     * C10-F02 — CORRIGIDO em C11.3 (expectativa invertida): quem tem manage_settings já
+     * não concede a si próprio manage_integrations nem troca o token a seguir.
      */
-    public function test_characterization_manage_settings_can_self_grant_manage_integrations(): void
+    public function test_c10_f02_manage_settings_cannot_self_grant_manage_integrations(): void
     {
         $this->assertFalse($this->managerA->hasPermission('manage_integrations'));
 
@@ -98,16 +98,16 @@ class C10SettingsBypassAuditTest extends TestCase
         $perms['manager'][] = 'manage_integrations';
         $this->actAsTenantUser($this->managerA)->post('/settings', [
             'company_name' => 'Empresa A C9', 'business_type' => 'retail', 'role_permissions' => $perms,
-        ])->assertRedirect();
+        ])->assertSessionHasErrors('role_permissions');
 
         Cache::flush();
-        $this->assertTrue($this->managerA->fresh()->hasPermission('manage_integrations'));
+        $this->assertFalse($this->managerA->fresh()->hasPermission('manage_integrations'));
 
         $this->actAsTenantUser($this->managerA->fresh())
-            ->post('/settings/sync/credentials', ['cloud_sync_token' => self::ATTACKER])
-            ->assertSessionHasNoErrors();
+            ->postJson('/settings/sync/credentials', ['cloud_sync_token' => self::ATTACKER])
+            ->assertForbidden();
 
-        $this->assertSame(self::ATTACKER, SyncCredentials::tenantToken($this->tenantA->id));
+        $this->assertSame(self::TOKEN_A, SyncCredentials::tenantToken($this->tenantA->id));
     }
 
     /**

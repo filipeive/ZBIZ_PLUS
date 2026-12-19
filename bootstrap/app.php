@@ -57,6 +57,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'search.log'    => \App\Http\Middleware\SearchLogger::class,
             'temp.password' => \App\Http\Middleware\CheckTemporaryPassword::class,
             'settings.integrations' => \App\Http\Middleware\ProtectIntegrationSettings::class,
+            'role.delegation' => \App\Http\Middleware\EnforceRolePermissionDelegation::class,
             'mpesa.webhook' => \App\Http\Middleware\VerifyMpesaWebhook::class,
         ]);
     })

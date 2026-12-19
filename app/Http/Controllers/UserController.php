@@ -47,21 +47,33 @@ class UserController extends Controller
         abort_if($tenantId === null || (int) $user->tenant_id !== (int) $tenantId, 404);
     }
 
+    /** C11.3: alvo tem de ser do mesmo tenant e gerível pelo actor (admins só por admins; super admin só pelo super admin). */
+    private function ensureCanManage(User $user): void
+    {
+        $this->ensureSameTenant($user);
+        abort_unless(\App\Support\Auth\PermissionDelegation::canManageUser(auth()->user(), $user), 403, 'Sem autorização para gerir este utilizador.');
+    }
+
     /**
-     * Only the platform super admin may grant the super_admin role.
+     * C11.3: papéis que o actor pode atribuir (o super_admin só pelo super admin; um
+     * não-admin só atribui papéis cujas permissões já tem e não privilegiadas).
      */
     private function assignableRoles()
     {
         return Role::query()
-            ->when(!auth()->user()?->isSuperAdmin(), fn ($q) => $q->where('name', '!=', 'super_admin'))
+            ->whereIn('id', \App\Support\Auth\PermissionDelegation::assignableRoleIds(auth()->user(), current_tenant()))
             ->get();
     }
 
-    private function assignableRoleRule(): \Illuminate\Validation\Rules\Exists
+    /** @param int|null $keepRoleId papel actual do alvo (pode ser mantido mesmo que o actor não o pudesse atribuir) */
+    private function assignableRoleRule(?int $keepRoleId = null): \Illuminate\Validation\Rules\In
     {
-        $rule = \Illuminate\Validation\Rule::exists('roles', 'id');
+        $ids = \App\Support\Auth\PermissionDelegation::assignableRoleIds(auth()->user(), current_tenant());
+        if ($keepRoleId !== null) {
+            $ids[] = $keepRoleId;
+        }
 
-        return auth()->user()?->isSuperAdmin() ? $rule : $rule->where(fn ($q) => $q->where('name', '!=', 'super_admin'));
+        return \Illuminate\Validation\Rule::in(array_values(array_unique($ids)));
     }
 
     public function index(Request $request)
@@ -195,7 +207,7 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
-        $this->ensureSameTenant($user);
+        $this->ensureCanManage($user);
         $roles = $this->assignableRoles();
         return view('users.edit', compact('user', 'roles'));
     }
@@ -205,7 +217,7 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
-        $this->ensureSameTenant($user);
+        $this->ensureCanManage($user);
 
         $rules = [
             'name' => 'required|string|max:255',
@@ -216,10 +228,16 @@ class UserController extends Controller
             'hire_date' => 'nullable|date',
             'job_title' => 'nullable|string|max:100',
             'document_number' => 'nullable|string|max:50',
-            'role_id' => ['required', $this->assignableRoleRule()],
+            'role_id' => ['required', $this->assignableRoleRule((int) $user->role_id)],
             'branch_id' => ['nullable', \Illuminate\Validation\Rule::exists('branches', 'id')->where('tenant_id', $user->tenant_id)],
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ];
+
+        // C11.3: ninguém (excepto o super admin) altera o próprio papel pela gestão de utilizadores.
+        if ((int) $user->id === (int) auth()->id() && !auth()->user()->isSuperAdmin()
+            && (int) $request->input('role_id') !== (int) $user->role_id) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['role_id' => 'Não pode alterar o seu próprio papel.']);
+        }
 
         if ($request->filled('password')) {
             $rules['password'] = 'required|string|min:8|confirmed';
@@ -391,7 +409,7 @@ class UserController extends Controller
      */
     public function destroy(User $user)
     {
-        $this->ensureSameTenant($user);
+        $this->ensureCanManage($user);
         $this->authorize('canDelete', $user);
 
         $userName = $user->name;
@@ -413,7 +431,7 @@ class UserController extends Controller
      */
     public function toggleStatus(User $user)
     {
-        $this->ensureSameTenant($user);
+        $this->ensureCanManage($user);
         if (!auth()->user()->canEdit($user)) {
             return response()->json([
                 'success' => false,
@@ -523,7 +541,7 @@ class UserController extends Controller
      */
     public function resetPassword(User $user)
     {
-        $this->ensureSameTenant($user);
+        $this->ensureCanManage($user);
         if (!auth()->user()->canEdit($user)) {
             return response()->json([
                 'success' => false,
@@ -566,7 +584,7 @@ class UserController extends Controller
      */
     public function temporaryPasswords(User $user)
     {
-        $this->ensureSameTenant($user);
+        $this->ensureCanManage($user);
         if (!auth()->user()->canView($user)) {
             return $this->error('users.index', 'Você não tem permissão para visualizar as senhas temporárias deste usuário.');
         }
@@ -581,7 +599,7 @@ class UserController extends Controller
      */
     public function invalidateTemporaryPasswords(User $user)
     {
-        $this->ensureSameTenant($user);
+        $this->ensureCanManage($user);
         if (!auth()->user()->canEdit($user)) {
             return response()->json([
                 'success' => false,
