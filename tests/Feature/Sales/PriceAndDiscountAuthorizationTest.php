@@ -238,7 +238,7 @@ class PriceAndDiscountAuthorizationTest extends TestCase
         $this->setTenantSettings($this->tenantA, ['role_permissions' => ['cashier' => $cashierPerms, '_known' => $known]]);
 
         $this->actingAs($this->cashierA);
-        $this->postJson('/pos/sale', $this->posPayload([$this->item($this->productA, 95.00)]))->assertOk();
+        $this->postJson('/pos/sale', $this->posPayload([$this->item($this->productA, 95.00, 1, ['price_override_reason' => 'Acordo comercial'])]))->assertOk();
 
         $this->assertSame(1, SaleAdjustmentAudit::withoutGlobalScopes()->where('type', 'price_override')->count());
     }
@@ -409,7 +409,7 @@ class PriceAndDiscountAuthorizationTest extends TestCase
         $this->actingAs($this->managerA);
 
         $this->postJson('/pos/sync-offline', ['sales' => [
-            $this->posPayload([$this->item($this->productA, 90.00)], ['offline_id' => 'off-mgr']),
+            $this->posPayload([$this->item($this->productA, 90.00, 1, ['price_override_reason' => 'Preço do dia'])], ['offline_id' => 'off-mgr']),
         ]])->assertOk()->assertJsonPath('results.0.synced', true);
 
         $this->assertSame('pos_offline', SaleAdjustmentAudit::withoutGlobalScopes()->sole()->channel);
@@ -467,10 +467,8 @@ class PriceAndDiscountAuthorizationTest extends TestCase
     private function manualPayload(array $items, array $extra = []): array
     {
         return array_merge([
-            // O formulário real envia sempre estes campos (o controlador lê-os directamente).
+            // Sem customer_phone nem notes: campos opcionais (antes davam erro).
             'customer_name' => 'Cliente Manual',
-            'customer_phone' => '',
-            'notes' => '',
             'payment_method' => 'cash',
             'amount_paid' => 10000,
             'items' => json_encode($items),
@@ -604,7 +602,7 @@ class PriceAndDiscountAuthorizationTest extends TestCase
     public function test_audit_records_are_isolated_per_tenant(): void
     {
         $this->actingAs($this->managerA);
-        $this->postJson('/pos/sale', $this->posPayload([$this->item($this->productA, 90.00)]))->assertOk();
+        $this->postJson('/pos/sale', $this->posPayload([$this->item($this->productA, 90.00, 1, ['price_override_reason' => 'Cliente VIP'])]))->assertOk();
 
         $this->useTenant($this->tenantB, $this->branchB);
         $this->actingAs($this->cashierB);
@@ -614,5 +612,157 @@ class PriceAndDiscountAuthorizationTest extends TestCase
         $this->assertSame(0, SaleAdjustmentAudit::count(), 'Tenant B não vê auditorias do tenant A');
         $this->assertSame(1, SaleAdjustmentAudit::withoutGlobalScopes()->where('tenant_id', $this->tenantA->id)->count());
         $this->assertSame(0, $this->salesCount($this->tenantB));
+    }
+
+    // --------------------------------------------- C1/C2 fecho: motivo obrigatório
+
+    public function test_price_override_without_reason_is_rejected_on_every_channel(): void
+    {
+        $this->actingAs($this->managerA);
+
+        foreach (['', '   '] as $blank) {
+            $this->postJson('/pos/sale', $this->posPayload([$this->item($this->productA, 90.00, 1, ['price_override_reason' => $blank])]))
+                ->assertUnprocessable()->assertJsonValidationErrors('items.0.price_override_reason');
+        }
+
+        $offline = $this->postJson('/pos/sync-offline', ['sales' => [
+            $this->posPayload([$this->item($this->productA, 90.00)], ['offline_id' => 'off-noreason']),
+        ]]);
+        $offline->assertOk()->assertJsonPath('results.0.synced', false);
+        $this->assertStringContainsString('motivo', $offline->json('results.0.error'));
+
+        $this->post('/sales', $this->manualPayload([['product_id' => $this->productA->id, 'quantity' => 1, 'unit_price' => 50]]))
+            ->assertSessionHasErrors('items.0.price_override_reason');
+
+        Sanctum::actingAs($this->managerA);
+        $this->postJson('/api/v1/sales', [
+            'payment_method' => 'cash',
+            'items' => [['product_id' => $this->productA->id, 'quantity' => 1, 'unit_price' => 90]],
+        ])->assertUnprocessable()->assertJsonValidationErrors('items.0.price_override_reason');
+
+        $this->assertSame(0, $this->salesCount($this->tenantA));
+        $this->assertSame(0, SaleAdjustmentAudit::withoutGlobalScopes()->count());
+        $this->assertSame(50.0, $this->branchStock($this->productA));
+    }
+
+    public function test_api_override_with_reason_is_audited(): void
+    {
+        Sanctum::actingAs($this->managerA);
+        $this->postJson('/api/v1/sales', [
+            'payment_method' => 'cash',
+            'items' => [['product_id' => $this->productA->id, 'quantity' => 1, 'unit_price' => 90, 'price_override_reason' => 'Negociado']],
+        ])->assertSuccessful();
+
+        $audit = SaleAdjustmentAudit::withoutGlobalScopes()->sole();
+        $this->assertSame('api', $audit->channel);
+        $this->assertSame('Negociado', $audit->reason);
+    }
+
+    // ------------------------------------- C1/C2 fecho: venda manual em decimal
+
+    public function test_manual_sale_without_optional_phone_and_notes_succeeds(): void
+    {
+        $this->actingAs($this->cashierA);
+
+        $this->post('/sales', $this->manualPayload([['product_id' => $this->productA->id, 'quantity' => 1, 'unit_price' => 100]]))
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $sale = Sale::withoutGlobalScopes()->where('tenant_id', $this->tenantA->id)->sole();
+        $this->assertNull($sale->customer_phone);
+        $this->assertEquals(100.00, (float) $sale->total_amount);
+    }
+
+    private function assertSaleConsistent(Sale $sale): void
+    {
+        $items = SaleItem::where('sale_id', $sale->id)->get();
+        $sumTotals = '0.00';
+        $sumDiscounts = '0.00';
+        foreach ($items as $item) {
+            $sumTotals = SalePricingService::add($sumTotals, SalePricingService::money($item->total_price));
+            $sumDiscounts = SalePricingService::add($sumDiscounts, SalePricingService::money($item->discount_amount));
+            $this->assertGreaterThanOrEqual(0, (float) $item->total_price);
+        }
+
+        $this->assertSame(SalePricingService::money($sale->total_amount), $sumTotals, 'Soma das linhas = total da venda');
+        $this->assertSame(SalePricingService::money($sale->discount_amount), $sumDiscounts, 'Soma dos descontos das linhas = desconto da venda');
+        $this->assertSame(
+            SalePricingService::money($sale->total_amount),
+            SalePricingService::sub(SalePricingService::money($sale->subtotal), SalePricingService::money($sale->discount_amount))
+        );
+    }
+
+    public function test_manual_general_discount_distribution_preserves_total_to_the_cent(): void
+    {
+        $this->actingAs($this->managerA);
+
+        // Subtotal 3 × 33,33 + 100 + 60 (promoção) = 259,99; desconto fixo 10,00 em 3 linhas.
+        $this->post('/sales', $this->manualPayload([
+            ['product_id' => $this->cheapA->id, 'quantity' => 3, 'unit_price' => 33.33],
+            ['product_id' => $this->productA->id, 'quantity' => 1, 'unit_price' => 100],
+            ['product_id' => $this->promoA->id, 'quantity' => 1, 'unit_price' => 60],
+        ], ['general_discount' => 10, 'general_discount_type' => 'fixed']))->assertSessionHasNoErrors();
+
+        $sale = Sale::withoutGlobalScopes()->where('tenant_id', $this->tenantA->id)->sole();
+        $this->assertSame('249.99', SalePricingService::money($sale->total_amount));
+        $this->assertSaleConsistent($sale);
+    }
+
+    public function test_manual_general_discount_residual_cent_is_not_lost(): void
+    {
+        $this->actingAs($this->managerA);
+
+        // Com float, 1,00 repartido por 33,33 / 100 / 80(60) dava 0,16 + 0,47 + 0,38 = 1,01.
+        $this->post('/sales', $this->manualPayload([
+            ['product_id' => $this->cheapA->id, 'quantity' => 1, 'unit_price' => 33.33],
+            ['product_id' => $this->productA->id, 'quantity' => 1, 'unit_price' => 100],
+            ['product_id' => $this->promoA->id, 'quantity' => 1, 'unit_price' => 60],
+        ], ['general_discount' => 1, 'general_discount_type' => 'fixed']))->assertSessionHasNoErrors();
+
+        $sale = Sale::withoutGlobalScopes()->where('tenant_id', $this->tenantA->id)->sole();
+        $this->assertSame('213.33', SalePricingService::money($sale->subtotal));
+        $this->assertSame('21.00', SalePricingService::money($sale->discount_amount));
+        $this->assertSame('192.33', SalePricingService::money($sale->total_amount));
+        $this->assertSaleConsistent($sale);
+    }
+
+    public function test_manual_percentage_discount_with_item_override_is_exact(): void
+    {
+        $this->actingAs($this->managerA);
+
+        // Linha 1 com preço reduzido (desconto de item), mais 7% de desconto geral.
+        $this->post('/sales', $this->manualPayload([
+            ['product_id' => $this->productA->id, 'quantity' => 3, 'unit_price' => 99.99, 'price_override_reason' => 'Arredondamento'],
+            ['product_id' => $this->cheapA->id, 'quantity' => 1, 'unit_price' => 33.33],
+        ], ['general_discount' => 7, 'general_discount_type' => 'percentage']))->assertSessionHasNoErrors();
+
+        $sale = Sale::withoutGlobalScopes()->where('tenant_id', $this->tenantA->id)->sole();
+        // Subtotal (tabela) 333,33; desconto de item 0,03; geral 7% × 333,33 = 23,33.
+        $this->assertSame('333.33', SalePricingService::money($sale->subtotal));
+        $this->assertSame('23.36', SalePricingService::money($sale->discount_amount));
+        $this->assertSame('309.97', SalePricingService::money($sale->total_amount));
+        $this->assertSaleConsistent($sale);
+    }
+
+    public function test_allocate_distributes_cents_exactly_and_never_exceeds_a_line(): void
+    {
+        $shares = SalePricingService::allocate('0.05', ['0.01', '0.01', '0.01', '0.01', '0.01']);
+        $this->assertSame(['0.01', '0.01', '0.01', '0.01', '0.01'], $shares);
+
+        $shares = SalePricingService::allocate('10.00', ['33.33', '33.33', '33.34']);
+        $this->assertSame('10.00', array_reduce($shares, fn ($c, $s) => SalePricingService::add($c, $s), '0.00'));
+        $this->assertSame(['3.33', '3.33', '3.34'], $shares);
+
+        $shares = SalePricingService::allocate('1.00', ['0.00', '3.00', '0.00']);
+        $this->assertSame(['0.00', '1.00', '0.00'], $shares);
+
+        $weights = ['0.07', '12.34', '999.99', '0.50'];
+        $shares = SalePricingService::allocate('1012.90', $weights);
+        foreach ($shares as $i => $share) {
+            $this->assertLessThanOrEqual(0, SalePricingService::compare($share, $weights[$i]));
+        }
+        $this->assertSame('1012.90', array_reduce($shares, fn ($c, $s) => SalePricingService::add($c, $s), '0.00'));
+
+        $this->expectException(\DomainException::class);
+        SalePricingService::allocate('5.01', ['5.00']);
     }
 }

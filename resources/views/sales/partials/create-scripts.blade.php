@@ -432,6 +432,7 @@
                             product_id: productId,
                             name: productName,
                             unit_price: productPrice,
+                            authorized_price: productPrice,
                             original_price: originalPrice,
                             quantity: 1,
                             type: productType,
@@ -712,6 +713,24 @@
                 }
             });
 
+            function askPriceOverrideReason(indexes, newPrice = null) {
+                const changed = indexes.filter(i => {
+                    const price = newPrice !== null ? newPrice : cart[i].unit_price;
+                    return Math.abs(price - (cart[i].authorized_price ?? cart[i].unit_price)) >= 0.005;
+                });
+                if (changed.length === 0) {
+                    indexes.forEach(i => { delete cart[i].price_override_reason; });
+                    return true;
+                }
+                const reason = (prompt('Motivo da alteração do preço (obrigatório):', cart[changed[0]].price_override_reason || '') || '').trim();
+                if (reason === '') {
+                    showToast('Indique o motivo para alterar o preço.', 'error');
+                    return false;
+                }
+                changed.forEach(i => { cart[i].price_override_reason = reason; });
+                return true;
+            }
+
             function editItemPrice(index) {
                 const item = cart[index];
                 const newPriceStr = prompt(
@@ -722,6 +741,10 @@
                 if (newPriceStr !== null) {
                     const price = parseFloat(newPriceStr);
                     if (!isNaN(price) && price >= 0) {
+                        // C1: o servidor exige motivo sempre que o preço autorizado é alterado.
+                        if (!askPriceOverrideReason([index], price)) {
+                            return;
+                        }
                         cart[index].unit_price = price;
                         updateCartDisplay();
                         showToast('Preço unitário atualizado!', 'success');
@@ -820,16 +843,26 @@
             document.getElementById('save-price-changes')?.addEventListener('click', function() {
                 const inputs = document.querySelectorAll('.price-edit-input');
                 let hasChanges = false;
+                const pending = [];
 
                 inputs.forEach(input => {
                     const index = parseInt(input.getAttribute('data-index'));
                     const newPrice = parseFloat(input.value);
 
                     if (!isNaN(newPrice) && newPrice >= 0 && newPrice !== cart[index].unit_price) {
-                        cart[index].unit_price = newPrice;
-                        hasChanges = true;
+                        pending.push([index, newPrice]);
                     }
                 });
+
+                if (pending.length > 0) {
+                    const previous = pending.map(([index]) => cart[index].unit_price);
+                    pending.forEach(([index, newPrice]) => { cart[index].unit_price = newPrice; });
+                    if (!askPriceOverrideReason(pending.map(([index]) => index))) {
+                        pending.forEach(([index], k) => { cart[index].unit_price = previous[k]; });
+                        return;
+                    }
+                    hasChanges = true;
+                }
 
                 if (hasChanges) {
                     updateCartDisplay();

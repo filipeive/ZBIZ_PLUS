@@ -83,7 +83,9 @@ class SaleController extends Controller
                 $product,
                 $itemData['unit_price'] ?? null,
                 $request->user(),
-                "items.{$index}.unit_price"
+                "items.{$index}.unit_price",
+                $itemData['price_override_reason'] ?? null,
+                "items.{$index}.price_override_reason"
             );
         }
 

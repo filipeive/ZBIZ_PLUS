@@ -65,10 +65,10 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 - Validação aceita 0,01; stock e colunas são inteiros.
 
 ### 2.4 Preço e desconto vindos do cliente — PARTIALLY IMPLEMENTED (ramo `feature/security-data-integrity`, C1/C2) · P0
-- POS online, POS offline, API v1 e venda manual: o servidor calcula o preço autorizado (preço efectivo, promoção incluída). Preço diferente exige `override_price` e fica em `sale_adjustment_audits`.
+- POS online, POS offline, API v1 e venda manual: o servidor calcula o preço autorizado (preço efectivo, promoção incluída). Preço diferente exige `override_price` e motivo obrigatório, e fica em `sale_adjustment_audits`.
 - Descontos exigem `apply_discount`, nunca excedem a linha nem o subtotal, sem tecto percentual arbitrário, e ficam auditados. Descontos pós-venda (web e API) com as mesmas regras.
 - Detalhe: `docs/POS-PRECOS-E-DESCONTOS.md`.
-- Em falta: cotações, encomendas e vendas a crédito (`DebtController`) ainda aceitam preço do cliente; distribuição do desconto geral na venda manual ainda em `float`; API v1 resolve o tenant por `user->tenant_id`; desconto pós-venda via API não sincroniza o razão financeiro (já não sincronizava).
+- Em falta: cotações, encomendas e vendas a crédito (`DebtController`) ainda aceitam preço do cliente; API v1 resolve o tenant por `user->tenant_id`; desconto pós-venda via API não sincroniza o razão financeiro (já não sincronizava).
 
 ### 2.5 Duplicação de venda por re-submissão no POS — IMPLEMENTED (neste ramo) · P1
 - Chave `offline_id` por checkout reutilizada em tentativas com resultado incerto; índice único `(tenant_id, offline_id)` já existia.

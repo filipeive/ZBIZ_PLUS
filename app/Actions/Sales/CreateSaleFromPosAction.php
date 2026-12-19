@@ -75,7 +75,9 @@ class CreateSaleFromPosAction
                     $product,
                     $item['unit_price'] ?? null,
                     $user,
-                    "items.{$index}.unit_price"
+                    "items.{$index}.unit_price",
+                    $item['price_override_reason'] ?? null,
+                    "items.{$index}.price_override_reason"
                 );
 
                 $lineGross = SalePricingService::lineGross($resolved['price'], $qtyDec);

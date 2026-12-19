@@ -23,7 +23,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - Só o super admin pode atribuir o papel `super_admin` (utilizadores e perfil).
 - Pesquisa de funcionários, listas de dívidas, pesquisa global e relatório de despesas limitados ao tenant.
 - Cotações passam a exigir `create_sales`/`view_sales`; conversão protegida contra dupla submissão.
-- Preço de venda decidido pelo servidor (POS, POS offline, API v1, venda manual): um preço diferente do preço efectivo do produto exige a nova permissão `override_price` (por defeito só gerente e admin) e fica auditado com utilizador, tenant, valor autorizado, valor aplicado e motivo.
+- Preço de venda decidido pelo servidor (POS, POS offline, API v1, venda manual): um preço diferente do preço efectivo do produto exige a nova permissão `override_price` (por defeito só gerente e admin) e um motivo obrigatório, e fica auditado com utilizador, tenant, valor autorizado, valor aplicado e motivo.
 - Descontos exigem a nova permissão `apply_discount` (por defeito gerente, caixa e staff, como antes) e nunca excedem a linha nem o subtotal; o total não pode ficar negativo. A definição "Permitir Descontos no POS" passa a ser aplicada no servidor.
 - Desconto pós-venda (web e API) exige `edit_sales` e `apply_discount`; valores acima da linha ou do subtotal são recusados em vez de limitados em silêncio; vendas sem preço original ou com desconto global não distribuído são recusadas para não corromper o total.
 
@@ -33,6 +33,8 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - POS reutiliza a chave de idempotência em novas tentativas, evitando vendas duplicadas quando a resposta se perde.
 - Vendas POS e API registam `original_unit_price` com o preço aplicado (antes 0 no POS), evitando que um desconto pós-venda zerasse o total.
 - Totais de linha do POS calculados em aritmética decimal (bcmath), sem erros de arredondamento de `float`.
+- Venda manual: totais e distribuição do desconto geral em decimal, com os cêntimos residuais repartidos de forma exacta (antes a soma das linhas podia diferir do total em 1 cêntimo).
+- Venda manual sem `customer_phone` ou `notes` no pedido dava erro; os campos passam a ser opcionais.
 
 ### Added
 - Tabela `sale_adjustment_audits` (migração aditiva) e modelo `SaleAdjustmentAudit` com `BelongsToTenant`.

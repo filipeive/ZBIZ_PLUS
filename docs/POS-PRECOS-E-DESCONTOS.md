@@ -8,7 +8,7 @@ O browser deixa de decidir o preço. Em cada venda o servidor calcula o **preço
 
 - Preço autorizado = preço efectivo do produto (`Product::effective_price`): preço de promoção quando a promoção está activa, senão o preço de venda.
 - Comparação a 2 casas decimais. Preço omitido (só API v1) = preço autorizado.
-- Preço diferente (para cima ou para baixo) só é aceite se o utilizador tiver `override_price`. Caso contrário a venda é recusada com 422 e nada é gravado (venda, stock, razão financeiro).
+- Preço diferente (para cima ou para baixo) só é aceite se o utilizador tiver `override_price` **e** indicar um motivo (`price_override_reason`, obrigatório, validado no servidor). Caso contrário a venda é recusada com 422 e nada é gravado (venda, stock, razão financeiro).
 - Toda a alteração aceite fica em `sale_adjustment_audits`.
 
 ## Permissões
@@ -48,13 +48,17 @@ As personalizações de papéis por tenant substituem a lista por defeito. Para 
 | `channel` | `pos`, `pos_offline`, `api`, `manual`, `post_sale` |
 | `authorized_value` / `applied_value` | Valor antes / depois (preço unitário ou total) |
 | `amount` | Diferença aplicada |
-| `reason` | Motivo opcional enviado pelo utilizador |
+| `reason` | Motivo: obrigatório nas alterações de preço; opcional nos descontos |
 
 Modelo com `BelongsToTenant`: cada tenant só vê os seus registos.
 
 ## Aritmética
 
 `SalePricingService` usa bcmath: dinheiro com 2 casas (arredondamento half-up), quantidades com 3 casas. Exemplo verificado: 3 × 33,33 = 99,99.
+
+Na venda manual, o desconto geral é repartido pelas linhas em cêntimos inteiros, proporcionalmente ao valor ainda não descontado de cada linha (método do maior resto, `SalePricingService::allocate`). A soma das partes é exactamente o desconto, nenhuma linha fica negativa e a soma dos totais das linhas é igual ao total da venda. Antes, com `float`, podia perder-se ou ganhar-se um cêntimo (ex.: 1,00 repartido dava 1,01).
+
+Nota: a proporção passou a ser sobre o valor ainda não descontado da linha (antes era sobre o valor bruto). Sem descontos de linha, o resultado é igual.
 
 ## Vendas offline
 
@@ -67,10 +71,13 @@ Recalcula o total a partir dos itens. Para não corromper vendas existentes, é 
 - algum item não tem `original_unit_price` (vendas POS anteriores a esta correcção);
 - o desconto da venda difere da soma dos descontos dos itens (desconto global POS não distribuído, ou desconto aplicado pela API).
 
+## Interface (venda manual)
+
+"Ajustar preço" e "Editar Preços" pedem o motivo, que segue no carrinho (`price_override_reason`). Sem motivo, a alteração é cancelada no ecrã; o servidor recusa-a de qualquer forma.
+
 ## Limitações conhecidas
 
 - Cotações, encomendas e vendas a crédito (`DebtController`) ainda aceitam preço do cliente.
-- A distribuição do desconto geral na venda manual ainda usa `float`.
 - O valor pago ainda é elevado em silêncio ao total (tratado em C3).
 - Desconto pós-venda pela API v1 não sincroniza o razão financeiro (comportamento anterior, mantido).
 - A API v1 resolve o tenant por `user->tenant_id`.

@@ -200,11 +200,11 @@ class SaleController extends Controller
                     'tenant_id' => $tenantId,
                     'branch_id' => $branchId,
                     'user_id' => $userId,
-                    'customer_name' => $validated['customer_name'] ?: 'Cliente Avulso',
-                    'customer_phone' => $validated['customer_phone'],
+                    'customer_name' => ($validated['customer_name'] ?? null) ?: 'Cliente Avulso',
+                    'customer_phone' => $validated['customer_phone'] ?? null,
                     'payment_method' => $validated['payment_method'],
                     'amount_paid' => (float)($validated['amount_paid'] ?? 0),
-                    'notes' => $validated['notes'],
+                    'notes' => $validated['notes'] ?? null,
                     'sale_date' => $saleDate,
                     'subtotal' => 0, // Será calculado
                     'discount_amount' => 0, // Será calculado
@@ -213,9 +213,11 @@ class SaleController extends Controller
                     'discount_reason' => $generalDiscountReason,
                 ]);
 
-                $subtotal = 0;
-                $totalItemDiscount = 0; // Desconto APENAS de itens
+                $subtotal = '0.00';
+                $totalItemDiscount = '0.00'; // Desconto APENAS de itens
                 $createdSaleItems = []; // Array para guardar itens criados
+                $lineNets = [];
+                $lineQuantities = [];
                 $pricing = app(SalePricingService::class);
                 $actor = auth()->user();
                 $priceOverrides = [];
@@ -229,19 +231,31 @@ class SaleController extends Controller
                         throw new \Exception("Stock insuficiente para {$product->name}. Disponível: {$product->stock_quantity}");
                     }
 
-                    // C1: preço diferente do autorizado (preço efectivo, promoção incluída) exige override_price.
-                    $resolved = $pricing->resolveUnitPrice($product, $item['unit_price'], $actor, "items.{$index}.unit_price");
+                    // C1: preço diferente do autorizado (preço efectivo, promoção incluída) exige
+                    // override_price e um motivo.
+                    $resolved = $pricing->resolveUnitPrice(
+                        $product,
+                        $item['unit_price'],
+                        $actor,
+                        "items.{$index}.unit_price",
+                        $item['price_override_reason'] ?? null,
+                        "items.{$index}.price_override_reason"
+                    );
 
-                    $saleUnitPrice = (float) $resolved['price'];
+                    // Cálculos em decimal (bcmath), sem float.
+                    $saleUnitPrice = $resolved['price'];
+                    $tablePrice = SalePricingService::money($product->selling_price);
                     // Preço de tabela como referência do desconto de item; se o preço praticado
                     // for superior, passa a ser a referência (evita subtotal inferior ao total).
-                    $originalUnitPrice = max((float) $product->selling_price, $saleUnitPrice);
+                    $originalUnitPrice = SalePricingService::compare($saleUnitPrice, $tablePrice) > 0 ? $saleUnitPrice : $tablePrice;
                     $quantity = $item['quantity'];
+                    $quantityDec = SalePricingService::quantity($quantity);
 
-                    // Calcular desconto APENAS a nível de item
-                    $itemDiscountAmount = ($originalUnitPrice - $saleUnitPrice) * $quantity;
-                    $itemDiscountPercentage = $originalUnitPrice > 0 ? 
-                        (($originalUnitPrice - $saleUnitPrice) / $originalUnitPrice) * 100 : 0;
+                    $lineGross = SalePricingService::lineGross($originalUnitPrice, $quantityDec);
+                    $lineNet = SalePricingService::lineGross($saleUnitPrice, $quantityDec);
+                    // Desconto APENAS a nível de item (preço praticado abaixo do de tabela)
+                    $itemDiscountAmount = SalePricingService::sub($lineGross, $lineNet);
+                    $hasItemDiscount = SalePricingService::compare($itemDiscountAmount, '0') > 0;
 
                     $saleItem = SaleItem::create([
                         'tenant_id' => $tenantId,
@@ -251,19 +265,21 @@ class SaleController extends Controller
                         'quantity' => $quantity,
                         'original_unit_price' => $originalUnitPrice,
                         'unit_price' => $saleUnitPrice, // Preço com desconto de item
-                        'total_price' => $saleUnitPrice * $quantity,
-                        'discount_amount' => max(0, $itemDiscountAmount), // Guarda desconto de item
-                        'discount_percentage' => $itemDiscountAmount > 0 ? $itemDiscountPercentage : null,
-                        'discount_type' => $itemDiscountAmount > 0 ? 'item_level' : null,
-                        'discount_reason' => $itemDiscountAmount > 0 ? 'Desconto aplicado no item' : null,
+                        'total_price' => $lineNet,
+                        'discount_amount' => $itemDiscountAmount, // Guarda desconto de item
+                        'discount_percentage' => $hasItemDiscount ? SalePricingService::ratioPercent($itemDiscountAmount, $lineGross) : null,
+                        'discount_type' => $hasItemDiscount ? 'item_level' : null,
+                        'discount_reason' => $hasItemDiscount ? 'Desconto aplicado no item' : null,
                     ]);
 
                     // Atualizar stock usando o método centralizado (lida com produtos vinculados)
                     $product->updateStock($quantity, 'out', $userId, 'Venda', $sale->id);
                     
-                    $subtotal += $originalUnitPrice * $quantity; // Subtotal é sempre baseado no preço original
-                    $totalItemDiscount += max(0, $itemDiscountAmount);
+                    $subtotal = SalePricingService::add($subtotal, $lineGross); // Subtotal é sempre baseado no preço original
+                    $totalItemDiscount = SalePricingService::add($totalItemDiscount, $itemDiscountAmount);
                     $createdSaleItems[] = $saleItem; // Adicionar ao array
+                    $lineNets[] = $lineNet;
+                    $lineQuantities[] = $quantityDec;
 
                     if ($resolved['overridden']) {
                         $priceOverrides[] = [$saleItem, $product, $resolved, $quantity, $item['price_override_reason'] ?? null];
@@ -271,65 +287,72 @@ class SaleController extends Controller
                 }
 
                 // --- ETAPA 2: CALCULAR DESCONTO GERAL ---
-                $generalDiscountAmount = 0;
-                if ($generalDiscountValue > 0) {
-                    if ($generalDiscountType === 'percentage') {
+                $generalDiscountAmount = '0.00';
+                if (SalePricingService::compare(SalePricingService::money($generalDiscountValue), '0') > 0) {
+                    $generalDiscountAmount = $generalDiscountType === 'percentage'
                         // Desconto geral é sobre o subtotal
-                        $generalDiscountAmount = ($subtotal * $generalDiscountValue) / 100;
-                    } else {
-                        $generalDiscountAmount = $generalDiscountValue;
-                    }
+                        ? SalePricingService::percentage($subtotal, $generalDiscountValue)
+                        : SalePricingService::money($generalDiscountValue);
                 }
-                
+                $hasGeneralDiscount = SalePricingService::compare($generalDiscountAmount, '0') > 0;
+
                 // C2: desconto geral exige apply_discount e não pode exceder o que resta do subtotal.
-                if ($generalDiscountAmount > 0) {
+                if ($hasGeneralDiscount) {
                     $pricing->assertCanDiscount($actor, current_tenant(), false, 'general_discount');
                     $pricing->assertSaleDiscount(
-                        SalePricingService::sub(SalePricingService::money($subtotal), SalePricingService::money($totalItemDiscount)),
-                        SalePricingService::money($generalDiscountAmount),
+                        SalePricingService::sub($subtotal, $totalItemDiscount),
+                        $generalDiscountAmount,
                         'general_discount'
                     );
                 }
 
                 // Desconto total final
-                $totalDiscountAmount = $totalItemDiscount + $generalDiscountAmount;
+                $totalDiscountAmount = SalePricingService::add($totalItemDiscount, $generalDiscountAmount);
 
-                // --- ETAPA 3: (A CORREÇÃO) DISTRIBUIR O DESCONTO GERAL PELOS ITENS ---
-                if ($generalDiscountAmount > 0 && $subtotal > 0) {
-                    foreach ($createdSaleItems as $saleItem) {
-                        // Calcular a proporção deste item no subtotal
-                        $itemSubtotal = $saleItem->original_unit_price * $saleItem->quantity;
-                        $itemProportion = $itemSubtotal / $subtotal;
-                        
-                        // Calcular a parte do desconto geral para este item
-                        $itemGeneralDiscount = $generalDiscountAmount * $itemProportion;
+                // --- ETAPA 3: DISTRIBUIR O DESCONTO GERAL PELOS ITENS ---
+                // Em cêntimos, proporcional ao valor ainda não descontado de cada linha (nenhuma
+                // linha fica negativa); os cêntimos residuais vão para os maiores restos, pelo
+                // que a soma das partes é exactamente o desconto geral.
+                if ($hasGeneralDiscount) {
+                    $shares = SalePricingService::allocate($generalDiscountAmount, $lineNets);
 
-                        // Adicionar o desconto geral ao desconto de item já existente
-                        $newItemTotalDiscount = $saleItem->discount_amount + $itemGeneralDiscount;
-                        
-                        // Recalcular o preço unitário e total final do item
-                        $newUnitPrice = $saleItem->original_unit_price - ($newItemTotalDiscount / $saleItem->quantity);
-                        $newTotalPrice = $newUnitPrice * $saleItem->quantity;
+                    foreach ($createdSaleItems as $i => $saleItem) {
+                        $share = $shares[$i];
+                        if (SalePricingService::compare($share, '0') === 0) {
+                            continue;
+                        }
 
-                        // Atualizar o item da venda
+                        $newItemTotalDiscount = SalePricingService::add(SalePricingService::money($saleItem->discount_amount), $share);
+                        $newTotalPrice = SalePricingService::sub($lineNets[$i], $share);
+
                         $saleItem->update([
                             'discount_amount' => $newItemTotalDiscount,
-                            'unit_price' => $newUnitPrice,
+                            // Informativo: o valor exacto da linha é total_price.
+                            'unit_price' => SalePricingService::divide($newTotalPrice, $lineQuantities[$i]),
                             'total_price' => $newTotalPrice,
-                            'discount_type' => $saleItem->discount_amount > 0 ? 'mixed' : 'general',
+                            'discount_percentage' => SalePricingService::ratioPercent(
+                                $newItemTotalDiscount,
+                                SalePricingService::lineGross(SalePricingService::money($saleItem->original_unit_price), $lineQuantities[$i])
+                            ),
+                            'discount_type' => SalePricingService::compare(SalePricingService::money($saleItem->discount_amount), '0') > 0 ? 'mixed' : 'general',
                             'discount_reason' => trim(($saleItem->discount_reason ?? '') . ' + Desconto geral')
                         ]);
                     }
                 }
                 
                 // --- ETAPA 4: ATUALIZAR A VENDA PRINCIPAL COM OS TOTAIS FINAIS ---
-                $finalTotal = $subtotal - $totalDiscountAmount;
-                $amountPaid = isset($validated['amount_paid']) ? (float)$validated['amount_paid'] : ($validated['payment_method'] === 'credit' ? 0.00 : $finalTotal);
-                if ($validated['payment_method'] !== 'credit' && $amountPaid < $finalTotal) {
+                $finalTotal = SalePricingService::sub($subtotal, $totalDiscountAmount);
+                $isCredit = $validated['payment_method'] === 'credit';
+                $amountPaid = isset($validated['amount_paid'])
+                    ? SalePricingService::money($validated['amount_paid'])
+                    : ($isCredit ? '0.00' : $finalTotal);
+                if (!$isCredit && SalePricingService::compare($amountPaid, $finalTotal) < 0) {
                     $amountPaid = $finalTotal;
                 }
-                $changeAmount = ($validated['payment_method'] === 'credit') ? 0.00 : max(0, $amountPaid - $finalTotal);
-                $invType = ($validated['payment_method'] === 'credit') ? 'invoice' : 'cash_invoice';
+                $changeAmount = $isCredit || SalePricingService::compare($amountPaid, $finalTotal) <= 0
+                    ? '0.00'
+                    : SalePricingService::sub($amountPaid, $finalTotal);
+                $invType = $isCredit ? 'invoice' : 'cash_invoice';
 
                 $sale->update([
                     'subtotal' => $subtotal,
@@ -339,7 +362,7 @@ class SaleController extends Controller
                     'change_amount' => $changeAmount,
                     'invoice_type' => $sale->invoice_type ?? $invType,
                     'invoice_number' => $sale->invoice_number ?? Sale::generateNextInvoiceNumber($tenantId, $invType),
-                    'discount_percentage' => $subtotal > 0 ? ($totalDiscountAmount / $subtotal) * 100 : null,
+                    'discount_percentage' => SalePricingService::ratioPercent($totalDiscountAmount, $subtotal),
                 ]);
 
                 if ($validated['payment_method'] === 'credit') {
@@ -366,7 +389,7 @@ class SaleController extends Controller
                     ]);
                 }
 
-                if ($generalDiscountAmount > 0) {
+                if ($hasGeneralDiscount) {
                     $pricing->audit([
                         'tenant_id'        => $tenantId,
                         'branch_id'        => $branchId,
@@ -382,7 +405,7 @@ class SaleController extends Controller
                 }
 
                 // Log detalhado
-                if ($totalDiscountAmount > 0) {
+                if (SalePricingService::compare($totalDiscountAmount, '0') > 0) {
                     Log::info("Venda #{$sale->id} - Descontos aplicados", [
                         'subtotal' => $subtotal,
                         'desconto_total' => $totalDiscountAmount,

@@ -61,6 +61,94 @@ class SalePricingService
         return bccomp($a, $b, self::SCALE);
     }
 
+    /** Percentagem de uma base: base × percentagem / 100, arredondado a 2 casas. */
+    public static function percentage(string $base, mixed $percent): string
+    {
+        return self::round(bcdiv(bcmul($base, self::toDecimalString($percent), 10), '100', 10), self::SCALE);
+    }
+
+    /** Que percentagem `part` representa de `base` (2 casas); null se a base for zero. */
+    public static function ratioPercent(string $part, string $base): ?string
+    {
+        if (bccomp($base, '0', self::SCALE) === 0) {
+            return null;
+        }
+
+        return self::round(bcdiv(bcmul($part, '100', 10), $base, 10), self::SCALE);
+    }
+
+    /** Divide um valor por uma quantidade (ex.: preço unitário a partir do total), 2 casas. */
+    public static function divide(string $amount, string $divisor): string
+    {
+        if (bccomp($divisor, '0', 6) === 0) {
+            return self::money($amount);
+        }
+
+        return self::round(bcdiv($amount, $divisor, 10), self::SCALE);
+    }
+
+    /**
+     * Distribui `amount` pelas linhas na proporção de `weights`, em cêntimos inteiros
+     * (método do maior resto). A soma das partes é exactamente `amount` e nenhuma parte
+     * excede o respectivo peso quando `amount` ≤ soma dos pesos.
+     *
+     * @param  array<int|string, string>  $weights  valores monetários ≥ 0
+     * @return array<int|string, string>
+     */
+    public static function allocate(string $amount, array $weights): array
+    {
+        $amount = self::money($amount);
+        $total = '0.00';
+        foreach ($weights as $weight) {
+            $total = self::add($total, self::money($weight));
+        }
+
+        $shares = array_map(fn () => '0.00', $weights);
+
+        if (bccomp($amount, '0', 2) <= 0 || bccomp($total, '0', 2) <= 0) {
+            return $shares;
+        }
+
+        if (bccomp($amount, $total, 2) > 0) {
+            throw new \DomainException("Não é possível distribuir {$amount} por linhas que somam {$total}.");
+        }
+
+        $amountCents = bcmul($amount, '100', 0);
+        $totalCents = bcmul($total, '100', 0);
+        $allocated = '0';
+        $remainders = [];
+
+        foreach ($weights as $key => $weight) {
+            $weightCents = bcmul(self::money($weight), '100', 0);
+            $exact = bcdiv(bcmul($amountCents, $weightCents, 0), $totalCents, 10);
+            $floor = bcadd($exact, '0', 0); // truncar (valores positivos)
+            $shares[$key] = $floor;
+            $allocated = bcadd($allocated, $floor, 0);
+            $remainders[$key] = bcsub($exact, $floor, 10);
+        }
+
+        // Cêntimos residuais para os maiores restos (empate: ordem original).
+        $left = (int) bcsub($amountCents, $allocated, 0);
+        $order = array_keys($remainders);
+        usort($order, function ($a, $b) use ($remainders, $order) {
+            $cmp = bccomp($remainders[$b], $remainders[$a], 10);
+
+            return $cmp !== 0 ? $cmp : array_search($a, $order, true) <=> array_search($b, $order, true);
+        });
+
+        foreach ($order as $key) {
+            if ($left <= 0) {
+                break;
+            }
+            if (bccomp($remainders[$key], '0', 10) > 0) {
+                $shares[$key] = bcadd($shares[$key], '1', 0);
+                $left--;
+            }
+        }
+
+        return array_map(fn ($cents) => bcdiv($cents, '100', 2), $shares);
+    }
+
     protected static function toDecimalString(mixed $value): string
     {
         if ($value === null || $value === '') {
@@ -117,10 +205,16 @@ class SalePricingService
      *
      * @return array{price: string, authorized: string, overridden: bool}
      *
-     * @throws ValidationException quando o preço difere sem `override_price`.
+     * @throws ValidationException quando o preço difere sem `override_price`, ou sem motivo.
      */
-    public function resolveUnitPrice(Product $product, mixed $requested, ?User $user, string $field): array
-    {
+    public function resolveUnitPrice(
+        Product $product,
+        mixed $requested,
+        ?User $user,
+        string $field,
+        ?string $reason = null,
+        ?string $reasonField = null
+    ): array {
         $authorized = $this->authorizedUnitPrice($product);
 
         if ($requested === null || $requested === '') {
@@ -141,6 +235,14 @@ class SalePricingService
             throw ValidationException::withMessages([
                 $field => "O preço de «{$product->name}» ({$price} MT) não corresponde ao preço autorizado "
                     ."({$authorized} MT). Actualize o carrinho ou peça a um utilizador autorizado para alterar o preço.",
+            ]);
+        }
+
+        // Motivo obrigatório sempre que o preço autorizado é alterado (decisão 2026-12-19).
+        if (trim((string) $reason) === '') {
+            throw ValidationException::withMessages([
+                ($reasonField ?? $field) => "Indique o motivo da alteração do preço de «{$product->name}» "
+                    ."({$authorized} MT → {$price} MT).",
             ]);
         }
 
