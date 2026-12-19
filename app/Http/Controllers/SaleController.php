@@ -343,15 +343,15 @@ class SaleController extends Controller
                 // --- ETAPA 4: ATUALIZAR A VENDA PRINCIPAL COM OS TOTAIS FINAIS ---
                 $finalTotal = SalePricingService::sub($subtotal, $totalDiscountAmount);
                 $isCredit = $validated['payment_method'] === 'credit';
-                $amountPaid = isset($validated['amount_paid'])
-                    ? SalePricingService::money($validated['amount_paid'])
-                    : ($isCredit ? '0.00' : $finalTotal);
-                if (!$isCredit && SalePricingService::compare($amountPaid, $finalTotal) < 0) {
-                    $amountPaid = $finalTotal;
-                }
-                $changeAmount = $isCredit || SalePricingService::compare($amountPaid, $finalTotal) <= 0
-                    ? '0.00'
-                    : SalePricingService::sub($amountPaid, $finalTotal);
+                // C3: valor recebido omitido = pagamento exacto (a pronto) ou sem entrada (crédito);
+                // indicado = validado contra o total do servidor, sem elevação silenciosa.
+                $settlement = app(\App\Services\Sales\SalePaymentService::class)->settle(
+                    $validated['payment_method'],
+                    $finalTotal,
+                    $validated['amount_paid'] ?? ($isCredit ? '0.00' : $finalTotal)
+                );
+                $amountPaid = $settlement['amount_paid'];
+                $changeAmount = $settlement['change_amount'];
                 $invType = $isCredit ? 'invoice' : 'cash_invoice';
 
                 $sale->update([
@@ -533,13 +533,24 @@ class SaleController extends Controller
         $validated = $request->validate([
             'customer_name' => 'nullable|string|max:100',
             'customer_phone' => 'nullable|string|max:20',
-            'payment_method' => 'required|in:cash,card,transfer,credit',
+            'payment_method' => 'required|in:cash,card,transfer,credit,mpesa,emola',
             'notes' => 'nullable|string|max:500',
         ]);
 
+        // C3: passar de/para crédito pela edição deixaria a dívida e o razão inconsistentes
+        // (a venda pareceria paga com a dívida activa, ou o recebimento desapareceria).
+        if ($validated['payment_method'] !== $sale->payment_method
+            && ($validated['payment_method'] === 'credit' || $sale->payment_method === 'credit')) {
+            return redirect()->back()
+                ->withErrors(['payment_method' => 'Não é possível alterar uma venda de/para crédito pela edição. Registe os pagamentos no módulo de dívidas.'])
+                ->withInput();
+        }
+
         try {
-            $sale->update($validated);
-            $this->financialService->syncSaleTransaction($sale->fresh());
+            DB::transaction(function () use ($sale, $validated) {
+                $sale->update($validated);
+                $this->financialService->syncSaleTransaction($sale->fresh());
+            });
 
             return redirect()->route('sales.show', $sale)
                 ->with('success', 'Venda atualizada com sucesso.');

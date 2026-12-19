@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\Financial\FinancialLedgerService;
 use App\Services\Inventory\StockManagerService;
 use App\Services\Pharmacy\PharmacyBatchService;
+use App\Services\Sales\SalePaymentService;
 use App\Services\Sales\SalePricingService;
 use Illuminate\Support\Facades\DB;
 
@@ -143,16 +144,15 @@ class CreateSaleFromPosAction
                 $taxExemptionReason = 'Isento nos termos do artigo 9 do CIVA';
             }
 
-            $amountPaid = (float) $validated['amount_paid'];
-            if ($validated['payment_method'] !== 'credit' && $amountPaid < $totalAmount) {
-                if (in_array($validated['payment_method'], ['card', 'mpesa', 'emola', 'cash'], true)) {
-                    $amountPaid = max($amountPaid, $totalAmount);
-                }
-            }
-
-            $changeAmount = ($validated['payment_method'] === 'credit')
-                ? 0.00
-                : max(0, $amountPaid - $totalAmount);
+            // C3: o valor pago é validado contra o total calculado no servidor (sem elevação
+            // silenciosa); pagamento insuficiente devolve 422 e nada é gravado.
+            $settlement = app(SalePaymentService::class)->settle(
+                $validated['payment_method'],
+                $totalAmount,
+                $validated['amount_paid']
+            );
+            $amountPaid = $settlement['amount_paid'];
+            $changeAmount = $settlement['change_amount'];
 
             // 2. Resolver Cliente (escopo estrito por tenant)
             $customer = null;

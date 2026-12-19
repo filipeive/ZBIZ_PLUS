@@ -160,6 +160,11 @@ class ApplySaleDiscountAction
      */
     protected function assertRecalculable(Sale $sale): void
     {
+        // C3: numa venda a crédito o desconto alteraria o total sem acertar a dívida.
+        if ($sale->payment_method === 'credit') {
+            throw new \DomainException('Venda a crédito: o desconto pós-venda alteraria o total sem acertar a dívida. Ajuste através do módulo de dívidas.');
+        }
+
         $items = $sale->items()->get();
 
         foreach ($items as $item) {

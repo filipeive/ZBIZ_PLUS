@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Debt;
+use App\Models\DebtPayment;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Services\FinancialService;
+use App\Services\Sales\SalePaymentService;
 use App\Models\SaleAdjustmentAudit;
 use App\Services\Sales\SalePricingService;
 use App\Models\Product;
@@ -14,6 +18,9 @@ use Illuminate\Support\Facades\DB;
 
 class SaleController extends Controller
 {
+    /** Meios de pagamento aceites pela API (inalterado). */
+    private const PAYMENT_METHODS = ['cash', 'mpesa', 'emola', 'visa', 'transfer', 'credit'];
+
     private function tenantId(Request $request): ?int
     {
         return $request->user()?->tenant_id;
@@ -71,6 +78,8 @@ class SaleController extends Controller
             'items.*.quantity'   => 'required|integer|min:1',
             'items.*.unit_price' => 'nullable|numeric|min:0',
             'items.*.price_override_reason' => 'nullable|string|max:255',
+            // C3: opcional; omitido = pagamento exacto (a pronto) ou sem entrada (crédito).
+            'amount_paid'     => 'nullable|numeric|min:0',
         ]);
 
         // C1: o servidor é a autoridade do preço. Validar antes de abrir a transacção,
@@ -158,7 +167,29 @@ class SaleController extends Controller
                 }
             }
 
-            $sale->update(['subtotal' => $subtotal, 'total_amount' => $subtotal]);
+            // C3: valor pago validado contra o total do servidor (422 e rollback se insuficiente).
+            $total = SalePricingService::money($subtotal);
+            $isCredit = $data['payment_method'] === 'credit';
+            $settlement = app(SalePaymentService::class)->settle(
+                $data['payment_method'],
+                $total,
+                $data['amount_paid'] ?? ($isCredit ? '0.00' : $total)
+            );
+
+            $sale->update([
+                'subtotal'      => $total,
+                'total_amount'  => $total,
+                'amount_paid'   => $settlement['amount_paid'],
+                'change_amount' => $settlement['change_amount'],
+            ]);
+
+            // Consistência financeira (igual aos outros canais): a pronto → recebimento no
+            // razão; a crédito → dívida (e entrada, se houver). Antes a API não lançava nada.
+            if ($isCredit) {
+                $this->createCreditDebt($sale->fresh(), $settlement['amount_paid'], $request->user()?->id);
+            } else {
+                app(FinancialService::class)->syncSaleTransaction($sale->fresh());
+            }
 
             return response()->json(['message' => 'Venda registada.', 'data' => $sale->load('items.product')], 201);
         });
@@ -168,17 +199,84 @@ class SaleController extends Controller
     {
         $data = $request->validate([
             'notes'          => 'nullable|string',
-            'payment_method' => 'sometimes|string',
+            'payment_method' => 'sometimes|string|in:' . implode(',', self::PAYMENT_METHODS),
         ]);
-        $sale->update($data);
-        return response()->json(['message' => 'Venda atualizada.', 'data' => $sale]);
+
+        $this->changePaymentMethod($sale, $data);
+
+        return response()->json(['message' => 'Venda atualizada.', 'data' => $sale->fresh()]);
     }
 
     public function updatePaymentStatus(Request $request, Sale $sale): JsonResponse
     {
-        $request->validate(['payment_method' => 'required|string']);
-        $sale->update(['payment_method' => $request->payment_method]);
-        return response()->json(['message' => 'Método de pagamento atualizado.', 'data' => $sale]);
+        $data = $request->validate(['payment_method' => 'required|string|in:' . implode(',', self::PAYMENT_METHODS)]);
+
+        $this->changePaymentMethod($sale, $data);
+
+        return response()->json(['message' => 'Método de pagamento atualizado.', 'data' => $sale->fresh()]);
+    }
+
+    /**
+     * C3: o cliente não pode declarar uma venda paga. Passar de/para crédito exige o fluxo de
+     * dívidas (a dívida e o razão ficariam inconsistentes); entre meios a pronto o
+     * recebimento é relançado na conta correcta.
+     */
+    private function changePaymentMethod(Sale $sale, array $data): void
+    {
+        $newMethod = $data['payment_method'] ?? $sale->payment_method;
+
+        if ($newMethod !== $sale->payment_method && ($newMethod === 'credit' || $sale->payment_method === 'credit')) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'payment_method' => 'Não é possível alterar uma venda de/para crédito por esta via. Registe os pagamentos no módulo de dívidas.',
+            ]);
+        }
+
+        DB::transaction(function () use ($sale, $data, $newMethod) {
+            $methodChanged = $newMethod !== $sale->payment_method;
+            $sale->update($data);
+
+            if ($methodChanged) {
+                app(FinancialService::class)->syncSaleTransaction($sale->fresh());
+            }
+        });
+    }
+
+    /** Dívida da venda a crédito criada pela API, com a mesma regra do POS. */
+    private function createCreditDebt(Sale $sale, string $initialPayment, ?int $userId): void
+    {
+        $remaining = SalePricingService::sub(SalePricingService::money($sale->total_amount), $initialPayment);
+        $hasEntry = SalePricingService::compare($initialPayment, '0') > 0;
+        $status = SalePricingService::compare($remaining, '0') <= 0 ? 'paid' : ($hasEntry ? 'partially_paid' : 'active');
+
+        $debt = Debt::create([
+            'tenant_id'        => $sale->tenant_id,
+            'branch_id'        => $sale->branch_id,
+            'user_id'          => $userId,
+            'customer_id'      => $sale->customer_id,
+            'customer_name'    => $sale->customer_name,
+            'sale_id'          => $sale->id,
+            'original_amount'  => $sale->total_amount,
+            'remaining_amount' => $remaining,
+            'debt_date'        => now()->toDateString(),
+            'due_date'         => now()->addDays(30)->toDateString(),
+            'status'           => $status,
+            'description'      => "Venda a crédito API #{$sale->id}",
+        ]);
+
+        if ($hasEntry) {
+            $payment = DebtPayment::create([
+                'debt_id'        => $debt->id,
+                'user_id'        => $userId,
+                'amount'         => $initialPayment,
+                'payment_method' => 'cash',
+                'payment_date'   => now(),
+                'notes'          => "Entrada inicial da venda a crédito API #{$sale->id}",
+            ]);
+
+            app(FinancialService::class)->syncDebtPaymentTransaction($payment);
+        }
+
+        $sale->customer?->recalculateDebt();
     }
 
     public function applyDiscount(Request $request, Sale $sale): JsonResponse
@@ -197,6 +295,7 @@ class SaleController extends Controller
             : SalePricingService::money(bcdiv(bcmul($subtotal, SalePricingService::money($request->input('discount_percentage', 0)), 6), '100', 6));
 
         app(SalePricingService::class)->assertSaleDiscount($subtotal, $discount, 'discount_amount');
+        $this->assertDiscountableSale($sale);
 
         $totalBefore = SalePricingService::money($sale->total_amount);
         $total = SalePricingService::sub($subtotal, $discount);
@@ -220,15 +319,52 @@ class SaleController extends Controller
                 'amount'           => $discount,
                 'reason'           => $request->input('discount_reason'),
             ]);
+
+            // C3: o razão acompanha o novo total (como no desconto pós-venda web).
+            app(FinancialService::class)->syncSaleTransaction($sale->fresh());
         });
 
         return response()->json(['message' => 'Desconto aplicado.', 'data' => $sale->fresh()]);
     }
 
-    public function removeDiscount(Sale $sale): JsonResponse
+    public function removeDiscount(Request $request, Sale $sale): JsonResponse
     {
-        $sale->update(['discount_amount' => 0, 'discount_percentage' => null, 'total_amount' => $sale->subtotal]);
+        $this->assertDiscountableSale($sale);
+
+        DB::transaction(function () use ($sale, $request) {
+            $totalBefore = SalePricingService::money($sale->total_amount);
+            $removed = SalePricingService::money($sale->discount_amount);
+            $sale->update(['discount_amount' => 0, 'discount_percentage' => null, 'total_amount' => $sale->subtotal]);
+
+            app(SalePricingService::class)->audit([
+                'tenant_id'        => $sale->tenant_id,
+                'branch_id'        => $sale->branch_id,
+                'sale_id'          => $sale->id,
+                'user_id'          => $request->user()?->id,
+                'type'             => SaleAdjustmentAudit::TYPE_SALE_DISCOUNT,
+                'channel'          => 'api',
+                'authorized_value' => $totalBefore,
+                'applied_value'    => SalePricingService::money($sale->total_amount),
+                'amount'           => '-' . $removed,
+                'reason'           => 'Remoção do desconto',
+            ]);
+
+            app(FinancialService::class)->syncSaleTransaction($sale->fresh());
+        });
+
         return response()->json(['message' => 'Desconto removido.']);
+    }
+
+    /**
+     * Venda a crédito: o desconto alteraria o total sem acertar a dívida; recusar.
+     */
+    private function assertDiscountableSale(Sale $sale): void
+    {
+        if ($sale->payment_method === 'credit') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'discount_amount' => 'Venda a crédito: o desconto pós-venda alteraria o total sem acertar a dívida. Ajuste através do módulo de dívidas.',
+            ]);
+        }
     }
 
     public function createDebt(Request $request, Sale $sale): JsonResponse
@@ -238,7 +374,12 @@ class SaleController extends Controller
 
     public function destroy(Sale $sale): JsonResponse
     {
-        $sale->delete();
+        DB::transaction(function () use ($sale) {
+            // C3: estornar o recebimento no razão (antes ficava órfão).
+            app(FinancialService::class)->reverseTransactionsForReference(Sale::class, $sale->id, $sale->tenant_id);
+            $sale->delete();
+        });
+
         return response()->json(['message' => 'Venda eliminada.']);
     }
 }

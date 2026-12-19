@@ -503,6 +503,11 @@
                 if (!paymentMethodSelect || !cashTenderedRow) return;
                 const isCash = paymentMethodSelect.value === 'cash';
                 cashTenderedRow.style.display = isCash ? 'grid' : 'none';
+                // C3: fora do numerário o valor recebido não é indicado (o servidor assume o
+                // pagamento exacto); evita enviar um valor antigo que seria recusado.
+                if (!isCash && amountPaidInput) {
+                    amountPaidInput.value = '';
+                }
 
                 if (isCash && amountPaidInput && changeDisplay) {
                     const totals = calculateTotals();
