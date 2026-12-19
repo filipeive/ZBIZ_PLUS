@@ -18,7 +18,20 @@ class Setting extends Model
      */
     public static function get($key, $default = null)
     {
-        $setting = self::where('key', $key)->first();
+        $tenantId = self::currentTenantId();
+
+        // Definição do tenant actual tem precedência; depois a global (tenant_id nulo).
+        // Nunca devolve a definição de outro tenant.
+        $setting = self::where('key', $key)
+            ->where(function ($query) use ($tenantId) {
+                $query->whereNull('tenant_id');
+                if ($tenantId !== null) {
+                    $query->orWhere('tenant_id', $tenantId);
+                }
+            })
+            ->orderByRaw('CASE WHEN tenant_id IS NULL THEN 1 ELSE 0 END')
+            ->first();
+
         return $setting ? $setting->value : $default;
     }
 
@@ -34,8 +47,14 @@ class Setting extends Model
     public static function set($key, $value, $group = 'general', $type = 'string')
     {
         return self::updateOrCreate(
-            ['key' => $key],
+            ['tenant_id' => self::currentTenantId(), 'key' => $key],
             ['value' => $value, 'group' => $group, 'type' => $type]
         );
+    }
+
+    protected static function currentTenantId(): ?int
+    {
+        return app(\App\Services\TenantContext::class)->getTenantId()
+            ?? (auth()->check() ? auth()->user()->tenant_id : null);
     }
 }

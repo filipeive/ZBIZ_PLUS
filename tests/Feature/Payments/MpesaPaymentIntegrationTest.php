@@ -111,6 +111,33 @@ class MpesaPaymentIntegrationTest extends TestCase
         $this->assertEquals('active', $this->tenant->fresh()->status);
     }
 
+    public function test_mpesa_webhook_activates_subscription_without_any_tenant_in_context(): void
+    {
+        // Pedido externo real: nenhum tenant no contexto, nenhum utilizador autenticado.
+        // Com o TenantScope a falhar fechado, a subscrição tem de ser obtida explicitamente.
+        $plan = Plan::where('slug', 'pro')->first();
+        $sub = Subscription::create(['tenant_id' => $this->tenant->id, 'plan_id' => $plan->id, 'status' => 'past_due']);
+        $payment = SubscriptionPayment::create([
+            'tenant_id' => $this->tenant->id, 'subscription_id' => $sub->id, 'amount' => 2950.00,
+            'currency' => 'MZN', 'payment_method' => 'mpesa', 'mpesa_phone' => '258841234567',
+            'mpesa_transaction_id' => 'TX-MPESA-GUEST', 'receipt_number' => 'SUB-GUEST', 'status' => 'pending',
+        ]);
+
+        app(TenantContext::class)->setTenant(null);
+
+        $this->withHeaders(['X-Mpesa-Webhook-Secret' => $this->webhookSecret])
+            ->postJson('/api/webhooks/mpesa', [
+                'output_ResponseCode' => 'INS-0', 'output_TransactionID' => 'TX-MPESA-GUEST',
+                'output_Amount' => '2950.00', 'third_party_ref' => 'SUB-GUEST',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertEquals('completed', $payment->fresh()->status);
+        $this->assertEquals('active', Subscription::withoutGlobalScopes()->find($sub->id)->status);
+        $this->assertEquals('active', $this->tenant->fresh()->status);
+    }
+
     public function test_mpesa_webhook_idempotency_prevents_duplicate_processing(): void
     {
         $plan = Plan::where('slug', 'starter')->first();

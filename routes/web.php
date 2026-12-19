@@ -58,7 +58,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::post('/demo-login', [AuthController::class, 'demoLogin'])->name('demo.login');
 
 // ===== PROTECTED ROUTES =====
-Route::middleware(['auth', 'permissions', 'temp.password', 'subscription'])->group(function () {
+Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 'subscription'])->group(function () {
     // Dashboard - Acesso para todos os usuários logados
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index')->middleware('permissions:view_dashboard');
     Route::get('/dash', [DashboardController::class, 'index'])->name('dashboard');

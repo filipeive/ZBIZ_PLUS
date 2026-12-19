@@ -9,12 +9,20 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ## [Unreleased]
 
 ### Security
+- `TenantScope` falha fechado: num pedido HTTP sem tenant resolvido, consultas a modelos com `BelongsToTenant` não devolvem linhas (antes devolviam as de todos os tenants). Consola e filas mantêm o comportamento anterior.
+- Novo middleware `tenant.required`: utilizador autenticado sem tenant (não super admin) recebe 403 nas rotas de tenant (web e API).
+- Modo suporte exige super admin e `support_owner_id` igual ao utilizador; sessões inválidas são descartadas e registadas. Início e fim do modo suporte ficam em log.
+- `current_tenant_id` da sessão só é aceite para super admin.
+- `RestaurantTable` e `CashShiftAudit` passam a usar `BelongsToTenant`.
+- `Setting::get/set` deixam de ler ou escrever definições de outro tenant.
+- Teste de arquitectura para modelos com `tenant_id` sem scope.
 - Gestão de utilizadores isolada por tenant: rotas `/users/{user}` devolvem 404 para utilizadores de outro tenant; antes um admin de tenant podia editar qualquer utilizador, incluindo o super admin.
 - Só o super admin pode atribuir o papel `super_admin` (utilizadores e perfil).
 - Pesquisa de funcionários, listas de dívidas, pesquisa global e relatório de despesas limitados ao tenant.
 - Cotações passam a exigir `create_sales`/`view_sales`; conversão protegida contra dupla submissão.
 
 ### Fixed
+- Webhook M-Pesa obtém a subscrição explicitamente pela chave do pagamento (necessário com o scope a falhar fechado).
 - Editar utilizador com nova senha, desactivar utilizador e invalidar senhas temporárias davam erro SQL (coluna `used` inexistente).
 - POS reutiliza a chave de idempotência em novas tentativas, evitando vendas duplicadas quando a resposta se perde.
 

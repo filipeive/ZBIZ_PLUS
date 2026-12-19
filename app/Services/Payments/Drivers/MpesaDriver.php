@@ -263,7 +263,12 @@ class MpesaDriver
                 'paid_at' => now(),
             ]);
 
-            $sub = $existingPayment->subscription;
+            // Webhook externo: não há tenant no contexto (o TenantScope falharia fechado).
+            // A subscrição é obtida pela chave estrangeira do pagamento já validado, do mesmo tenant.
+            $sub = $existingPayment->subscription()
+                ->withoutGlobalScopes()
+                ->where('tenant_id', $existingPayment->tenant_id)
+                ->first();
             if ($sub) {
                 $sub->update([
                     'status'                 => 'active',

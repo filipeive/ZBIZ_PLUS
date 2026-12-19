@@ -32,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'tenant'        => \App\Http\Middleware\IdentifyTenant::class,
+            'tenant.required' => \App\Http\Middleware\EnsureTenantResolved::class,
             'owner'         => \App\Http\Middleware\EnsureOwnerAccess::class,
             'feature'       => \App\Http\Middleware\EnsurePlanFeature::class,
             'subscription'  => \App\Http\Middleware\CheckSubscriptionStatus::class,

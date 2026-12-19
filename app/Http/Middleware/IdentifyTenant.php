@@ -7,20 +7,53 @@ use App\Models\Tenant;
 use App\Services\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 class IdentifyTenant
 {
+    /** Chaves de sessão que só um super admin pode ter. */
+    public const SUPPORT_SESSION_KEYS = ['is_support_mode', 'support_owner_id'];
+
     public function handle(Request $request, Closure $next): Response
     {
         $context = app(TenantContext::class);
 
+        // Durante o pedido HTTP o TenantScope falha "fechado" sem tenant resolvido.
+        $previousEnforcing = $context->isEnforcing();
+        $context->setEnforcing(true);
+
+        try {
+            $this->resolve($request, $context);
+
+            return $next($request);
+        } finally {
+            $context->setEnforcing($previousEnforcing);
+        }
+    }
+
+    protected function resolve(Request $request, TenantContext $context): void
+    {
         $tenant = null;
         $user = $request->user() ?? auth('sanctum')->user() ?? auth()->user();
+        $isSuperAdmin = $user && $user->isSuperAdmin();
 
-        // Support mode must resolve the selected tenant before the owner's tenant.
-        if (session('is_support_mode') && session()->has('current_tenant_id')) {
-            $tenant = Tenant::find(session()->get('current_tenant_id'));
+        // Modo suporte: só é válido para o super admin que o iniciou.
+        // Qualquer outro utilizador (ou sessão sem utilizador) perde as chaves de suporte.
+        if (session('is_support_mode')) {
+            $validSupport = $isSuperAdmin
+                && (int) session('support_owner_id') === (int) $user->id
+                && session()->has('current_tenant_id');
+
+            if ($validSupport) {
+                $tenant = Tenant::find(session()->get('current_tenant_id'));
+            }
+
+            if (!$validSupport || !$tenant) {
+                $this->clearSupportSession($user);
+            }
+        } elseif (session()->has('support_owner_id')) {
+            session()->forget('support_owner_id');
         }
 
         // 1. Resolve from Authenticated User (Web or Sanctum API)
@@ -28,13 +61,14 @@ class IdentifyTenant
             $tenant = Tenant::find($user->tenant_id);
         }
 
-        // 2. Resolve from Session (for switches or impersonation)
-        if (!$tenant && session()->has('current_tenant_id')) {
+        // 2. Resolve from Session: apenas para super admin. Um utilizador ligado a um tenant
+        //    resolve sempre pelo seu tenant_id; um utilizador sem tenant não herda tenant da sessão.
+        if (!$tenant && $isSuperAdmin && session()->has('current_tenant_id')) {
             $tenant = Tenant::find(session()->get('current_tenant_id'));
         }
 
         // 3. Resolve from Header (API calls: X-Tenant-ID / X-Tenant-Slug) — only when not bound to a regular tenant user
-        if (!$tenant && (!$user || $user->isSuperAdmin())) {
+        if (!$tenant && (!$user || $isSuperAdmin)) {
             if ($request->hasHeader('X-Tenant-ID')) {
                 $tenant = Tenant::find($request->header('X-Tenant-ID'));
             } elseif ($request->hasHeader('X-Tenant-Slug')) {
@@ -86,7 +120,17 @@ class IdentifyTenant
                 session()->put('current_branch_id', $branch->id);
             }
         }
+    }
 
-        return $next($request);
+    protected function clearSupportSession($user): void
+    {
+        $hadTenant = session('current_tenant_id');
+
+        session()->forget(array_merge(self::SUPPORT_SESSION_KEYS, ['current_tenant_id', 'current_branch_id']));
+
+        Log::warning('Sessão de modo suporte inválida descartada.', [
+            'user_id' => $user?->id,
+            'session_tenant_id' => $hadTenant,
+        ]);
     }
 }

@@ -12,10 +12,39 @@ Optou-se pelo modelo de banco de dados único com isolamento lógico estrito por
 * Facilidade para cópias de segurança automatizadas.
 
 ## 2. MECANISMO DE ISOLAMENTO
-1. **Trait `BelongsToTenant`:**
-   * Aplica automaticamente o `addGlobalScope` com `where('tenant_id', current_tenant_id())`.
-   * Preenche automaticamente o `tenant_id` no hook `creating`.
-2. **Middleware `IdentifyTenant`:**
-   * Identifica o tenant ativo através do subdomínio (ex: `empresa.zbizplus.co.mz`), sessão ou chave de API.
-3. **Testes de Vazamento de Dados (*Tenant Isolation Tests*):**
-   * Cobertura de testes garantindo que requisições forçadas com IDs de outros tenants retornem 404.
+1. **Trait `BelongsToTenant` + `App\Scopes\TenantScope`:**
+   * Preenche automaticamente `tenant_id` (e `branch_id`, quando aplicável) no hook `creating`.
+   * O scope global decide, por esta ordem:
+     1. Bypass explícito (`TenantContext::withoutTenant(fn () => ...)`) → sem filtro.
+     2. Tenant resolvido (contexto ou `tenant_id` do utilizador autenticado) → `where tenant_id = ?`.
+     3. Super admin autenticado sem tenant (consola do dono) → sem filtro (âmbito de plataforma).
+     4. **Pedido HTTP sem tenant resolvido → falha fechado: nenhuma linha (`1 = 0`).**
+     5. Consola, filas e seeders fora de pedido HTTP → sem filtro (comportamento anterior). Estes caminhos devem filtrar `tenant_id` explicitamente ou usar `withoutTenant`.
+   * O modo "enforcing" é activado pelo `IdentifyTenant` só durante o pedido e reposto no fim (`finally`).
+2. **Middleware `IdentifyTenant`** (grupos `web` e `api`), ordem de resolução:
+   1. Modo suporte — só se o utilizador for super admin **e** `support_owner_id` for o seu id. Caso contrário as chaves `is_support_mode`, `support_owner_id`, `current_tenant_id` e `current_branch_id` são removidas da sessão e o evento é registado (`Log::warning`, sem dados sensíveis).
+   2. `tenant_id` do utilizador autenticado (web ou Sanctum).
+   3. `current_tenant_id` da sessão — **só para super admin**. Um utilizador sem tenant não herda tenant da sessão.
+   4. Cabeçalhos `X-Tenant-ID` / `X-Tenant-Slug` — só sem utilizador ou para super admin.
+   5. Subdomínio.
+3. **Middleware `tenant.required`** (`EnsureTenantResolved`), aplicado ao grupo protegido de `routes/web.php` e ao grupo `auth:sanctum` de `routes/api.php`: utilizador autenticado, não super admin, sem tenant resolvido → **403**.
+4. **Modo suporte:** iniciado e terminado apenas em `Owner\TenantControlCenterController` (`impersonate` / `leaveImpersonate`, ambos exigem super admin). Início e fim ficam registados em log (`support_owner_id`, `tenant_id`, IP).
+5. **Modelos com `tenant_id` sem o trait** — excepções justificadas, verificadas por `tests/Feature/Security/TenantModelArchitectureTest.php` (um modelo novo com `tenant_id` sem trait nem justificação faz o teste falhar):
+
+   | Modelo | Motivo |
+   |---|---|
+   | `User` | Autenticação consulta utilizadores sem tenant; controllers filtram com `ensureSameTenant`. |
+   | `Branch` | `IdentifyTenant` filtra explicitamente; a consola do dono lista todas. |
+   | `SaleItem`, `OrderItem`, `DebtItem` | Linhas filhas acedidas pelo pai (com scope); dados antigos podem ter `tenant_id` nulo. |
+   | `Notification` | Inclui notificações de plataforma; consultas filtram por `user_id`. |
+   | `Setting` | Inclui definições globais (`tenant_id` nulo). `Setting::get/set` usam o tenant actual e só recorrem à definição global. |
+   | `UserActivity` | Registos de login/logout criados sem `tenant_id`. |
+   | `LicenseKey`, `LicenseAuditLog` | Dados de plataforma (consola do dono e sincronização por licença). |
+
+6. **Pedidos externos sem tenant** (webhooks, sincronização por licença) devem obter registos por chave explícita com `withoutGlobalScopes()` e `where('tenant_id', ...)`. Exemplo: o webhook M-Pesa obtém a subscrição pela chave do pagamento validado.
+7. **Testes de isolamento:** `tests/Feature/Security/` — `TenantIsolationFailClosedTest`, `SupportModeAuthorizationTest`, `TenantModelArchitectureTest`, `CrossTenantUserAccessTest`, `QuotationAuthorizationTest`.
+
+## 3. LIMITAÇÕES CONHECIDAS
+* Fora de pedidos HTTP (comandos Artisan, jobs em fila) o scope não falha fechado; cada comando deve filtrar por tenant.
+* O route model binding corre antes do `IdentifyTenant`. Para utilizadores de tenant o scope usa o `tenant_id` do utilizador; para o super admin em modo suporte o binding não é limitado ao tenant suportado.
+* Utilizadores não super admin com `tenant_id` nulo deixam de aceder às rotas de tenant (403). Antes de publicar em produção, confirmar com uma consulta só de leitura que não existem contas nessa situação.

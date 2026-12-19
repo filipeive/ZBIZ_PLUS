@@ -30,14 +30,15 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 - **Correcção:** `create_sales` para criar/converter, `view_sales` para ler; bloqueio de linha na conversão.
 - **Aceitação:** `tests/Feature/Security/QuotationAuthorizationTest.php`.
 
-### 1.5 Scope de tenant falha aberto — NEEDS IMPROVEMENT · P0 · **requer aprovação**
-- **Local:** `app/Scopes/TenantScope.php`; 19 modelos sem `BelongsToTenant`.
-- **Risco:** qualquer nova consulta sem `where('tenant_id')` volta a expor dados.
-- **Proposta:** ver Auditoria C.1.
-- **Aceitação:** teste de arquitectura; pedido autenticado sem tenant devolve 403 em rotas de tenant.
+### 1.5 Scope de tenant falha aberto — IMPLEMENTED (ramo `feature/security-data-integrity`) · P0
+- **Antes:** sem tenant resolvido, modelos com `BelongsToTenant` devolviam dados de todos os tenants.
+- **Correcção:** `TenantScope` falha fechado em pedidos HTTP (fora do super admin); middleware `tenant.required` devolve 403 a utilizador autenticado sem tenant; `RestaurantTable` e `CashShiftAudit` com trait; `Setting::get/set` limitados ao tenant; webhook M-Pesa obtém a subscrição por chave explícita.
+- **Aceitação:** `tests/Feature/Security/TenantIsolationFailClosedTest.php`, `TenantModelArchitectureTest.php` (lista de excepções justificadas em `docs/05_MULTI_TENANCY.md`).
+- **Restante:** consola e filas continuam sem falha fechada (filtro explícito por comando).
 
-### 1.6 Modo suporte confia apenas na sessão — NEEDS IMPROVEMENT · P2 · **requer aprovação**
-- **Local:** `app/Http/Middleware/IdentifyTenant.php`.
+### 1.6 Modo suporte confia apenas na sessão — IMPLEMENTED (ramo `feature/security-data-integrity`) · P2
+- **Correcção:** `IdentifyTenant` só aceita modo suporte para super admin com `support_owner_id` igual ao seu id; caso contrário limpa as chaves e regista. `current_tenant_id` da sessão só vale para super admin. Início e fim do modo suporte registados em log.
+- **Aceitação:** `tests/Feature/Security/SupportModeAuthorizationTest.php`.
 
 ### 1.7 Regras `exists` sem tenant — PARTIALLY IMPLEMENTED · P2
 - Corrigido: finanças (conta, filial), consultas entre filiais, funcionário em dívidas.

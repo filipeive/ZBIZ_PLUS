@@ -11,6 +11,13 @@ class TenantContext
     protected ?Branch $branch = null;
     protected bool $bypass = false;
 
+    /**
+     * Quando activo (durante um pedido HTTP), o TenantScope falha "fechado":
+     * sem tenant resolvido, as consultas a modelos com BelongsToTenant não devolvem linhas.
+     * Fora de pedidos HTTP (consola, filas, seeders) mantém-se o comportamento anterior.
+     */
+    protected bool $enforcing = false;
+
     public function setTenant(?Tenant $tenant): self
     {
         $this->tenant = $tenant;
@@ -57,6 +64,17 @@ class TenantContext
     public function isBypassed(): bool
     {
         return $this->bypass;
+    }
+
+    public function setEnforcing(bool $enforcing): self
+    {
+        $this->enforcing = $enforcing;
+        return $this;
+    }
+
+    public function isEnforcing(): bool
+    {
+        return $this->enforcing;
     }
 
     public function withoutTenant(callable $callback)

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Billing\LicenseService;
 use App\Services\SmsService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -177,6 +178,12 @@ class TenantControlCenterController extends Controller
         $mainBranch = $tenant->branches()->where('is_main', true)->first() ?? $tenant->branches()->first();
         session(['current_branch_id' => $mainBranch?->id]);
 
+        Log::info('Modo suporte iniciado.', [
+            'support_owner_id' => auth()->id(),
+            'tenant_id' => $tenant->id,
+            'ip' => request()->ip(),
+        ]);
+
         return redirect()->route('dashboard.index')
             ->with('success', "A aceder ao ambiente da empresa: {$tenant->name} (Modo Suporte)");
     }
@@ -185,7 +192,14 @@ class TenantControlCenterController extends Controller
     {
         $this->authorizeOwner();
 
+        $tenantId = session('current_tenant_id');
+
         session()->forget(['is_support_mode', 'support_owner_id', 'current_tenant_id', 'current_branch_id']);
+
+        Log::info('Modo suporte terminado.', [
+            'support_owner_id' => auth()->id(),
+            'tenant_id' => $tenantId,
+        ]);
 
         return redirect()->route('owner.tenants.index')->with('success', 'Saiu do modo suporte.');
     }

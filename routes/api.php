@@ -46,7 +46,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     // ==========================================
     // PROTECTED API ROUTES
     // ==========================================
-    Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
+    Route::middleware(['auth:sanctum', 'tenant', 'tenant.required'])->group(function () {
         
         // ==========================================
         // AUTH USER INFO
