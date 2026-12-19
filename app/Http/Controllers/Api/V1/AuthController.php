@@ -52,26 +52,29 @@ class AuthController extends Controller
     }
 
     /**
-     * Register a new user.
+     * Registo público de contas — DESACTIVADO (C9.5).
+     *
+     * Não existia nenhum cliente desta rota e ela criava utilizadores em qualquer
+     * tenant indicado no pedido, devolvendo um token. Contas novas são criadas
+     * apenas por provisionamento interno autorizado: o administrador da empresa
+     * (UserController, permissão manage_users) ou o registo web de uma empresa nova.
+     *
+     * A resposta é sempre a mesma e o pedido não é validado, para não permitir
+     * enumerar emails nem tenants. As tentativas ficam registadas sem dados sensíveis.
      */
     public function register(Request $request): JsonResponse
     {
-        $request->validate([
-            'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users',
-            'password' => 'required|string|min:8|confirmed',
+        \Illuminate\Support\Facades\Log::warning('Tentativa de registo público na API recusada', [
+            'ip'               => $request->ip(),
+            'user_agent'       => \Illuminate\Support\Str::limit((string) $request->userAgent(), 120),
+            'authenticated'    => $request->bearerToken() !== null,
+            'tenant_requested' => $request->filled('tenant_id'),
+            'email_sha256'     => $request->filled('email') ? hash('sha256', strtolower(trim((string) $request->input('email')))) : null,
         ]);
 
-        $user = User::create([
-            'name'      => $request->name,
-            'email'     => $request->email,
-            'password'  => Hash::make($request->password),
-            'tenant_id' => $request->tenant_id,
-        ]);
-
-        $token = $user->createToken('api-token')->plainTextToken;
-
-        return response()->json(['token' => $token, 'user' => $user], 201);
+        return response()->json([
+            'message' => 'O registo público de contas não está disponível. Peça ao administrador da sua empresa que crie a sua conta.',
+        ], 403);
     }
 
     /**

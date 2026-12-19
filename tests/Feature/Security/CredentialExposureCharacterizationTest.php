@@ -237,17 +237,16 @@ class CredentialExposureCharacterizationTest extends TestCase
         $this->assertFileExists($this->tmpStorage . '/app/backups/' . $foreign);
     }
 
-    /** C8-11: o registo público da API cria um utilizador em qualquer tenant e devolve um token Sanctum. */
-    public function test_c8_11_public_api_register_accepts_arbitrary_tenant_id(): void
+    /** C8-11 — CORRIGIDO em C9.5 (expectativa invertida): o registo público da API está desactivado. */
+    public function test_c8_11_public_api_register_is_disabled(): void
     {
-        $res = $this->postJson('/api/v1/auth/register', [
+        $this->postJson('/api/v1/auth/register', [
             'name' => 'Intruso', 'email' => 'intruso@c8.invalid',
             'password' => 'password-c8-x', 'password_confirmation' => 'password-c8-x',
             'tenant_id' => $this->tenantB->id,
-        ])->assertCreated();
+        ])->assertForbidden()->assertJsonMissingPath('token');
 
-        $this->assertNotEmpty($res->json('token'));
-        $this->assertSame($this->tenantB->id, (int) User::where('email', 'intruso@c8.invalid')->value('tenant_id'));
+        $this->assertDatabaseMissing('users', ['email' => 'intruso@c8.invalid']);
     }
 
     /** C8-12: tokens Sanctum não expiram e a mudança de senha não revoga os outros tokens. */
