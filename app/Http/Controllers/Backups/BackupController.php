@@ -79,7 +79,7 @@ class BackupController extends Controller
     private function pushRecord(Request $request, BackupRecord $record, CloudBackupUploader $uploader): RedirectResponse
     {
         // O cofre da nuvem é por empresa: um dump de plataforma (todas as empresas) nunca é enviado.
-        if ($record->isPlatform() || !$record->tenant_id) {
+        if (!$record->isTenantOwned()) {
             return $this->back('error', 'Backups de plataforma não são enviados para o cofre de uma empresa.');
         }
 

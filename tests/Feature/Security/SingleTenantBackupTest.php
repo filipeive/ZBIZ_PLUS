@@ -69,15 +69,30 @@ class SingleTenantBackupTest extends TestCase
         $this->assertSame(0, BackupRecord::count());
     }
 
+    /**
+     * C11.8 (C10-F08): um ficheiro antigo já não é atribuído automaticamente à empresa. Continua
+     * recuperável: a plataforma classifica-o explicitamente e só então o administrador o vê.
+     */
     public function test_existing_backups_of_a_single_tenant_installation_remain_recoverable(): void
     {
-        File::put($this->tmpStorage . '/app/backups/backup_t' . $this->tenant->id . '_2026-01-01.sql', "-- old\n");
+        $name = 'backup_t' . $this->tenant->id . '_2026-01-01.sql';
+        File::put($this->tmpStorage . '/app/backups/' . $name, "-- old\n");
+        $hash = hash_file('sha256', $this->tmpStorage . '/app/backups/' . $name);
 
-        $this->actingAs($this->admin)->get('/settings?tab=backups')->assertSee('backup_t' . $this->tenant->id . '_2026-01-01.sql');
+        $this->actingAs($this->admin)->get('/settings?tab=backups')->assertDontSee($name);
         $record = BackupRecord::firstOrFail();
-        $this->assertSame('tenant', $record->scope);
+        $this->assertSame('unclassified', $record->scope);
         $this->assertSame('legacy', $record->source);
+        $this->actingAs($this->admin)->get("/settings/backups/{$record->uuid}/download")->assertNotFound();
+
+        $this->artisan('zbiz:backups:classify', [
+            'uuid' => $record->uuid, '--tenant' => $this->tenant->id, '--attest' => true, '--note' => 'conteúdo verificado',
+        ])->expectsConfirmation("Classificar {$name} como backup da empresa {$this->tenant->id} ({$this->tenant->name})?", 'yes')
+            ->assertExitCode(0);
+
+        $this->actingAs($this->admin)->get('/settings?tab=backups')->assertSee($name);
         $this->actingAs($this->admin)->get("/settings/backups/{$record->uuid}/download")->assertOk();
+        $this->assertSame($hash, hash_file('sha256', $this->tmpStorage . '/app/backups/' . $name), 'ficheiro inalterado');
     }
 
     public function test_cli_push_sends_tenant_backup_with_configured_destination(): void

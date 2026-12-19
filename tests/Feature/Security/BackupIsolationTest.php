@@ -74,7 +74,8 @@ class BackupIsolationTest extends TestCase
         $this->actAsTenantUser($this->adminA)->get('/settings?tab=backups')->assertOk()
             ->assertViewHas('backups', []);
 
-        $this->assertSame(3, BackupRecord::where('scope', 'platform')->whereNull('tenant_id')->count());
+        // C11.8: sem prova de propriedade ficam "unclassified" (só plataforma), com sha256 registado.
+        $this->assertSame(3, BackupRecord::where('scope', 'unclassified')->whereNull('tenant_id')->whereNotNull('sha256')->count());
         foreach ($files as $i => $f) {
             $this->assertSame($hashes[$i], hash_file('sha256', $this->tmpStorage . '/app/backups/' . $f), 'Ficheiro histórico alterado');
         }

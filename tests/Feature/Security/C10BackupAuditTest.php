@@ -104,40 +104,40 @@ class C10BackupAuditTest extends TestCase
     }
 
     /**
-     * CARACTERIZAÇÃO C10-F08: com uma só empresa, um ficheiro antigo sem registo é adoptado
-     * como backup do tenant sem inspecção do conteúdo (pode ser um dump de quando havia
-     * várias empresas, ou copiado de outro servidor) e fica descarregável pelo administrador.
+     * C10-F08 (corrigido no C11.8): com uma só empresa, um ficheiro antigo sem registo fica
+     * "unclassified" (só plataforma) e não é descarregável pelo administrador até ser classificado.
      */
-    public function test_characterization_legacy_file_is_adopted_as_tenant_backup_without_content_proof(): void
+    public function test_c10_f08_legacy_file_is_not_adopted_as_tenant_backup(): void
     {
-        [$tenant, $admin] = $this->soleTenantInstall();
+        [, $admin] = $this->soleTenantInstall();
         File::put($this->tmpStorage . '/app/backups/backup_old_multi_company.sql', "-- dump com dados de OUTRA-EMPRESA-C10\n");
 
-        $records = app(BackupService::class)->visibleTo($admin);
-
-        $this->assertCount(1, $records);
-        $this->assertSame('tenant', $records[0]->scope);
-        $this->assertSame($tenant->id, $records[0]->tenant_id);
-        $this->actingAs($admin)->get("/settings/backups/{$records[0]->uuid}/download")->assertOk();
+        $this->assertCount(0, app(BackupService::class)->visibleTo($admin));
+        $record = \App\Models\BackupRecord::firstOrFail();
+        $this->assertSame('unclassified', $record->scope);
+        $this->assertNull($record->tenant_id);
+        $this->actingAs($admin)->get("/settings/backups/{$record->uuid}/download")->assertNotFound();
     }
 
     /**
-     * CARACTERIZAÇÃO C10-E4: a classificação "tenant" ignora linhas sem tenant_id (ex.: o
-     * super admin da plataforma, definições globais) que o dump completo também contém.
+     * C10-E4 (corrigido no C11.8): com linhas sem tenant (ex.: o super admin da plataforma) o
+     * dump completo é um backup de plataforma; o administrador da empresa não o cria nem vê.
      */
-    public function test_characterization_sole_tenant_backup_ignores_tenantless_rows(): void
+    public function test_c10_e4_sole_tenant_backup_with_platform_rows_is_platform_scoped(): void
     {
-        [$tenant, $admin] = $this->soleTenantInstall();
+        [, $admin] = $this->soleTenantInstall();
         User::create([
             'tenant_id' => null, 'branch_id' => null,
             'role_id' => Role::firstOrCreate(['name' => 'super_admin'], ['guard_name' => 'web'])->id,
             'name' => 'Plataforma C10', 'email' => 'owner@c10.invalid', 'password' => Hash::make('owner-c10'), 'is_active' => true,
         ]);
 
-        $record = app(BackupService::class)->create($admin);
+        $this->assertFalse(app(BackupService::class)->canCreate($admin));
+        $this->actingAs($admin)->post('/settings/backups/create')->assertSessionHas('error');
 
-        $this->assertSame('tenant', $record->scope);
-        $this->assertSame($tenant->id, $record->tenant_id);
-        $this->assertGreaterThan(0, User::whereNull('tenant_id')->count());
+        $record = app(BackupService::class)->create(null, 'cli');
+        $this->assertSame('platform', $record->scope);
+        $this->assertNull($record->tenant_id);
+        $this->assertCount(0, app(BackupService::class)->visibleTo($admin));
     }
 }

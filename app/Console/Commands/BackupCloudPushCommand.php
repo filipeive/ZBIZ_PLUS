@@ -50,8 +50,8 @@ class BackupCloudPushCommand extends Command
         }
 
         // O cofre da nuvem é por empresa: um dump de plataforma (todas as empresas) nunca é enviado.
-        if ($record->isPlatform() || !$record->tenant_id) {
-            $this->error('Backup de plataforma (todas as empresas): não é enviado para o cofre de uma empresa.');
+        if (!$record->isTenantOwned()) {
+            $this->error('Backup de plataforma ou sem dono comprovado: não é enviado para o cofre de uma empresa.');
             return 1;
         }
         $tenant = Tenant::find($record->tenant_id);

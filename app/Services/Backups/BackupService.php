@@ -27,8 +27,21 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 class BackupService
 {
-    public function __construct(private readonly DatabaseDumper $dumper)
+    public function __construct(
+        private readonly DatabaseDumper $dumper,
+        private readonly TenantDumpEligibility $eligibility,
+    ) {
+    }
+
+    /**
+     * C11.8: a empresa a que um dump completo pertence, ou null se o dump for da plataforma
+     * (várias empresas, nenhuma, ou dados de plataforma/outras empresas na base de dados).
+     */
+    public function tenantOwningFullDump(): ?Tenant
     {
+        $sole = $this->soleTenant();
+
+        return $sole && $this->eligibility->isEligible($sole) ? $sole : null;
     }
 
     public function directory(): string
@@ -52,12 +65,16 @@ class BackupService
         if ($user->isSuperAdmin()) {
             return true;
         }
-        $sole = $this->soleTenant();
+        $owner = $this->tenantOwningFullDump();
 
-        return $sole !== null && (int) $user->tenant_id === (int) $sole->id;
+        return $owner !== null && (int) $user->tenant_id === (int) $owner->id;
     }
 
-    /** Regista ficheiros existentes sem registo. Não altera os ficheiros. */
+    /**
+     * Regista ficheiros existentes sem registo. Não altera os ficheiros.
+     * C11.8 (C10-F08): sem prova de propriedade, ficam "unclassified" (só a plataforma os vê)
+     * até serem classificados explicitamente com `zbiz:backups:classify`.
+     */
     public function adoptLegacyFiles(): void
     {
         $dir = $this->directory();
@@ -66,28 +83,59 @@ class BackupService
         }
 
         $known = BackupRecord::query()->pluck('filename')->all();
-        $sole = null;
-        $soleResolved = false;
 
         foreach (File::files($dir) as $file) {
             $name = $file->getFilename();
-            if (in_array($name, $known, true) || str_starts_with($name, '.')) {
+            if (in_array($name, $known, true) || str_starts_with($name, '.') || strlen($name) > 191) {
                 continue;
-            }
-            if (!$soleResolved) {
-                $sole = $this->soleTenant();
-                $soleResolved = true;
             }
 
             BackupRecord::query()->firstOrCreate(['filename' => $name], [
                 'uuid'       => (string) Str::uuid(),
-                'scope'      => $sole ? BackupRecord::SCOPE_TENANT : BackupRecord::SCOPE_PLATFORM,
-                'tenant_id'  => $sole?->id,
+                'scope'      => BackupRecord::SCOPE_UNCLASSIFIED,
+                'tenant_id'  => null,
                 'size_bytes' => $file->getSize(),
-                'sha256'     => null,
-                'source'     => 'legacy',
+                'sha256'     => hash_file('sha256', $file->getPathname()) ?: null,
+                'source'     => BackupRecord::SOURCE_LEGACY,
             ]);
         }
+    }
+
+    /**
+     * C11.8: classificação explícita de um backup antigo pela plataforma (CLI).
+     * Não altera o ficheiro; verifica que o conteúdo não mudou desde o registo.
+     */
+    public function classifyLegacy(BackupRecord $record, string $scope, ?Tenant $tenant, string $note): BackupRecord
+    {
+        if (!in_array($record->source, [BackupRecord::SOURCE_LEGACY, BackupRecord::SOURCE_LEGACY_CLASSIFIED], true)) {
+            throw new \InvalidArgumentException('Só backups antigos (legacy) são classificados manualmente.');
+        }
+        if (!in_array($scope, [BackupRecord::SCOPE_PLATFORM, BackupRecord::SCOPE_TENANT], true)
+            || ($scope === BackupRecord::SCOPE_TENANT) !== ($tenant !== null)) {
+            throw new \InvalidArgumentException('Classificação inválida.');
+        }
+        $path = $this->pathFor($record);
+        if (!File::isFile($path)) {
+            throw new \RuntimeException('Ficheiro de backup inexistente.');
+        }
+        $sha = hash_file('sha256', $path);
+        if ($record->sha256 !== null && !hash_equals($record->sha256, (string) $sha)) {
+            throw new \RuntimeException('O conteúdo do ficheiro mudou desde o registo; classificação recusada.');
+        }
+
+        $record->forceFill([
+            'scope'     => $scope,
+            'tenant_id' => $tenant?->id,
+            'sha256'    => $sha,
+            'source'    => BackupRecord::SOURCE_LEGACY_CLASSIFIED,
+        ])->save();
+
+        $this->audit(null, 'backup_classified', $record, sprintf(
+            'Backup antigo %s classificado como %s%s (sha256 %s). Nota: %s',
+            $record->filename, $scope, $tenant ? " do tenant {$tenant->id}" : '', substr((string) $sha, 0, 16), Str::limit($note, 200)
+        ));
+
+        return $record;
     }
 
     /** @return Collection<int, BackupRecord> */
@@ -97,10 +145,13 @@ class BackupService
 
         $query = BackupRecord::query()->latest('id');
         if (!$user->isSuperAdmin()) {
-            $query->where('scope', BackupRecord::SCOPE_TENANT)->where('tenant_id', $user->tenant_id);
+            $query->where('scope', BackupRecord::SCOPE_TENANT)->where('tenant_id', $user->tenant_id)
+                ->where('source', '<>', BackupRecord::SOURCE_LEGACY);
         }
 
-        return $query->get()->filter(fn (BackupRecord $r) => File::isFile($this->pathFor($r)))->values();
+        return $query->get()
+            ->filter(fn (BackupRecord $r) => ($user->isSuperAdmin() || $r->isTenantOwned()) && File::isFile($this->pathFor($r)))
+            ->values();
     }
 
     public function canAccess(User $user, BackupRecord $record): bool
@@ -109,8 +160,7 @@ class BackupService
             return true;
         }
 
-        return $record->scope === BackupRecord::SCOPE_TENANT
-            && $record->tenant_id !== null
+        return $record->isTenantOwned()
             && (int) $record->tenant_id === (int) $user->tenant_id;
     }
 
@@ -140,11 +190,11 @@ class BackupService
     public function create(?User $user, string $source = 'web'): BackupRecord
     {
         if ($user !== null && !$this->canCreate($user)) {
-            throw new AuthorizationException('Em servidores com várias empresas os backups da base de dados são geridos pela plataforma.');
+            throw new AuthorizationException('Esta base de dados contém dados de outras empresas ou da plataforma: os backups completos são geridos pela plataforma.');
         }
 
-        $sole = $this->soleTenant();
-        $tenant = $sole;
+        // C11.8 (C10-E4): só é backup do tenant se a base de dados só tiver dados desse tenant.
+        $tenant = $this->tenantOwningFullDump();
         $scope = $tenant ? BackupRecord::SCOPE_TENANT : BackupRecord::SCOPE_PLATFORM;
 
         File::ensureDirectoryExists($this->directory(), 0750);
@@ -183,7 +233,8 @@ class BackupService
     {
         UserActivity::create([
             'user_id'     => $user?->id,
-            'tenant_id'   => $user?->tenant_id,
+            // C11.8: operações de CLI (sem utilizador) ficam associadas ao dono do backup.
+            'tenant_id'   => $user ? $user->tenant_id : $record?->tenant_id,
             'action'      => $action,
             'model_type'  => $record ? BackupRecord::class : null,
             'model_id'    => $record?->id,

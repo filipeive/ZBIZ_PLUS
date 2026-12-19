@@ -521,3 +521,93 @@ O teste C10-F10 foi invertido (`test_c10_f10_tenant_admin_cannot_read_or_clear_p
 - MariaDB 10.11.14: 55/57 nos testes de sync, licenciamento e C11.7. As 2 falhas são as pré-existentes já registadas no C10: fixture de `LocalCloudSyncTest` com `license_keys.plan_id` sem plano (FK), sem relação com o C11.7.
 
 **Achado lateral (servidor):** o ingest devolve `'error' => $e->getMessage()` por registo, o que pode incluir mensagens SQL internas. Proposta: devolver um código estável (`product_not_found`, `invalid_payload`, `internal_error`) e registar o detalhe só no servidor.
+
+---
+
+## C11.8 — Backups fail-closed (C10-F08 e C10-E4)
+
+### Auditoria
+
+| # | Ponto | Antes |
+|---|---|---|
+| 1 | `BackupService::adoptLegacyFiles` | Numa instalação com uma só empresa, **qualquer** ficheiro sem registo em `storage/app/backups` era adoptado como backup **dessa empresa**, sem prova de conteúdo, e ficava descarregável pelo administrador (F08). Podia ser um dump de quando havia várias empresas ou um ficheiro copiado de outro servidor |
+| 2 | `BackupService::create` | "Só uma empresa" era a única condição para um dump completo ser backup do tenant. O dump inclui também linhas sem tenant: contas da plataforma (super admin, com hash da palavra-passe e tokens), chaves de licença por atribuir, auditoria global (E4) |
+| 3 | Registos `legacy` adoptados como `tenant` antes do C11 | Continuavam acessíveis ao tenant |
+| 4 | Envio para a nuvem (web e CLI) | Recusava `platform`, mas aceitava registos `legacy` adoptados automaticamente |
+| 5 | Restauro | **Não existe** funcionalidade de restauro na aplicação (sem rota, controlador ou comando). O restauro é manual (importação do dump pelo operador) |
+| 6 | Backups recebidos na nuvem (`/api/sync/backup-upload`) | Guardados em `storage/app/cloud_backups/tenant_{id}`, fora do directório adoptado. Sem impacto |
+
+### Correcção
+
+- **`TenantDumpEligibility`:** um dump completo só é backup de uma empresa se a instalação tiver uma só empresa **e** nenhuma tabela com `tenant_id` tiver linhas de outro tenant ou sem tenant.
+  - Excepções documentadas:
+    - `backup_records` e `migrations` (metadados);
+    - linhas `tenant_id NULL` de `financial_accounts`: contas-modelo criadas pelas migrações históricas `2026_04_15_120000` e `2026_04_28_120000` em todas as instalações, com saldo 0 e invisíveis aos tenants. Linhas de **outro** tenant nessa tabela continuam a contar.
+  - Caso contrário o dump é `platform`: só o super admin o cria, vê, descarrega ou elimina, e nunca é enviado para o cofre de uma empresa.
+  - **Não se gera uma exportação parcial.** Ou o dump completo é comprovadamente só da empresa, ou é da plataforma.
+- **Ficheiros antigos:**
+  - passam a ser registados como `unclassified` (`tenant_id` NULL, `source = legacy`, com **sha256** calculado no registo) e só a plataforma os vê;
+  - os registos `legacy` adoptados como `tenant` pelo C9.4 deixam de dar acesso ao tenant (`BackupRecord::isTenantOwned()`);
+  - nenhum ficheiro é alterado, movido ou apagado.
+- **Classificação explícita** (`php artisan zbiz:backups:classify`), só na consola do servidor (operador da plataforma):
+  - sem argumentos lista os backups antigos por classificar (uuid, ficheiro, tamanho, início do sha256);
+  - `{uuid} --platform --note="…"` ou `{uuid} --tenant=ID --attest --note="…"`. `--attest` é uma declaração explícita de que o ficheiro só contém dados dessa empresa;
+  - pede confirmação interactiva;
+  - recusa se o ficheiro mudou desde o registo (sha256), se o registo não for antigo, se a empresa não existir, ou se faltar a justificação ou a atestação;
+  - marca `source = legacy_classified` e audita `backup_classified` com o sha256 e a nota.
+- **Envio para a nuvem** (web e `zbiz:backup-cloud-push`): só backups `isTenantOwned()`.
+- **Auditoria** de operações de CLI (sem utilizador): fica associada ao dono do backup, em vez de `tenant_id NULL`, para não criar linhas "de plataforma" numa instalação de uma só empresa.
+
+### Processo de classificação (operador da plataforma)
+
+1. `php artisan zbiz:backups:classify` para listar os ficheiros por classificar.
+2. Inspeccionar o ficheiro **numa cópia** e numa base descartável: que empresas, que contas sem tenant, de quando é.
+3. Se contiver mais do que uma empresa, ou contas e dados da plataforma: `--platform --note="…"`.
+4. Só se contiver exclusivamente dados de uma empresa: `--tenant=ID --attest --note="verificado em <data> por <operador>"`.
+5. Em caso de dúvida, não classificar. O ficheiro continua preservado e acessível à plataforma.
+
+### Restauro
+
+Não há restauro na aplicação. Requisitos para qualquer restauro futuro:
+- usar o `BackupService` (`findForUser`) para a autorização;
+- um tenant só pode restaurar um backup `isTenantOwned()` seu, e nunca um dump `platform` ou `unclassified`, porque isso sobrescreveria dados de outras empresas ou da plataforma;
+- auditar o restauro;
+- exigir um backup prévio do estado actual.
+
+### Compatibilidade e funcionamento offline
+
+- Uma instalação offline típica (uma empresa, sem contas da plataforma) continua a criar, listar, descarregar e enviar os seus backups.
+- Se a instalação tiver uma conta da plataforma (super admin) ou dados de outra empresa, o administrador da empresa recebe "Esta base de dados contém dados de outras empresas ou da plataforma…". Os backups dessa instalação passam a ser feitos pelo operador.
+- Os ficheiros antigos de instalações offline deixam de aparecer ao administrador até o operador os classificar. Continuam preservados.
+- Sem migração: `scope` (string 20) e `source` (string 20) aceitam os novos valores.
+
+### Testes (`tests/Feature/Security/C11BackupOwnershipTest.php`, 11)
+
+**Elegibilidade**
+- Instalação limpa: com as contas-modelo NULL, o backup é do tenant, com sha256, e é descarregável.
+- Uma conta da plataforma torna o dump `platform`: o admin não cria nem descarrega; o super admin consegue.
+- Linhas de outro tenant tornam o dump `platform`.
+- Num servidor com várias empresas o dump é sempre `platform`.
+
+**Ficheiros antigos**
+- Ficam `unclassified` com sha256; o admin recebe 404 em descarregar, eliminar e enviar; o ficheiro fica intacto; a plataforma vê-o.
+- Registos adoptados como tenant pelo C9.4 perdem o acesso do tenant; o envio por CLI é recusado sem pedido HTTP.
+
+**Classificação**
+- A listagem funciona.
+- Faltar destino, nota ou atestação, ou indicar uma empresa inexistente, é recusado.
+- Cancelar não altera nada.
+- A classificação `platform` é auditada e continua só da plataforma.
+- Um ficheiro alterado ou um registo não antigo é recusado.
+
+**Testes actualizados**
+- C10-F08 e C10-E4 invertidos:
+  - `test_c10_f08_legacy_file_is_not_adopted_as_tenant_backup`;
+  - `test_c10_e4_sole_tenant_backup_with_platform_rows_is_platform_scoped`.
+- `BackupIsolationTest`: os ficheiros antigos ficam `unclassified`, com sha256.
+- `SingleTenantBackupTest`: o backup antigo continua recuperável **através da classificação explícita**.
+
+**Resultados**
+- SQLite: 639 aprovados, 3 ignorados.
+- MariaDB 10.11.14: 29/29 (C11.8, C10 de backups, isolamento, instalação de uma empresa, dumper).
+- O backup real do repositório (`storage/app/backups/backup_t1_…sql`) foi verificado por checksum e está inalterado.
