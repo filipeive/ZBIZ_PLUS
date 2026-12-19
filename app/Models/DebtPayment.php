@@ -14,8 +14,12 @@ class DebtPayment extends Model
         'amount',
         'payment_method',
         'payment_date',
-        'notes'
+        'notes',
+        'idempotency_key',
     ];
+
+    /** Verdadeiro quando o pagamento foi devolvido por um pedido repetido (mesma chave). */
+    public bool $wasReplayed = false;
 
     protected $casts = [
         'amount' => 'decimal:2',

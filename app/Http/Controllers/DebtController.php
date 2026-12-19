@@ -368,15 +368,18 @@ class DebtController extends Controller
     public function addPayment(StoreDebtPaymentRequest $request, Debt $debt)
     {
         try {
-            $this->registerDebtPaymentAction->execute(
+            $payment = $this->registerDebtPaymentAction->execute(
                 debt: $debt,
                 data: $request->validated(),
                 userId: auth()->id(),
-                createSaleWhenPaid: $request->boolean('create_sale')
+                createSaleWhenPaid: $request->boolean('create_sale'),
+                idempotencyKey: $request->validated('idempotency_key')
             );
 
             return redirect()->route('debts.show', $debt)
-                ->with('success', 'Pagamento registrado com sucesso!');
+                ->with('success', $payment->wasReplayed
+                    ? 'Este pagamento já tinha sido registado (pedido repetido ignorado).'
+                    : 'Pagamento registrado com sucesso!');
         } catch (\Illuminate\Validation\ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {

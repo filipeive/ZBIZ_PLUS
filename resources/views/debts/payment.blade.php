@@ -55,6 +55,8 @@
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm">
         <form action="{{ route('debts.add-payment', $debt) }}" method="POST" class="space-y-5">
             @csrf
+            {{-- C6.3: uma chave por formulário; um duplo clique ou reenvio não regista dois pagamentos --}}
+            <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', (string) \Illuminate\Support\Str::uuid()) }}">
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>

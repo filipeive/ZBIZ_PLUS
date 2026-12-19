@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Debts;
 
 use App\Models\Debt;
+use App\Models\DebtPayment;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreDebtPaymentRequest extends FormRequest
@@ -33,8 +34,17 @@ class StoreDebtPaymentRequest extends FormRequest
         $debt = $this->route('debt');
         $maxAmount = $debt instanceof Debt ? (float) $debt->remaining_amount : 999999999.99;
 
+        // C6.3: um pedido repetido (mesma chave) não é recusado por o saldo já ter sido
+        // reduzido pelo pedido original; a acção devolve o pagamento original.
+        $key = trim((string) $this->input('idempotency_key', ''));
+        $isReplay = $debt instanceof Debt && $key !== ''
+            && DebtPayment::where('debt_id', $debt->id)->where('idempotency_key', $key)->exists();
+
         return [
-            'amount'         => ['required', 'numeric', 'min:0.01', 'max:' . $maxAmount],
+            'amount'         => $isReplay
+                ? ['required', 'numeric', 'min:0.01']
+                : ['required', 'numeric', 'min:0.01', 'max:' . $maxAmount],
+            'idempotency_key' => ['nullable', 'string', 'max:100'],
             'payment_method' => ['required', 'string', 'in:cash,card,transfer,mpesa,emola'],
             'payment_date'   => ['required', 'date', 'before_or_equal:today'],
             'notes'          => ['nullable', 'string', 'max:500'],

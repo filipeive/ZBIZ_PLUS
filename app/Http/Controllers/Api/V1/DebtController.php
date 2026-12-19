@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Debts\RegisterDebtPaymentAction;
 use App\Http\Controllers\Controller;
 use App\Models\Debt;
+use App\Models\DebtItem;
 use App\Models\DebtPayment;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class DebtController extends Controller
 {
@@ -85,34 +89,62 @@ class DebtController extends Controller
         return response()->json(['message' => 'Dívida atualizada.', 'data' => $debt]);
     }
 
-    public function addPayment(Request $request, Debt $debt): JsonResponse
+    /** Meios de pagamento aceites (iguais aos do formulário web). */
+    private const PAYMENT_METHODS = 'in:cash,card,transfer,mpesa,emola';
+
+    /**
+     * C6.3: o pagamento passa pela mesma acção do web (lock, saldo, razão, idempotência).
+     * Antes: sem lock, sem validação do saldo, sem lançamento no razão e com `tenant_id`
+     * numa coluna inexistente (o pedido falhava com erro SQL).
+     * Chave de idempotência: cabeçalho `Idempotency-Key` ou campo `idempotency_key`.
+     */
+    public function addPayment(Request $request, Debt $debt, RegisterDebtPaymentAction $action): JsonResponse
     {
         $data = $request->validate([
-            'amount'         => 'required|numeric|min:0.01',
-            'payment_method' => 'required|string',
-            'notes'          => 'nullable|string',
+            'amount'          => 'required|numeric|min:0.01',
+            'payment_method'  => 'required|string|' . self::PAYMENT_METHODS,
+            'notes'           => 'nullable|string|max:500',
+            'idempotency_key' => 'nullable|string|max:100',
         ]);
 
-        $payment = DebtPayment::create([
-            'debt_id'        => $debt->id,
-            'tenant_id'      => $debt->tenant_id,
-            'amount'         => $data['amount'],
-            'payment_method' => $data['payment_method'],
-            'payment_date'   => now()->toDateString(),
-            'notes'          => $data['notes'] ?? null,
-        ]);
+        $payment = $action->execute(
+            debt: $debt,
+            data: $data,
+            userId: $request->user()?->id,
+            idempotencyKey: $request->header('Idempotency-Key') ?? ($data['idempotency_key'] ?? null)
+        );
 
-        $remaining = max(0, $debt->remaining_amount - $data['amount']);
-        $status = $remaining == 0 ? 'paid' : 'partial';
-        $debt->update(['remaining_amount' => $remaining, 'status' => $status]);
-
-        return response()->json(['message' => 'Pagamento registado.', 'data' => $payment]);
+        return response()->json([
+            'message'  => $payment->wasReplayed ? 'Pagamento já registado (pedido repetido).' : 'Pagamento registado.',
+            'replayed' => $payment->wasReplayed,
+            'data'     => $payment,
+        ], $payment->wasReplayed ? 200 : 201);
     }
 
-    public function markAsPaid(Debt $debt): JsonResponse
+    /**
+     * C6.3: liquidar exige o meio de pagamento e regista o pagamento do saldo (com lançamento
+     * no razão). Antes a dívida era dada como paga sem pagamento nem recebimento.
+     */
+    public function markAsPaid(Request $request, Debt $debt, RegisterDebtPaymentAction $action): JsonResponse
     {
-        $debt->update(['remaining_amount' => 0, 'status' => 'paid']);
-        return response()->json(['message' => 'Dívida marcada como paga.']);
+        $data = $request->validate([
+            'payment_method'  => 'required|string|' . self::PAYMENT_METHODS,
+            'idempotency_key' => 'nullable|string|max:100',
+        ]);
+
+        $payment = $action->execute(
+            debt: $debt,
+            data: $data + ['notes' => 'Pagamento final - quitação completa'],
+            userId: $request->user()?->id,
+            idempotencyKey: $request->header('Idempotency-Key') ?? ($data['idempotency_key'] ?? null),
+            settleRemaining: true
+        );
+
+        return response()->json([
+            'message'  => $payment->wasReplayed ? 'Dívida já liquidada por este pedido.' : 'Dívida marcada como paga.',
+            'replayed' => $payment->wasReplayed,
+            'data'     => $payment,
+        ]);
     }
 
     public function cancel(Debt $debt): JsonResponse

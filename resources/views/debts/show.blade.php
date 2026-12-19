@@ -322,6 +322,8 @@
 
             <form action="{{ route('debts.add-payment', $debt->id) }}" method="POST" class="space-y-4">
                 @csrf
+                {{-- C6.3: uma chave por formulário; um duplo clique ou reenvio não regista dois pagamentos --}}
+                <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', (string) \Illuminate\Support\Str::uuid()) }}">
                 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
