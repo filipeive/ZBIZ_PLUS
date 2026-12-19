@@ -50,11 +50,12 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 ### 1.8 Rotas de restaurante sem permissão — NEEDS IMPROVEMENT · P2
 - `restaurant/tables` e `restaurant/kitchen` só verificam tipo de negócio e tenant/filial. Um operador de caixa pode criar e apagar mesas.
 
-### 1.9 Credenciais, sync, backups e tokens da API — NEEDS IMPROVEMENT · P0 · **requer aprovação** (C8)
-- Auditoria e plano em [SECURITY-CREDENTIAL-ROTATION.md](SECURITY-CREDENTIAL-ROTATION.md); 12 testes de caracterização (`c8-characterization`) fixam o comportamento actual.
-- Críticos: token mestre de sync com valor literal por omissão no código; token mestre visível nas definições do tenant; "testar ligação"/"enviar backup" enviam o token para um URL do pedido; backups com o dump de todos os tenants listados e descarregáveis por qualquer tenant; registo público da API v1 com `tenant_id` livre.
-- Altos: `verify-license` público devolve PII e o token de sync; serial de licença usado como token de API e guardado/registado em claro; ingest aceita licenças expiradas; tokens Sanctum sem expiração e não revogados na mudança de senha.
-- Rotação: licenças já activadas não dependem da chave de assinatura; falta `kid`/validação dupla e separar `LICENSE_SIGNING_KEY` de `APP_KEY`. Nenhuma credencial foi rodada.
+### 1.9 Credenciais, sync, backups e tokens da API — PARTIALLY IMPLEMENTED (C9 Fase A) · P0 · **rotação requer aprovação**
+- Auditoria e plano: [SECURITY-CREDENTIAL-ROTATION.md](SECURITY-CREDENTIAL-ROTATION.md). Correcções: [SECURITY-HARDENING-PHASE-A.md](SECURITY-HARDENING-PHASE-A.md).
+- Corrigidos (C9): token mestre sem valor por omissão; segredos fora das definições e do JSON (permissão `manage_integrations`); destinos de sync e backup validados no servidor (HTTPS, hosts do operador, sem IPs internos, IP fixado, sem redireccionamentos); backups com propriedade (`backup_records`), dumps de plataforma só para o super admin, password fora da linha de comandos; registo público da API desactivado e rate limiting nos pontos de autenticação.
+- Por corrigir: `verify-license` com PII; serial como token em claro; ingest aceita licenças expiradas; HMAC sem `kid`; tokens Sanctum sem expiração e não revogados na mudança de senha; resposta da nuvem sem verificação; `forgot/reset-password` da API simulados.
+- Compatibilidade MySQL 5.7.44 da nova migração: analisada mas não executada (script preparado).
+- Nenhuma credencial foi rodada.
 
 ---
 

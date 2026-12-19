@@ -9,6 +9,11 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ## [Unreleased]
 
 ### Security
+- C9.1: o token mestre de sincronização deixa de ter valor por omissão. Sem `CLOUD_SYNC_TOKEN`/`SYNC_TOKEN` a autenticação por token mestre fica desactivada, e o antigo valor público é sempre recusado. O envio de backups com o token mestre exige um `tenant_id` existente. `sync:push`, `zbiz:backup-cloud-push` e `zbiz:offline-setup` não usam nem escrevem um token por omissão.
+- C9.2: o token de sincronização nunca é mostrado nas definições nem devolvido em JSON (só "configurado"/"não configurado"); o serial da licença aparece pelos últimos 4 caracteres. A nova permissão `manage_integrations` controla o endpoint dedicado `POST /settings/sync/credentials`; os formulários gerais deixam de gravar credenciais. `Tenant::settings` não é serializado.
+- C9.3: "Testar ligação", o envio de backups e os comandos de sync só usam destinos configurados no servidor: HTTPS, hosts do operador (`CLOUD_SYNC_URL`, `SYNC_ALLOWED_HOSTS`), sem loopback, IPs privados, link-local ou CGNAT, com IP fixado, sem seguir redireccionamentos, com timeouts e limite de resposta. O token do ambiente só vai para o host de `CLOUD_SYNC_URL`.
+- C9.4: backups com propriedade registada (`backup_records`, migração aditiva). Num servidor com várias empresas os dumps são de plataforma (só o super admin); numa instalação com uma só empresa são dessa empresa. Download, eliminação e envio por uuid com autorização no servidor e auditoria. Os ficheiros antigos são mantidos e adoptados. A password da base de dados deixa de passar pela linha de comandos do `mysqldump`.
+- C9.5: o registo público da API (`/api/v1/auth/register`) fica desactivado (403 uniforme, sem criar contas nem tokens, tentativas registadas). Rate limiting por IP em login, registo e reposição de senha da API.
 - `TenantScope` falha fechado: num pedido HTTP sem tenant resolvido, consultas a modelos com `BelongsToTenant` não devolvem linhas (antes devolviam as de todos os tenants). Consola e filas mantêm o comportamento anterior.
 - Novo middleware `tenant.required`: utilizador autenticado sem tenant (não super admin) recebe 403 nas rotas de tenant (web e API).
 - Modo suporte exige super admin e `support_owner_id` igual ao utilizador; sessões inválidas são descartadas e registadas. Início e fim do modo suporte ficam em log.
@@ -34,6 +39,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - Vendas offline rejeitadas devolvem HTTP 422, ficam na fila local para revisão e só são reenviadas por utilizador com `override_price`, com motivo.
 
 ### Fixed
+- Teste de backup na nuvem: a fixture cria o tenant com o id pretendido (falhava em MariaDB).
 - Webhook M-Pesa obtém a subscrição explicitamente pela chave do pagamento (necessário com o scope a falhar fechado).
 - Editar utilizador com nova senha, desactivar utilizador e invalidar senhas temporárias davam erro SQL (coluna `used` inexistente).
 - POS reutiliza a chave de idempotência em novas tentativas, evitando vendas duplicadas quando a resposta se perde.
@@ -50,6 +56,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - Eliminar uma venda (web e API) repõe o stock da filial e o global tal como foram descontados (a web repunha só o global e a API nada), estorna o razão do tenant da venda, fica auditado e não repete efeitos em pedidos simultâneos. Vendas com dívida, encomenda ou cotação associada deixam de poder ser eliminadas isoladamente.
 
 ### Added
+- Documentação da Fase A de endurecimento (`docs/SECURITY-HARDENING-PHASE-A.md`) e script de verificação da migração para uma instância MySQL 5.7 descartável (`scripts/security/c9-migration-compat-check.sh`, ainda não executado em 5.7).
 - Auditoria de credenciais e plano de rotação e invalidação de sessões (`docs/SECURITY-CREDENTIAL-ROTATION.md`), inventário só de leitura sem valores (`docs/sql/credential-exposure-inventory.sql`) e 12 testes de caracterização (`tests/Feature/Security/CredentialExposureCharacterizationTest.php`). Nenhuma credencial foi rodada nem revogada.
 - Relatório da auditoria só de leitura de uma cópia da produção (`docs/PRODUCTION-FINANCIAL-RECONCILIATION-REPORT.md`): razão consistente, 3 contas sem tenant vazias, propostas para o provisionamento de contas e a data da migração de idempotência (não aplicadas).
 - Auditoria de reconciliação financeira só de leitura (`docs/sql/financial-reconciliation-audit.sql`) e plano de migração histórica (`docs/FINANCIAL-DATA-RECONCILIATION.md`), não executado.

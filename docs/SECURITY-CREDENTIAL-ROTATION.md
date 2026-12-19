@@ -1,6 +1,7 @@
 # Rotação de credenciais e invalidação de sessões — ZBIZ+ (C8)
 
 **Estado:** auditoria e preparação. **Nada foi rodado, revogado ou invalidado.**
+**Actualização C9 (Fase A, 2026-12-19):** R1–R5 e R12 corrigidos no código, ver [SECURITY-HARDENING-PHASE-A.md](SECURITY-HARDENING-PHASE-A.md). A rotação (Fases B e C) continua por autorizar.
 **Data:** 2026-12-19 · **Ramo:** `feature/security-data-integrity`
 **Testes de caracterização:** `tests/Feature/Security/CredentialExposureCharacterizationTest.php` (grupo `c8-characterization`)
 **Inventário só de leitura:** `docs/sql/credential-exposure-inventory.sql` (só contagens, nunca valores)
@@ -65,22 +66,22 @@ Este documento não contém valores reais de chaves, tokens ou senhas. Os testes
 
 ## 3. Riscos de exposição encontrados
 
-Teste = ID do teste de caracterização, que hoje passa porque o defeito existe.
+Teste = ID do teste de caracterização. Até à C9 todos passavam porque o defeito existia. Os C8-01, 02, 03, 10 e 11 foram invertidos com as correcções e passam agora porque o defeito deixou de existir.
 
 | ID | Risco | Gravidade | Teste |
 |---|---|---|---|
-| R1 | Token mestre com valor literal por omissão no código: sem `CLOUD_SYNC_TOKEN`, qualquer pessoa com acesso ao código escreve vendas e stock em qualquer tenant e envia backups | Crítico | C8-01 |
-| R2 | A página de definições mostra o token mestre (campo de texto visível) a qualquer administrador de tenant com `manage_settings` que não tenha token próprio | Crítico | C8-02 |
-| R3 | "Testar ligação" e "Enviar backup" aceitam `cloud_url`/`sync_token` do pedido e enviam o token, por omissão o mestre, para um URL arbitrário (SSRF + exfiltração) | Crítico | C8-03 |
-| R4 | Backups: dump **completo da base de dados de todos os tenants** (hashes de senha, seriais, tokens), listado e descarregável/eliminável por qualquer tenant (`backup_*` sem verificação de posse) | Crítico | C8-10 |
-| R5 | Registo público da API v1 (`/api/v1/auth/register`) sem throttle aceita qualquer `tenant_id` e devolve um token Sanctum | Crítico | C8-11 |
+| R1 | **Corrigido em C9.1.** Token mestre com valor literal por omissão no código: sem `CLOUD_SYNC_TOKEN`, qualquer pessoa com acesso ao código escreve vendas e stock em qualquer tenant e envia backups | Crítico | C8-01 |
+| R2 | **Corrigido em C9.2.** A página de definições mostra o token mestre (campo de texto visível) a qualquer administrador de tenant com `manage_settings` que não tenha token próprio | Crítico | C8-02 |
+| R3 | **Corrigido em C9.3.** "Testar ligação" e "Enviar backup" aceitam `cloud_url`/`sync_token` do pedido e enviam o token, por omissão o mestre, para um URL arbitrário (SSRF + exfiltração) | Crítico | C8-03 |
+| R4 | **Corrigido em C9.4.** Backups: dump **completo da base de dados de todos os tenants** (hashes de senha, seriais, tokens), listado e descarregável/eliminável por qualquer tenant (`backup_*` sem verificação de posse) | Crítico | C8-10 |
+| R5 | **Corrigido em C9.5.** Registo público da API v1 (`/api/v1/auth/register`) sem throttle aceita qualquer `tenant_id` e devolve um token Sanctum | Crítico | C8-11 |
 | R6 | `verify-license` público devolve e-mail, telefone e NUIT do tenant, o payload e o token de sync a quem tiver o serial | Alto | C8-04 |
 | R7 | O serial é ao mesmo tempo chave de activação e credencial de API, guardado e registado em claro (BD, log de auditoria, SMS, PDF, flash) | Alto | C8-06 |
 | R8 | Tentativa de activação falhada grava a chave completa tentada no log | Médio | C8-07 |
 | R9 | O ingest aceita licenças expiradas e licenças `issued` nunca activadas | Alto | C8-05 |
 | R10 | HMAC simétrico com chave igual ao `APP_KEY` e sem `kid`: rodar um obriga a rodar o outro; quem verifica pode emitir | Médio | C8-08, C8-09 |
 | R11 | Tokens Sanctum sem expiração; mudar a senha (web e API) não revoga tokens nem outras sessões; o login da API não tem throttle | Alto | C8-12 |
-| R12 | Password da BD visível na lista de processos durante o `mysqldump` | Médio | — (inspecção) |
+| R12 | **Corrigido em C9.4.** Password da BD visível na lista de processos durante o `mysqldump` | Médio | — (inspecção) |
 | R13 | `activateForTenant` pode alterar o `slug` do tenant local para o da licença | Baixo | — (inspecção) |
 | R14 | `forgotPassword`/`resetPassword` da API devolvem sucesso sem fazer nada (falsa sensação de reposição) | Baixo | — (inspecção) |
 | R15 | Resposta de `verify-license` aceite sem verificar a assinatura | Médio | — (inspecção) |
