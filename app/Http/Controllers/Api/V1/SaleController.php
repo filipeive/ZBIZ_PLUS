@@ -372,14 +372,21 @@ class SaleController extends Controller
         return response()->json(['message' => 'Dívida criada a partir da venda.', 'sale_id' => $sale->id]);
     }
 
-    public function destroy(Sale $sale): JsonResponse
+    public function destroy(Request $request, Sale $sale): JsonResponse
     {
-        DB::transaction(function () use ($sale) {
-            // C3: estornar o recebimento no razão (antes ficava órfão).
-            app(FinancialService::class)->reverseTransactionsForReference(Sale::class, $sale->id, $sale->tenant_id);
-            $sale->delete();
-        });
+        // C6.4: mesmo serviço da web — repõe o stock, estorna o razão, audita; recusa (422)
+        // vendas com dívida, encomenda ou cotação associada. Repetições não repetem efeitos.
+        $status = app(\App\Services\Sales\SaleDeletionService::class)->delete(
+            $sale->id,
+            (int) $sale->tenant_id,
+            $request->user()?->id,
+            'api',
+            $request->input('reason')
+        );
 
-        return response()->json(['message' => 'Venda eliminada.']);
+        return response()->json([
+            'message'  => $status === 'deleted' ? 'Venda eliminada.' : 'A venda já tinha sido eliminada.',
+            'replayed' => $status !== 'deleted',
+        ]);
     }
 }

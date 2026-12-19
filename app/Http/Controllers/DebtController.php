@@ -399,37 +399,15 @@ class DebtController extends Controller
         }
 
         try {
-            DB::beginTransaction();
-
-            if ($debt->isProductDebt()) {
-                $items = DebtItem::where('debt_id', $debt->id)->with('product')->get();
-
-                foreach ($items as $item) {
-                    if ($item->product->type === 'product') {
-                        $item->product->increment('stock_quantity', $item->quantity);
-
-                        StockMovement::create([
-                            'product_id' => $item->product_id,
-                            'user_id' => auth()->id(),
-                            'movement_type' => 'in',
-                            'quantity' => $item->quantity,
-                            'reason' => "Cancelamento dívida #$debt->id",
-                            'reference_id' => $debt->id,
-                            'movement_date' => now()->toDateString(),
-                        ]);
-                    }
-                }
-            }
-
-            $debt->update(['status' => 'cancelled']);
-
-            DB::commit();
+            // C6.4: lógica partilhada com a API, com lock (sem devolução de stock em duplicado).
+            app(\App\Actions\Debts\CancelDebtAction::class)->execute($debt, auth()->id());
 
             return redirect()->route('debts.index')
                 ->with('success', 'Dívida cancelada com sucesso!');
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return back()->with('error', 'Esta dívida não pode ser cancelada');
         } catch (\Exception $e) {
-            DB::rollBack();
             Log::error('Erro ao cancelar: '.$e->getMessage());
 
             return back()->with('error', 'Erro ao cancelar dívida');

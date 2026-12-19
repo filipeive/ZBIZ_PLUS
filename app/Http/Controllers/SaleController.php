@@ -16,6 +16,7 @@ use App\Models\SaleAdjustmentAudit;
 use App\Services\FinancialService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -564,31 +565,26 @@ class SaleController extends Controller
         }
     }
 
-    public function destroy(Sale $sale)
+    public function destroy(Request $request, Sale $sale)
     {
+        // C6.4: eliminação transaccional e idempotente (stock, razão e auditoria consistentes);
+        // recusada quando a venda tem dívida, encomenda ou cotação associada.
         try {
-            DB::transaction(function () use ($sale) {
-                // Reverter movimentações de stock
-                foreach ($sale->items as $item) {
-                    // Reverter stock usando o método centralizado
-                    $item->product->updateStock($item->quantity, 'in', auth()->id(), 'Reversão de venda cancelada', $sale->id);
-                }
-                
-                // Deletar itens da venda
-                $sale->items()->delete();
-
-                $this->financialService->removeTransactionsForReference(Sale::class, $sale->id);
-                
-                // Deletar a venda
-                $sale->delete();
-            });
+            app(\App\Services\Sales\SaleDeletionService::class)->delete(
+                $sale->id,
+                (int) $sale->tenant_id,
+                auth()->id(),
+                'web',
+                $request->input('reason')
+            );
 
             return redirect()->route('sales.index')
                 ->with('success', 'Venda cancelada com sucesso. Stock restaurado.');
-                
+        } catch (ValidationException $e) {
+            return redirect()->back()->with('error', collect($e->errors())->flatten()->first());
         } catch (\Exception $e) {
             Log::error('Erro ao cancelar venda: ' . $e->getMessage());
-            
+
             return redirect()->back()
                 ->with('error', 'Erro ao cancelar venda.');
         }

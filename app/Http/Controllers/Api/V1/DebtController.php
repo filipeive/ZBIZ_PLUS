@@ -147,15 +147,34 @@ class DebtController extends Controller
         ]);
     }
 
-    public function cancel(Debt $debt): JsonResponse
+    public function cancel(Request $request, Debt $debt): JsonResponse
     {
-        $debt->update(['status' => 'cancelled']);
-        return response()->json(['message' => 'Dívida cancelada.']);
+        // C6.4: as mesmas regras da web (só activas/parcialmente pagas; devolve o stock das
+        // dívidas de produtos). Antes cancelava qualquer dívida, incluindo pagas.
+        $status = app(\App\Actions\Debts\CancelDebtAction::class)->execute($debt, $request->user()?->id);
+
+        return response()->json([
+            'message'  => $status === 'cancelled' ? 'Dívida cancelada.' : 'A dívida já estava cancelada.',
+            'replayed' => $status !== 'cancelled',
+        ]);
     }
 
     public function destroy(Debt $debt): JsonResponse
     {
-        $debt->delete();
+        // C6.4: as mesmas regras da web. Eliminar uma dívida com pagamentos deixava recebimentos
+        // no razão sem documento; eliminar uma dívida activa apagava um valor a receber.
+        if ($debt->payments()->exists()) {
+            throw ValidationException::withMessages(['debt' => 'Não é possível eliminar uma dívida com pagamentos registados.']);
+        }
+        if ($debt->status !== 'cancelled') {
+            throw ValidationException::withMessages(['debt' => 'Apenas dívidas canceladas podem ser eliminadas.']);
+        }
+
+        DB::transaction(function () use ($debt) {
+            DebtItem::where('debt_id', $debt->id)->delete();
+            $debt->delete();
+        });
+
         return response()->json(['message' => 'Dívida eliminada.']);
     }
 
