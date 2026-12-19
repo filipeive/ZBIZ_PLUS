@@ -8,6 +8,20 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Unreleased]
 
+### Security
+- Gestão de utilizadores isolada por tenant: rotas `/users/{user}` devolvem 404 para utilizadores de outro tenant; antes um admin de tenant podia editar qualquer utilizador, incluindo o super admin.
+- Só o super admin pode atribuir o papel `super_admin` (utilizadores e perfil).
+- Pesquisa de funcionários, listas de dívidas, pesquisa global e relatório de despesas limitados ao tenant.
+- Cotações passam a exigir `create_sales`/`view_sales`; conversão protegida contra dupla submissão.
+
+### Fixed
+- Editar utilizador com nova senha, desactivar utilizador e invalidar senhas temporárias davam erro SQL (coluna `used` inexistente).
+- POS reutiliza a chave de idempotência em novas tentativas, evitando vendas duplicadas quando a resposta se perde.
+
+### Added
+- Design tokens de marca por tenant (`brand_color_tokens()`, `partials/brand-tokens`, `resources/css/tokens.css`, Tailwind `tenant-*`/`status-*`), aplicados aos componentes `x-ui`, POS, barra superior e dashboard.
+- Documentação: `MATURITY-AUDIT-2026-12.md`, `16-IMPLEMENTATION-GAPS.md`, `08-TENANT-BRANDING-AND-THEMES.md`, `09-I18N-AND-LOCALIZATION.md`, `17-COMPETITIVE-BENCHMARK.md`.
+
 ---
 
 ## [1.0.22] - 2026-09-17 - Catálogo Nacional Farmacêutico MZ, Cofre de Backup em Nuvem e PWA Mobile

@@ -5,12 +5,14 @@
 
 ## 1. PRINCÍPIOS DE UX DO POS
 * **Velocidade de Caixa:** Todo o fluxo de venda pode ser operado via teclado numérico ou ecrã táctil.
-* **Atalhos Rápidos:** F2 (Pesquisa rápida), F4 (Desconto), F8 (Finalizar com M-Pesa), F9 (Finalizar com Numerário).
+* **Atalhos Rápidos (verificado em 2026-12-19):** F2 (pesquisa), F4 (cliente), F7 (mesas, só restaurante), F9 (abrir checkout), Esc (fechar janelas). F8 não está implementado.
 * **Impressão Térmica:** Suporte a talões de 80mm e 58mm via ESC/POS e impressão direta no navegador.
 
 ## 2. ARQUITETURA OFFLINE-FIRST
-* Se a conexão cair, o POS grava a venda no **IndexedDB** local e emite o talão com aviso "Pendente de Sincronização".
-* Ao restabelecer a conexão, o Service Worker dispara a sincronização idempotente com o servidor central.
+* **Estado verificado (2026-12-19):** se a conexão cair, o POS guarda a venda numa fila em `localStorage` (não IndexedDB) por tenant e filial.
+* A sincronização é feita pelo próprio script do POS ao detectar a ligação (não por Service Worker), através de `/pos/sync-offline`.
+* Idempotência: cada checkout tem um `offline_id` único, reutilizado em novas tentativas quando o resultado é incerto; o índice único `(tenant_id, offline_id)` impede vendas duplicadas.
+* Melhorias propostas em `docs/MATURITY-AUDIT-2026-12.md`, secção G.
 
 ## 3. CONTROLO DE TURNO ANTES DA VENDA
 * O operador não administrador deve possuir um turno de caixa aberto na data atual para finalizar uma venda.

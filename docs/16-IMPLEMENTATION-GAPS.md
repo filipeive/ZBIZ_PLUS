@@ -1,0 +1,117 @@
+# Matriz de Lacunas de Implementação — ZBIZ+
+
+**Actualizado:** 2026-12-19 · Ver contexto em [MATURITY-AUDIT-2026-12.md](MATURITY-AUDIT-2026-12.md)
+
+Estados: **IMPLEMENTED** (funciona e verificado) · **PARTIALLY IMPLEMENTED** · **NOT IMPLEMENTED** · **NEEDS IMPROVEMENT** · **NEEDS VALIDATION**.
+Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
+
+---
+
+## 1. Segurança e isolamento
+
+### 1.1 Gestão de utilizadores entre tenants — IMPLEMENTED (neste ramo) · P0
+- **Esperado:** um admin só gere utilizadores do seu tenant.
+- **Antes:** `User` não tem scope de tenant e `UserController` usava route model binding sem verificação. Admin do tenant A podia ver, editar, repor senha, activar/desactivar e eliminar qualquer utilizador, incluindo o super admin.
+- **Local:** `app/Http/Controllers/UserController.php`
+- **Correcção:** `ensureSameTenant()` em todas as rotas `{user}` (404), lista branca de campos, `branch_id` validado contra o tenant.
+- **Aceitação:** `tests/Feature/Security/CrossTenantUserAccessTest.php` (11 testes).
+
+### 1.2 Escalada para `super_admin` — IMPLEMENTED (neste ramo) · P0
+- **Antes:** `role_id` validado com `exists:roles,id`. Um admin de tenant podia criar um super admin ou promover-se pelo perfil.
+- **Local:** `UserController`, `ProfileController`.
+- **Correcção:** só o super admin pode atribuir `super_admin`; o papel deixa de aparecer nas listas.
+
+### 1.3 Pesquisa de funcionários e listas de utilizadores — IMPLEMENTED (neste ramo) · P0
+- **Antes:** `/debts/search/employees` (qualquer utilizador autenticado) devolvia nome e email de utilizadores de todos os tenants. O mesmo nas listas de dívidas, pesquisa global e relatório de despesas.
+- **Local:** `DebtController`, `SearchController`, `ReportController`.
+
+### 1.4 Cotações sem permissões — IMPLEMENTED (neste ramo) · P1
+- **Antes:** qualquer utilizador autenticado podia criar e converter cotações em vendas, com baixa de stock; dupla submissão convertia duas vezes.
+- **Correcção:** `create_sales` para criar/converter, `view_sales` para ler; bloqueio de linha na conversão.
+- **Aceitação:** `tests/Feature/Security/QuotationAuthorizationTest.php`.
+
+### 1.5 Scope de tenant falha aberto — NEEDS IMPROVEMENT · P0 · **requer aprovação**
+- **Local:** `app/Scopes/TenantScope.php`; 19 modelos sem `BelongsToTenant`.
+- **Risco:** qualquer nova consulta sem `where('tenant_id')` volta a expor dados.
+- **Proposta:** ver Auditoria C.1.
+- **Aceitação:** teste de arquitectura; pedido autenticado sem tenant devolve 403 em rotas de tenant.
+
+### 1.6 Modo suporte confia apenas na sessão — NEEDS IMPROVEMENT · P2 · **requer aprovação**
+- **Local:** `app/Http/Middleware/IdentifyTenant.php`.
+
+### 1.7 Regras `exists` sem tenant — PARTIALLY IMPLEMENTED · P2
+- Corrigido: finanças (conta, filial), consultas entre filiais, funcionário em dívidas.
+- Restante (protegido indirectamente pelo scope global, mas sem defesa em profundidade): `ProductController` (`category_id`, `supplier_id`, `linked_product_id`), `StockMovementController`, `QuotationController`, `ExpenseController`, `StoreOrderRequest`, `OrderController` (`restaurant_table_id`), `SaleController` (`user_id`) e controllers `Api/V1`.
+
+### 1.8 Rotas de restaurante sem permissão — NEEDS IMPROVEMENT · P2
+- `restaurant/tables` e `restaurant/kitchen` só verificam tipo de negócio e tenant/filial. Um operador de caixa pode criar e apagar mesas.
+
+---
+
+## 2. Integridade de dados
+
+### 2.1 Dupla baixa de stock na primeira venda de uma filial — NEEDS IMPROVEMENT · P0 · **requer aprovação**
+- **Verificado por execução:** stock 10, venda 2 → global 8, filial 6.
+- **Local:** `app/Services/Inventory/StockManagerService.php` (`adjustStock`, criação de `ProductBranch` com o stock já decrementado).
+
+### 2.2 Dois caminhos de baixa de stock — NEEDS IMPROVEMENT · P1 · **requer aprovação**
+- `Product::updateStock()` não actualiza `product_branches`. Usado por cotações, pedidos, vendas manuais e API.
+
+### 2.3 Quantidades fraccionadas truncadas — NEEDS IMPROVEMENT · P1 · **requer aprovação**
+- Validação aceita 0,01; stock e colunas são inteiros.
+
+### 2.4 Preço e desconto vindos do cliente — NEEDS IMPROVEMENT · P0 · **requer aprovação**
+- `StorePosSaleRequest`, `CreateSaleFromPosAction`. Sem permissão de alteração de preço; desconto de linha sem limite.
+
+### 2.5 Duplicação de venda por re-submissão no POS — IMPLEMENTED (neste ramo) · P1
+- Chave `offline_id` por checkout reutilizada em tentativas com resultado incerto; índice único `(tenant_id, offline_id)` já existia.
+
+### 2.6 Pedido/mesa fora da transacção da venda — NEEDS IMPROVEMENT · P3
+- `POSController::storeSale`.
+
+---
+
+## 3. Fluxos funcionais
+
+### 3.1 Senhas temporárias — PARTIALLY IMPLEMENTED · P1 · **NEEDS VALIDATION**
+- **Esquema no repositório:** `user_id, password, expires_at, is_used, created_by`.
+- **Modelo/código:** escreve `token`, `password_hash`, `used_at`, e em alguns sítios `used`.
+- **Efeito numa instalação nova:** reset de senha pelo admin falha (erro capturado, HTTP 500 JSON); invalidação de senhas e desactivação de utilizador falhavam com SQL. As chamadas com `used` foram corrigidas para `is_used`; `createForUser()` continua incompatível.
+- **Por validar:** o esquema da base de produção, que pode vir do ReproSys.
+- **Proposta:** migração aditiva com `hasColumn` (adicionar `token`, `password_hash`, `used_at` nulos; tornar `password` nulo).
+
+### 3.2 Notificações de stock baixo — NOT IMPLEMENTED · P2
+- `ProductObserver` não está registado em nenhum provider; a notificação nunca dispara. O destinatário foi corrigido para o tenant do produto, para quando for activado.
+
+### 3.3 Editar utilizador com nova senha — IMPLEMENTED (neste ramo)
+- Antes dava erro 500.
+
+### 3.4 Atalhos do dashboard para módulos fora do plano — IMPLEMENTED (neste ramo) · P3
+
+### 3.5 Turno "de hoje" em UTC — NEEDS IMPROVEMENT · P2
+- `config/app.php` `timezone = UTC`; Moçambique UTC+2.
+
+---
+
+## 4. Experiência e identidade
+
+### 4.1 Tokens de marca centralizados — IMPLEMENTED (neste ramo)
+- Ver [08-TENANT-BRANDING-AND-THEMES.md](08-TENANT-BRANDING-AND-THEMES.md).
+
+### 4.2 Verde fixo nas views — PARTIALLY IMPLEMENTED · P2
+- Migrados: componentes `x-ui`, POS, topo, atalhos do dashboard. Restam cerca de 120 views.
+
+### 4.3 Tema claro/escuro — NEEDS IMPROVEMENT · P2
+- Por sobreposição `!important`; preferência só em `localStorage`.
+
+### 4.4 Português/Inglês — NOT IMPLEMENTED · P1
+- Ver [09-I18N-AND-LOCALIZATION.md](09-I18N-AND-LOCALIZATION.md).
+
+### 4.5 POS offline robusto — PARTIALLY IMPLEMENTED · P2
+- Fila em `localStorage`; sem Service Worker para o POS; sem aviso ao terminar sessão com vendas pendentes.
+
+### 4.6 Acessibilidade do POS — NEEDS IMPROVEMENT · P3
+- `user-scalable=no`; pesquisa estreita em tablet.
+
+### 4.7 Teste em mobile — NEEDS VALIDATION
+- Não executado nesta auditoria.

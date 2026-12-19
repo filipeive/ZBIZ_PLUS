@@ -1,0 +1,61 @@
+# Internacionalização e Localização
+
+**Actualizado:** 2026-12-19 · **Estado geral: NOT IMPLEMENTED**
+
+## 1. Estado verificado
+
+| Item | Situação |
+| :-- | :-- |
+| Ficheiros de tradução | `lang/pt` e `lang/en` só com `auth.php` e `passwords.php` |
+| Views com `__()` / `@lang` | 5 de 198 |
+| Locale por omissão | `APP_LOCALE=en`, enquanto a UI está escrita em português |
+| Mensagens de validação | Vêm do framework em inglês; algumas acções têm mensagens PT definidas à mão |
+| Selector de idioma | Não existe |
+| Fuso horário | `UTC` fixo em `config/app.php`; Moçambique é UTC+2 |
+| Moeda | `tenants.currency` existe; as views escrevem "MT" à mão |
+| Formato numérico | 515 chamadas `number_format(…, ',', '.')`; componente `x-ui.money` existe mas é pouco usado |
+
+Consequência: um ecrã português pode mostrar erros de validação em inglês.
+
+## 2. Princípios
+
+- Português (`pt`) é o idioma por omissão.
+- Dados de negócio (nomes de produtos, clientes, fornecedores, descrições, referências) **nunca** são traduzidos.
+- Idioma, moeda, fuso, formato de data e separadores são definições **independentes**. Mudar o idioma não altera a moeda nem o formato fiscal.
+
+## 3. Arquitectura proposta
+
+### Precedência do idioma
+1. Preferência do utilizador.
+2. Idioma por omissão do tenant.
+3. `config('app.locale')` = `pt`.
+
+### Armazenamento
+Sem migração: `users` pode ganhar a chave numa coluna JSON existente, ou usar `tenants.settings.locale` para o tenant. Se for preciso uma coluna `users.locale`, é aditiva e nula.
+
+### Aplicação
+Um middleware `SetLocale` após `IdentifyTenant` chama `app()->setLocale()` e `Carbon::setLocale()`. O fuso do tenant (`settings.timezone`, por omissão `Africa/Maputo`) é aplicado à apresentação.
+
+### Chaves de tradução
+- Ficheiros por domínio: `lang/pt/pos.php`, `lang/pt/sales.php`, `lang/pt/common.php`, e os equivalentes em `lang/en`.
+- Chaves descritivas: `__('pos.checkout.total_due')`.
+- JavaScript (POS, Alpine): exportar as chaves necessárias para um objecto `window.i18n` na view, em vez de texto fixo no script.
+- Validação: copiar `validation.php` do framework para `lang/pt` e traduzir.
+
+### Formatação
+- Moeda e números pelo componente `x-ui.money`, que lê moeda e separadores do tenant.
+- Datas por um helper que aplica fuso e formato do tenant.
+
+## 4. Ordem de execução recomendada
+
+1. `lang/pt/validation.php` e `APP_LOCALE=pt` — elimina mistura de idiomas imediatamente.
+2. Middleware `SetLocale` e selector no perfil.
+3. Migração por módulo, começando pelo POS (maior uso diário), depois layout e menus, depois relatórios.
+4. Teste que percorre as rotas principais em `en` e falha se encontrar um conjunto de palavras portuguesas comuns no HTML.
+
+## 5. Como adicionar um idioma
+
+1. Copiar `lang/pt` para `lang/<código>`.
+2. Traduzir os valores, sem alterar as chaves.
+3. Adicionar o código à lista de idiomas suportados na configuração.
+4. Correr o teste de cobertura de traduções.
