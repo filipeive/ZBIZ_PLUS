@@ -15,6 +15,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 - `current_tenant_id` da sessão só é aceite para super admin.
 - Route model binding limitado ao tenant activo: `IdentifyTenant` corre antes de `SubstituteBindings` e o novo guarda `EnforceTenantRouteBindings` devolve 404 a modelos vinculados de outro tenant (web e API), incluindo o super admin em modo suporte e modelos sem scope (`User`, `Branch`).
 - `TenantContext` reposto no início de cada pedido (sem herança de tenant entre pedidos em processos persistentes).
+- Em modo suporte a consola do dono fica bloqueada (403) excepto "sair do modo suporte"; listagens de utilizadores e folha salarial limitadas ao tenant suportado; ligação "Control Center SaaS" oculta durante o suporte.
 - `RestaurantTable` e `CashShiftAudit` passam a usar `BelongsToTenant`.
 - `Setting::get/set` deixam de ler ou escrever definições de outro tenant.
 - Teste de arquitectura para modelos com `tenant_id` sem scope.

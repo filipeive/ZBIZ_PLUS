@@ -38,7 +38,8 @@ class UserController extends Controller
     private function ensureSameTenant(User $user): void
     {
         $actor = auth()->user();
-        if ($actor?->isSuperAdmin()) {
+        // O super admin só tem âmbito global sem tenant activo (fora do modo suporte).
+        if ($actor?->isSuperAdmin() && current_tenant_id() === null) {
             return;
         }
 
@@ -69,7 +70,7 @@ class UserController extends Controller
         $isEmployeesView = $request->routeIs('users.employees');
         $query = User::with(['role', 'activeTemporaryPasswords', 'branch'])->orderBy('name');
 
-        if (!auth()->user()->isSuperAdmin()) {
+        if (!auth()->user()->isSuperAdmin() || current_tenant_id() !== null) {
             $query->where('tenant_id', $tenantId);
         }
 
@@ -105,7 +106,7 @@ class UserController extends Controller
         $users = $query->paginate(15)->withQueryString();
 
         $baseStatQuery = User::query();
-        if (!auth()->user()->isSuperAdmin()) {
+        if (!auth()->user()->isSuperAdmin() || current_tenant_id() !== null) {
             $baseStatQuery->where('tenant_id', $tenantId);
         }
 
@@ -343,7 +344,7 @@ class UserController extends Controller
             ->where('is_active', true)
             ->orderBy('name');
 
-        if (!auth()->user()->isSuperAdmin()) {
+        if (!auth()->user()->isSuperAdmin() || current_tenant_id() !== null) {
             $employeesQuery->where('tenant_id', $tenantId);
         }
 

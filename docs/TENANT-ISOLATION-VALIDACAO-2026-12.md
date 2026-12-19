@@ -114,10 +114,25 @@ Classificação do resultado:
 
 | Execução | Total | Composição |
 |---|---|---|
-| SQLite (`php artisan test`) | 271 | suite do projecto |
-| MariaDB (`pest -c phpunit.mariadb.xml`) | 272 = 268 + 4 | suite do projecto (271) **+ 1 teste-sonda** (`ConnectionProbeTest`, no scratchpad, fora do repositório) que confirma `driver=mysql`, porta 3399 e base `zbiz_phase1_test` antes de qualquer teste |
+| SQLite (`php artisan test`) | 271 (hoje 299) | suite do projecto |
+| MariaDB (`pest -c phpunit.mariadb.xml`) | 272 = 268 + 4 (hoje 300 = 296 + 4, para 299 em SQLite) | suite do projecto (271) **+ 1 teste-sonda** (`ConnectionProbeTest`, no scratchpad, fora do repositório) que confirma `driver=mysql`, porta 3399 e base `zbiz_phase1_test` antes de qualquer teste |
 | Baseline MariaDB no commit anterior | 251 = 247 + 4 | 250 do projecto + a mesma sonda |
 
 As 4 falhas em MariaDB são idênticas no baseline e não são causadas por este ramo: os testes usam IDs fixos (`tenant_id => 1`, `plan_id` inexistente) que só funcionam em SQLite, onde as chaves estrangeiras não são verificadas e os IDs recomeçam em cada teste. Testes afectados: `CloudBackupTest` (catálogo farmacêutico), `SettingsUpdateTest`, `LocalCloudSyncTest` (2).
 
 A instância MariaDB 10.11 descartável **não substitui** a validação em MySQL 8.0 (versão de produção).
+
+---
+
+## 5. Consola do dono durante o modo suporte (validação final)
+
+**Antes:** `EnsureOwnerAccess` só verificava `isSuperAdmin()`. Em modo suporte à Empresa A, todas as rotas `owner` continuavam disponíveis (listar, alterar, suspender e aprovar qualquer tenant; licenças; CMS; iniciar suporte noutro tenant), e o guarda de bindings isentava estas rotas. Em `UserController`, a listagem, as estatísticas e a folha salarial filtravam por tenant só para não super admins, mostrando utilizadores de todos os tenants durante o suporte.
+
+**Depois:**
+- `TenantContext::isSupportMode()` reflecte o modo suporte validado.
+- `EnsureOwnerAccess` devolve 403 a todas as rotas `owner` em modo suporte, excepto a lista explícita `SUPPORT_MODE_ALLOWED_ROUTES` (`owner.tenants.leave-impersonate`). Operações globais exigem sair do suporte (acção explícita e registada).
+- O guarda de bindings já não isenta rotas `owner` em modo suporte.
+- `UserController`: âmbito global do super admin só sem tenant activo.
+- API: o modo suporte é baseado em sessão e não existe na API (sem sessão); não há rotas `owner` na API. O super admin com `X-Tenant-ID` fica limitado a esse tenant pelo binding e os controladores da API v1 usam o `tenant_id` do utilizador (fail-closed).
+
+**Evidência:** `tests/Feature/Security/OwnerConsoleSupportModeTest.php` — 6 dos 13 testes falhavam com o código anterior; todos passam agora, incluindo os cenários de acesso global fora do suporte.

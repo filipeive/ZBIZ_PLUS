@@ -18,6 +18,12 @@ class TenantContext
      */
     protected bool $enforcing = false;
 
+    /**
+     * Modo suporte validado pelo IdentifyTenant (super admin a operar um tenant).
+     * Só o middleware o define; é reposto a false no início de cada pedido.
+     */
+    protected bool $supportMode = false;
+
     public function setTenant(?Tenant $tenant): self
     {
         $this->tenant = $tenant;
@@ -75,6 +81,17 @@ class TenantContext
     public function isEnforcing(): bool
     {
         return $this->enforcing;
+    }
+
+    public function setSupportMode(bool $supportMode): self
+    {
+        $this->supportMode = $supportMode;
+        return $this;
+    }
+
+    public function isSupportMode(): bool
+    {
+        return $this->supportMode;
     }
 
     public function withoutTenant(callable $callback)

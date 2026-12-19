@@ -28,10 +28,14 @@ Optou-se pelo modelo de banco de dados único com isolamento lógico estrito por
    4. Cabeçalhos `X-Tenant-ID` / `X-Tenant-Slug` — só sem utilizador ou para super admin.
    5. Subdomínio.
    * **Ordem de middleware:** `IdentifyTenant` está na lista de prioridade **antes** de `SubstituteBindings` (`bootstrap/app.php`). O route model binding corre já com o tenant resolvido e com enforcing activo, incluindo o tenant suportado em modo suporte.
-   * **Ciclo de vida:** o `TenantContext` é um singleton. Cada pedido começa com tenant e filial a `null` (evita herdar o contexto do pedido anterior em processos persistentes) e o enforcing é reposto em `finally`, também quando há excepção.
-3. **Guarda de bindings `EnforceTenantRouteBindings`** (grupos `web` e `api`, prioridade logo **depois** de `SubstituteBindings`): com tenant activo, qualquer modelo vinculado à rota com `tenant_id` de outro tenant devolve **404**. Cobre modelos sem `BelongsToTenant` (`User`, `Branch`, linhas filhas) sem depender de verificações nos controladores. Excepções: sem tenant activo (consola do dono fora do modo suporte), rotas com middleware `owner` (âmbito de plataforma) e modelos com `tenant_id` nulo.
+   * **Ciclo de vida:** o `TenantContext` é um singleton. Cada pedido começa com tenant, filial e modo suporte a `null`/`false` (evita herdar o contexto do pedido anterior em processos persistentes) e o enforcing é reposto em `finally`, também quando há excepção. O tenant **não** é limpo no fim do pedido de propósito: callbacks `terminating` e trabalhos `afterResponse` do mesmo pedido continuam no tenant certo; o isolamento entre pedidos é garantido pela reposição no início do pedido seguinte (testes `test_context_from_previous_request_*` e `test_request_ending_in_exception_does_not_leak_context_into_next_request`).
+3. **Guarda de bindings `EnforceTenantRouteBindings`** (grupos `web` e `api`, prioridade logo **depois** de `SubstituteBindings`): com tenant activo, qualquer modelo vinculado à rota com `tenant_id` de outro tenant devolve **404**. Cobre modelos sem `BelongsToTenant` (`User`, `Branch`, linhas filhas) sem depender de verificações nos controladores. Excepções: sem tenant activo (consola do dono fora do modo suporte), rotas com middleware `owner` **fora do modo suporte** (âmbito de plataforma) e modelos com `tenant_id` nulo.
 4. **Middleware `tenant.required`** (`EnsureTenantResolved`), aplicado ao grupo protegido de `routes/web.php` e ao grupo `auth:sanctum` de `routes/api.php`: utilizador autenticado, não super admin, sem tenant resolvido → **403**.
 5. **Modo suporte:** iniciado e terminado apenas em `Owner\TenantControlCenterController` (`impersonate` / `leaveImpersonate`, ambos exigem super admin). Início e fim ficam registados em log (`support_owner_id`, `tenant_id`, IP).
+   * O modo suporte validado fica em `TenantContext::isSupportMode()` (definido só pelo `IdentifyTenant`).
+   * **Durante o modo suporte a consola do dono está bloqueada** (`EnsureOwnerAccess` → 403), excepto as rotas em `EnsureOwnerAccess::SUPPORT_MODE_ALLOWED_ROUTES` (hoje só `owner.tenants.leave-impersonate`). Qualquer operação global (listar ou alterar outros tenants, licenças, CMS, iniciar suporte noutro tenant) exige sair explicitamente do modo suporte, o que fica registado.
+   * Em controladores de tenant, o super admin só tem âmbito global sem tenant activo (ex.: `UserController` — listagem, estatísticas, folha salarial e `ensureSameTenant`).
+   * Fora do modo suporte o super admin mantém o acesso global à consola.
 6. **Modelos com `tenant_id` sem o trait** — excepções justificadas, verificadas por `tests/Feature/Security/TenantModelArchitectureTest.php` (um modelo novo com `tenant_id` sem trait nem justificação faz o teste falhar):
 
    | Modelo | Motivo |
@@ -45,11 +49,12 @@ Optou-se pelo modelo de banco de dados único com isolamento lógico estrito por
    | `LicenseKey`, `LicenseAuditLog` | Dados de plataforma (consola do dono e sincronização por licença). |
 
 7. **Pedidos externos sem tenant** (webhooks, sincronização por licença) devem obter registos por chave explícita com `withoutGlobalScopes()` e `where('tenant_id', ...)`. Exemplo: o webhook M-Pesa obtém a subscrição pela chave do pagamento validado.
-8. **Testes de isolamento:** `tests/Feature/Security/` — `TenantIsolationFailClosedTest`, `SupportModeAuthorizationTest`, `TenantRouteBindingTest`, `TenantModelArchitectureTest`, `CrossTenantUserAccessTest`, `QuotationAuthorizationTest`.
+8. **Testes de isolamento:** `tests/Feature/Security/` — `TenantIsolationFailClosedTest`, `SupportModeAuthorizationTest`, `TenantRouteBindingTest`, `OwnerConsoleSupportModeTest`, `TenantModelArchitectureTest`, `CrossTenantUserAccessTest`, `QuotationAuthorizationTest`.
 
 ## 3. LIMITAÇÕES CONHECIDAS
 * Fora de pedidos HTTP (comandos Artisan, jobs em fila) o scope não falha fechado; cada comando deve filtrar por tenant.
-* Rotas da consola do dono (`owner`) não passam pelo guarda de bindings: em modo suporte, o super admin continua a ver todos os tenants nessas rotas (âmbito de plataforma).
+* Fora do modo suporte, as rotas `owner` não passam pelo guarda de bindings (âmbito de plataforma, intencional).
+* `AdminController` (definições) usa `Tenant::first()` para o super admin sem tenant activo. O ficheiro tem alterações locais preexistentes e não foi alterado nesta fase.
 * Modelos vinculados com `tenant_id` nulo (linhas antigas) não são bloqueados pelo guarda.
 * Os controladores da API v1 resolvem o tenant por `$request->user()->tenant_id`; o super admin não opera tenants pela API (devolve 404).
 * Levantamento das operações fora do HTTP e verificações de dados antes da publicação: `docs/TENANT-ISOLATION-VALIDACAO-2026-12.md`.

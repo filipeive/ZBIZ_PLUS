@@ -22,7 +22,7 @@ class IdentifyTenant
         // O TenantContext é um singleton: num processo persistente (worker, servidor de
         // longa duração, testes) mantém-se entre pedidos. Cada pedido começa sem tenant
         // nem filial, para não herdar o contexto do pedido anterior.
-        $context->setTenant(null)->setBranch(null);
+        $context->setTenant(null)->setBranch(null)->setSupportMode(false);
 
         // Durante o pedido HTTP o TenantScope falha "fechado" sem tenant resolvido.
         // O estado anterior é sempre reposto no fim, mesmo com excepção (finally).
@@ -53,6 +53,7 @@ class IdentifyTenant
 
             if ($validSupport) {
                 $tenant = Tenant::find(session()->get('current_tenant_id'));
+                $context->setSupportMode($tenant !== null);
             }
 
             if (!$validSupport || !$tenant) {

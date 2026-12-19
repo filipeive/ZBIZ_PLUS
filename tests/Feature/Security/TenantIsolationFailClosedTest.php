@@ -261,4 +261,22 @@ class TenantIsolationFailClosedTest extends TestCase
         $this->getJson('/__probe/tenant-scope')->assertJson(['products' => 0, 'tables' => [], 'tenant' => null]);
         $this->get(route('dashboard.index'))->assertForbidden();
     }
+
+    public function test_request_ending_in_exception_does_not_leak_context_into_next_request(): void
+    {
+        $context = app(TenantContext::class);
+
+        $this->actingAs($this->adminA)->get('/__probe/explode')->assertStatus(500);
+
+        // Fim do pedido com excepção: enforcing reposto; o tenant fica até ao próximo pedido,
+        // que o repõe a null logo no início.
+        $this->assertFalse($context->isEnforcing());
+
+        auth()->logout();
+        $this->app['auth']->forgetGuards();
+
+        $this->getJson('/__probe/tenant-scope')
+            ->assertJson(['tenant' => null, 'products' => 0, 'tables' => []]);
+        $this->assertFalse($context->isSupportMode());
+    }
 }

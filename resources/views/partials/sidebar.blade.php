@@ -292,7 +292,8 @@
                     <div>
                         <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Administração & Equipa</div>
                         <div class="space-y-1">
-                            @if($isSuper)
+                            {{-- Em modo suporte a consola do dono está bloqueada até sair do suporte. --}}
+                            @if($isSuper && !session('is_support_mode'))
                             <a href="{{ route('owner.tenants.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('owner.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-building-shield w-4 text-center {{ request()->routeIs('owner.*') ? $theme['text_accent'] : '' }}"></i>
