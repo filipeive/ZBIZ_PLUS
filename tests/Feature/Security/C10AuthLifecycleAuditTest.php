@@ -186,21 +186,22 @@ class C10AuthLifecycleAuditTest extends TestCase
     }
 
     /**
-     * CARACTERIZAÇÃO C10-F10: /admin/logs lê e limpa o laravel.log GLOBAL da instalação;
-     * num servidor com várias empresas o administrador de A vê linhas de B e pode apagá-las.
-     * Usa armazenamento temporário: o log real nunca é lido nem limpo.
+     * C10-F10 (corrigido no C11.5): /admin/logs é exclusivo da plataforma; o admin de A já
+     * não lê nem limpa o laravel.log global. Usa armazenamento temporário: o log real nunca
+     * é lido nem limpo.
      */
-    public function test_characterization_tenant_admin_reads_and_clears_platform_wide_log(): void
+    public function test_c10_f10_tenant_admin_cannot_read_or_clear_platform_wide_log(): void
     {
         $tmp = sys_get_temp_dir() . '/c10-logs-' . bin2hex(random_bytes(6));
         \Illuminate\Support\Facades\File::makeDirectory($tmp . '/logs', 0700, true);
         $this->app->useStoragePath($tmp);
-        file_put_contents($tmp . '/logs/laravel.log', "[2026-12-19] local.ERROR: falha tenant_id={$this->tenantB->id} cliente-b@c10.invalid\n");
+        $line = "[2026-12-19] local.ERROR: falha tenant_id={$this->tenantB->id} cliente-b@c10.invalid\n";
+        file_put_contents($tmp . '/logs/laravel.log', $line);
 
         try {
-            $this->actAsTenantUser($this->adminA)->getJson('/admin/logs')->assertOk()->assertSee('cliente-b@c10.invalid');
-            $this->actAsTenantUser($this->adminA)->deleteJson('/admin/logs/clear')->assertOk();
-            $this->assertSame('', file_get_contents($tmp . '/logs/laravel.log'));
+            $this->actAsTenantUser($this->adminA)->getJson('/admin/logs')->assertForbidden()->assertDontSee('cliente-b@c10.invalid');
+            $this->actAsTenantUser($this->adminA)->deleteJson('/admin/logs/clear')->assertForbidden();
+            $this->assertSame($line, file_get_contents($tmp . '/logs/laravel.log'));
         } finally {
             \Illuminate\Support\Facades\File::deleteDirectory($tmp);
         }

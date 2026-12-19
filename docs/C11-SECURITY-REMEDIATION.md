@@ -315,3 +315,53 @@ Nenhuma credencial real foi rodada nesta fase.
 - MariaDB 10.11.14: 44/44 (C11.4, C10 de definições, C8 de credenciais, C10 de sync HTTP).
 
 **Observação:** em `ProfileController::update`, um admin pode alterar o próprio papel. Isto só lhe permite descer de nível, porque a regra de validação exclui `super_admin`. Não é uma elevação de privilégios. Fica registado como incoerência com a regra do C11.3 ("sem alteração do próprio papel") para decisão posterior.
+
+---
+
+## C11.5 — Isolamento dos logs (C10-F10, Alto)
+
+### Auditoria
+
+| # | Rota | Antes | Problema |
+|---|---|---|---|
+| 1 | `GET /admin/logs` | `permissions:view_logs` → `AdminController::getLogs` | Lia as últimas 100 linhas do `storage/logs/laravel.log` **global**. Todo o admin de tenant tem `view_logs` (via `isAdmin()`), por isso o admin da empresa A via erros, NUITs e e-mails da empresa B. O ficheiro inteiro era carregado em memória com `file()`. A mensagem de erro do servidor era incluída na resposta |
+| 2 | `DELETE /admin/logs/clear` | `permissions:view_logs` → `AdminController::clearLogs` | Truncava o log global: o admin de um tenant apagava as evidências da plataforma inteira. Sem auditoria |
+| 3 | `GET /admin/logs/export` | → `AdminController::exportLogs` | O método não existe (uma das 18 rotas da secção 6) |
+| 4 | Log do tenant | `/users/activity` (`manage_users`) | Já filtrado por `tenant_id`. O super admin global vê tudo e o super admin em modo suporte vê só o tenant suportado. Sem problemas |
+| 5 | Consumidores | Nenhuma vista, JS, desktop ou mobile chama `/admin/logs*` | Mudar a autorização não parte nenhuma interface |
+
+### Correcção
+
+- **Novo `App\Http\Controllers\Platform\PlatformLogController`:**
+  - **`index`:** lê só o fim do ficheiro (2 MiB);
+    - `lines` de 1 a 1000 (100 por omissão);
+    - pesquisa `q` (até 100 caracteres, sem distinguir maiúsculas);
+    - a auditoria regista o número de linhas e o **tamanho** do termo, nunca o termo.
+  - **`export`:** download `laravel-AAAAMMDD-HHMMSS.log` com `Cache-Control: no-store`, auditado.
+  - **`clear`:** **arquiva** o ficheiro como `laravel-archived-<data>-<aleatório>.log` e recria o `laravel.log` vazio. Nada é apagado, o histórico é preservado e a operação é auditada. Um log vazio não gera arquivo.
+  - Todas as operações são auditadas em `user_activities` com `tenant_id = null` (`platform_log_viewed`, `platform_log_exported`, `platform_log_archived`), sem conteúdo do log.
+- **Rotas `/admin/logs*`:** os URIs mantêm-se, mas agora usam o middleware **`owner`** (só super admin; recusado em modo suporte, porque o log global contém outros tenants). A rota de exportação passa a funcionar.
+- O **`AdminController` foi preservado** sem alterações. `getLogs` e `clearLogs` ficam sem rotas (código morto). Proposta para uma fase autorizada: remover esses métodos.
+- **Separação:**
+  - log da plataforma: `laravel.log` + `/admin/logs*`, só para a plataforma;
+  - log do tenant: `user_activities` via `/users/activity`, filtrado por tenant.
+  - A permissão `view_logs` mantém-se na matriz, mas deixa de dar acesso ao log global. Proposta: usá-la no futuro para uma vista de auditoria do tenant só de leitura, sem alterar agora a matriz.
+
+### Testes (`tests/Feature/Security/C11PlatformLogsTest.php`, 7)
+
+Usam um `storage_path` temporário: o log real do projecto não é lido, limpo nem arquivado pelos testes.
+- Admin A, gerente com `view_logs` explícito, caixa e admin B recebem 403 em ver, pesquisar, exportar e limpar; o ficheiro fica intacto.
+- O super admin em modo suporte recebe 403, com controlo de que a sessão de suporte é válida.
+- Um convidado é redireccionado.
+- O dono da plataforma consegue ver, pesquisar e limitar (422 acima de 1000); a auditoria não inclui o termo.
+- A exportação funciona e é auditada.
+- `clear` arquiva e preserva o conteúdo; uma segunda chamada não arquiva.
+- O registo de actividade continua isolado entre A e B; o caixa é recusado.
+
+O teste C10-F10 foi invertido (`test_c10_f10_tenant_admin_cannot_read_or_clear_platform_wide_log`).
+
+**Resultados**
+- SQLite: 592 aprovados, 3 ignorados.
+- MariaDB 10.11.14: 33/33 (C11.5, C10 de autenticação, `OwnerConsoleSupportModeTest`).
+
+**Nota operacional:** a suíte de testes (incluindo testes anteriores ao C11) acrescenta linhas `testing.*` ao `storage/logs/laravel.log` de desenvolvimento, porque o canal `single` é resolvido no arranque. Só acrescenta, nunca trunca. Proposta: em `phpunit.xml`, `LOG_CHANNEL=null` ou um caminho temporário, numa fase autorizada.

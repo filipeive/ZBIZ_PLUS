@@ -657,10 +657,12 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
         Route::post('/admin/backup', [\App\Http\Controllers\Backups\BackupController::class, 'store']);
     });
 
-    Route::middleware('permissions:view_logs')->group(function () {
-        Route::get('/admin/logs', [AdminController::class, 'getLogs']);
-        Route::get('/admin/logs/export', [AdminController::class, 'exportLogs']);
-        Route::delete('/admin/logs/clear', [AdminController::class, 'clearLogs']);
+    // C11.5 (C10-F10): o log técnico global é exclusivo da plataforma (super admin fora do
+    // modo suporte). O registo de actividade de cada tenant está em /users/activity.
+    Route::middleware('owner')->group(function () {
+        Route::get('/admin/logs', [\App\Http\Controllers\Platform\PlatformLogController::class, 'index'])->name('platform.logs.index');
+        Route::get('/admin/logs/export', [\App\Http\Controllers\Platform\PlatformLogController::class, 'export'])->name('platform.logs.export');
+        Route::delete('/admin/logs/clear', [\App\Http\Controllers\Platform\PlatformLogController::class, 'clear'])->name('platform.logs.clear');
     });
 
     // ===== NOTIFICAÇÕES - Todos os usuários logados =====
