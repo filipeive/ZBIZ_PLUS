@@ -51,6 +51,7 @@ return [
             'create_stock_movements',
             'manage_settings',
             'backup_system',
+            'manage_integrations',
             'view_logs',
             'view_shifts',
             'manage_shifts',
@@ -201,6 +202,7 @@ return [
         'create_stock_movements'=> 'Criar Movimentações de Stock',
         'manage_settings'       => 'Gerir Configurações do Sistema',
         'backup_system'         => 'Realizar Backups',
+        'manage_integrations'   => 'Configurar Credenciais de Integração (Sync Nuvem)',
         'view_logs'             => 'Visualizar Logs de Auditoria',
         'view_shifts'           => 'Visualizar Turnos de Caixa',
         'manage_shifts'         => 'Gerir e Auditar Turnos de Caixa',
@@ -220,6 +222,7 @@ return [
     'introduced_permissions' => [
         'apply_discount',
         'override_price',
+        'manage_integrations',
     ],
 
     // Menu items configuration

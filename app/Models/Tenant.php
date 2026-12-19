@@ -28,6 +28,11 @@ class Tenant extends Model
         'settings',
     ];
 
+    /** C9.2: as definições incluem credenciais de integração; nunca serializar em JSON. */
+    protected $hidden = [
+        'settings',
+    ];
+
     protected $casts = [
         'settings'             => 'array',
         'license_expires_at'   => 'datetime',

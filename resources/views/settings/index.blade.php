@@ -742,7 +742,7 @@
                         <div class="text-xs font-bold text-content-main flex items-center gap-2">
                             <span>Ativação Zero-Config (Nuvem ➔ Local)</span>
                             <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-teal-500/10 text-teal-300 border border-teal-500/30">
-                                {{ $activeLicenseKey?->key_code ?? 'Sem licença ativa' }}
+                                {{ !empty($activeLicenseSuffix) ? 'Licença terminada em ' . $activeLicenseSuffix : 'Sem licença ativa' }}
                             </span>
                         </div>
                         <p class="text-[11px] text-content-dimmed mt-0.5">
@@ -767,9 +767,16 @@
                     </span>
                 </div>
 
-                <form action="{{ route('admin.settings.update') }}" method="POST" class="space-y-4">
+                @if(!($canManageIntegrations ?? false))
+                    <p class="text-[11px] text-content-dimmed">
+                        <i class="fa-solid fa-lock mr-1"></i>
+                        Token de sincronização: <strong>{{ ($secretStatus['cloud_sync_token_configured'] ?? false) ? 'configurado' : 'não configurado' }}</strong>.
+                        Só utilizadores com a permissão "Configurar Credenciais de Integração" podem alterar estes parâmetros.
+                    </p>
+                @endif
+                <form action="{{ route('admin.sync.settings.update') }}" method="POST" class="space-y-4">
                     @csrf
-                    <input type="hidden" name="tab" value="sync">
+                    <fieldset @disabled(!($canManageIntegrations ?? false)) class="space-y-4">
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
@@ -790,16 +797,25 @@
                             <label for="cloud_sync_token_input" class="block text-xs font-bold text-content-main mb-1.5">
                                 Token Secreto de Sincronização (Sync Token) *
                             </label>
-                            <input type="text" 
-                                   id="cloud_sync_token_input" 
-                                   name="cloud_sync_token" 
-                                   value="{{ $settings['cloud_sync_token'] ?? config('services.sync.token', 'zbiz_sync_default_token') }}" 
-                                   required
-                                   placeholder="zbiz_sync_default_token"
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded mb-1.5 inline-block {{ ($secretStatus['cloud_sync_token_configured'] ?? false) ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400' }}">
+                                {{ ($secretStatus['cloud_sync_token_configured'] ?? false) ? 'Configurado' : 'Não configurado' }}
+                            </span>
+                            <input type="password"
+                                   id="cloud_sync_token_input"
+                                   name="cloud_sync_token"
+                                   value=""
+                                   autocomplete="new-password"
+                                   minlength="16"
+                                   placeholder="Deixe em branco para manter o token actual"
                                    class="w-full px-3.5 py-2.5 bg-surface-base border border-border-default rounded-xl text-xs text-content-main placeholder:text-content-dimmed focus:ring-2 focus:ring-teal-500/50 outline-none font-mono">
-                            <span class="text-[10px] text-content-dimmed mt-1 block">Chave de autenticação autorizada para envio de pacotes assíncronos.</span>
+                            <span class="text-[10px] text-content-dimmed mt-1 block">O token nunca é mostrado. Introduza um novo valor apenas para o substituir.</span>
+                            <label class="text-[10px] text-content-dimmed mt-1 flex items-center gap-1.5">
+                                <input type="checkbox" name="clear_cloud_sync_token" value="1"> Remover o token configurado
+                            </label>
                         </div>
                     </div>
+
+                    </fieldset>
 
                     <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
                         <div class="flex items-center gap-2">
@@ -823,10 +839,12 @@
                             </template>
                         </div>
 
+                        @if($canManageIntegrations ?? false)
                         <button type="submit" class="px-4 sm:px-5 py-2 rounded-xl bg-surface-hover hover:bg-surface-active text-content-main font-bold text-xs shadow-sm hover:scale-105 active:scale-95 transition flex items-center gap-2 cursor-pointer border border-border-default" title="Guardar Parâmetros de Nuvem">
                             <i class="fa-solid fa-floppy-disk text-teal-400"></i>
                             <span class="hidden sm:inline">Guardar Parâmetros de Nuvem</span>
                         </button>
+                        @endif
                     </div>
                 </form>
             </div>

@@ -127,12 +127,12 @@ class CredentialExposureCharacterizationTest extends TestCase
         ])->assertStatus(401);
     }
 
-    /** C8-02: o token mestre da plataforma aparece no formulário de definições de um tenant sem token próprio. */
-    public function test_c8_02_settings_page_renders_platform_master_token_to_tenant_admin(): void
+    /** C8-02 — CORRIGIDO em C9.2 (expectativa invertida): o token mestre nunca aparece nas definições. */
+    public function test_c8_02_settings_page_does_not_render_platform_master_token(): void
     {
         $this->actingAs($this->adminA)->get('/settings')
             ->assertOk()
-            ->assertSee(self::FAKE_MASTER, false);
+            ->assertDontSee(self::FAKE_MASTER, false);
     }
 
     /** C8-03: "testar ligação" envia o token (mestre, por omissão) para um URL fornecido pelo utilizador. */
