@@ -12,6 +12,7 @@ use App\Services\FinancialService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -218,12 +219,7 @@ class ExpenseController extends Controller
         try {
             $expense = DB::transaction(function () use ($validated, $productId, $quantity, $receiptPath, $branchId, $tenantId) {
                 $account = FinancialAccount::find($validated['financial_account_id']);
-                $accountNorm = strtolower(str_replace(['-', '_', ' '], '', ($account?->slug ?? '') . ($account?->name ?? '')));
-                $paymentMethod = match($account?->type) {
-                    'mobile_money' => (str_contains($accountNorm, 'emola') ? 'emola' : (str_contains($accountNorm, 'mpesa') ? 'mpesa' : 'mobile_money')),
-                    'bank' => 'bank_transfer',
-                    default => 'cash',
-                };
+                $paymentMethod = $this->resolvePaymentMethod($account);
 
                 $expenseData = [
                     'tenant_id' => $tenantId,
@@ -329,11 +325,31 @@ class ExpenseController extends Controller
      */
     public function edit(Expense $expense)
     {
-        // $this->authorize('update-expense', $expense);
+        $this->authorizeExpenseAccess($expense);
 
-        $categories = ExpenseCategory::all();
-        $financialAccounts = FinancialAccount::operational()->orderBy('sort_order')->get();
-        $products = Product::where('type', 'product')->where('is_active', true)->orderBy('name')->get();
+        $user = auth()->user();
+        $tenantId = current_tenant_id() ?? $user?->tenant_id;
+        $branchId = ($user && !$user->canSwitchBranch() && $user->branch_id)
+            ? $user->branch_id
+            : (current_branch_id() ?? $user?->branch_id);
+
+        $categories = ExpenseCategory::orderBy('name')->get();
+        $financialAccounts = FinancialAccount::operational()
+            ->where('tenant_id', $tenantId)
+            ->when($branchId, function ($query, $branchId) use ($expense) {
+                $query->where(function ($sub) use ($branchId, $expense) {
+                    $sub->where('branch_id', $branchId)
+                        ->orWhere('id', $expense->financial_account_id);
+                });
+            })
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+        $products = Product::where('tenant_id', $tenantId)
+            ->whereIn('type', ['product', 'physical'])
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
 
         return view('expenses.edit', compact('expense', 'categories', 'financialAccounts', 'products'));
     }
@@ -343,74 +359,182 @@ class ExpenseController extends Controller
      */
     public function update(Request $request, Expense $expense)
     {
-        // Verificar permissão
-        // $this->authorize('update-expense', $expense);
+        $this->authorizeExpenseAccess($expense);
+
+        $user = auth()->user();
+        $isCashier = $user?->isCashier() && !$user->isManager() && !$user->isAdmin();
+        $tenantId = current_tenant_id() ?? $user?->tenant_id;
 
         $validated = $request->validate([
-            'expense_category_id' => 'required|exists:expense_categories,id',
-            'financial_account_id' => 'required|exists:financial_accounts,id',
+            'expense_category_id' => [
+                'required',
+                Rule::exists('expense_categories', 'id')->where(function ($query) use ($tenantId, $isCashier) {
+                    $query->where('tenant_id', $tenantId);
+                    if ($isCashier) {
+                        $query->where('is_operational', true);
+                    }
+                }),
+            ],
+            'financial_account_id' => [
+                'required',
+                Rule::exists('financial_accounts', 'id')->where(function ($query) use ($tenantId) {
+                    $query->where('tenant_id', $tenantId)->where('is_active', true);
+                }),
+            ],
             'description' => 'required|string|max:255',
             'amount' => 'required|numeric|min:0.01',
             'expense_date' => 'required|date',
             'receipt_number' => 'nullable|string|max:50',
             'notes' => 'nullable|string|max:500',
-            'product_id' => 'nullable|exists:products,id',
+            'product_id' => [
+                'nullable',
+                Rule::exists('products', 'id')->where(function ($query) use ($tenantId) {
+                    $query->where('tenant_id', $tenantId);
+                }),
+            ],
             'quantity' => 'nullable|integer|min:1',
+            'receipt_file' => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:5120',
         ]);
 
-        $oldProductId = $expense->product_id;
-        $oldQuantity = $expense->quantity ?? 1;
-        $newProductId = $request->filled('product_id') ? $request->product_id : null;
-        $newQuantity = $request->filled('quantity') ? $request->quantity : 1;
+        $oldReceiptPath = $expense->receipt_file_path ?: $expense->receipt_path;
+        $newReceiptPath = null;
+        if ($request->hasFile('receipt_file')) {
+            $newReceiptPath = $request->file('receipt_file')->store('expense-receipts', 'public');
+        }
 
-        if ($oldProductId) {
-            $oldProduct = Product::find($oldProductId);
-            if ($oldProduct) {
-                $oldProduct->decrement('stock_quantity', $oldQuantity);
-                StockMovement::where('reference_id', $expense->id)
-                    ->where('movement_type', 'in')
-                    ->delete();
+        try {
+            $updatedExpense = DB::transaction(function () use ($validated, $request, $expense, $newReceiptPath, $tenantId) {
+                $account = FinancialAccount::where('tenant_id', $tenantId)
+                    ->findOrFail($validated['financial_account_id']);
+                $paymentMethod = $this->resolvePaymentMethod($account);
+
+                $oldProductId = $expense->product_id;
+                $oldQuantity = $expense->quantity ?? 1;
+                $newProductId = $request->filled('product_id') ? (int) $validated['product_id'] : null;
+                $newQuantity = $request->filled('quantity') ? (int) $validated['quantity'] : 1;
+
+                if ($oldProductId) {
+                    $oldProduct = Product::find($oldProductId);
+                    if ($oldProduct) {
+                        $oldProduct->decrement('stock_quantity', $oldQuantity);
+                        StockMovement::where('reference_id', $expense->id)
+                            ->where('movement_type', 'in')
+                            ->delete();
+                    }
+                }
+
+                $updateData = [
+                    'expense_category_id' => $validated['expense_category_id'],
+                    'financial_account_id' => $validated['financial_account_id'],
+                    'payment_method' => $paymentMethod,
+                    'description' => $validated['description'],
+                    'amount' => $validated['amount'],
+                    'expense_date' => $validated['expense_date'],
+                    'receipt_number' => $validated['receipt_number'] ?? null,
+                    'notes' => $validated['notes'] ?? null,
+                    'product_id' => $newProductId,
+                    'quantity' => $newQuantity,
+                ];
+
+                if ($newReceiptPath !== null) {
+                    $updateData['receipt_path'] = $newReceiptPath;
+                    $updateData['receipt_file_path'] = $newReceiptPath;
+                }
+
+                if ($newProductId) {
+                    $newProduct = Product::where('tenant_id', $tenantId)->findOrFail($newProductId);
+                    $updateData['product_name'] = $newProduct->name;
+                    $updateData['product_quantity'] = $newQuantity;
+                    $updateData['product_unit_price'] = $newProduct->cost_price ?? round((float) $validated['amount'] / max($newQuantity, 1), 2);
+                } else {
+                    $updateData['product_name'] = null;
+                    $updateData['product_quantity'] = null;
+                    $updateData['product_unit_price'] = null;
+                }
+
+                $expense->update($updateData);
+
+                if ($newProductId) {
+                    $newProduct = Product::where('tenant_id', $tenantId)->findOrFail($newProductId);
+                    $newProduct->increment('stock_quantity', $newQuantity);
+
+                    StockMovement::create([
+                        'tenant_id' => $expense->tenant_id ?? $tenantId,
+                        'branch_id' => $expense->branch_id,
+                        'product_id' => $newProduct->id,
+                        'user_id' => auth()->id(),
+                        'movement_type' => 'in',
+                        'quantity' => $newQuantity,
+                        'reason' => "Compra - Despesa #$expense->id",
+                        'reference_id' => $expense->id,
+                        'movement_date' => $validated['expense_date'],
+                    ]);
+                }
+
+                $freshExpense = $expense->fresh();
+                $this->financialService->syncExpenseTransaction($freshExpense, true);
+
+                return $freshExpense;
+            });
+        } catch (\Exception $e) {
+            if ($newReceiptPath) {
+                Storage::disk('public')->delete($newReceiptPath);
             }
+
+            $errorMessage = str_contains($e->getMessage(), 'Saldo insuficiente')
+                ? $e->getMessage()
+                : 'Erro ao atualizar despesa: ' . $e->getMessage();
+
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $errorMessage], 422);
+            }
+
+            return redirect()->back()->withInput()->with('error', $errorMessage);
         }
 
-        $expense->update([
-            'expense_category_id' => $validated['expense_category_id'],
-            'financial_account_id' => $validated['financial_account_id'],
-            'description' => $validated['description'],
-            'amount' => $validated['amount'],
-            'expense_date' => $validated['expense_date'],
-            'receipt_number' => $validated['receipt_number'],
-            'notes' => $validated['notes'],
-            'product_id' => $newProductId,
-            'quantity' => $newQuantity,
-        ]);
-
-        if ($newProductId) {
-            $newProduct = Product::findOrFail($newProductId);
-            $newProduct->increment('stock_quantity', $newQuantity);
-
-            StockMovement::create([
-                'product_id' => $newProduct->id,
-                'user_id' => auth()->id(),
-                'movement_type' => 'in',
-                'quantity' => $newQuantity,
-                'reason' => "Compra - Despesa #$expense->id",
-                'reference_id' => $expense->id,
-                'movement_date' => $validated['expense_date'],
-            ]);
+        if ($newReceiptPath && $oldReceiptPath && $oldReceiptPath !== $newReceiptPath) {
+            Storage::disk('public')->delete($oldReceiptPath);
         }
-
-        $this->financialService->syncExpenseTransaction($expense->fresh());
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
                 'message' => 'Despesa atualizada com sucesso!',
-                'data' => $expense->fresh()->load(['user', 'category', 'financialAccount']),
+                'data' => $updatedExpense->load(['user', 'category', 'financialAccount']),
             ]);
         }
 
         return redirect()->route('expenses.index')->with('success', 'Despesa atualizada com sucesso!');
+    }
+
+    /**
+     * Garante isolamento por tenant e restringe edição a administradores ou autor da despesa.
+     */
+    private function authorizeExpenseAccess(Expense $expense): void
+    {
+        $user = auth()->user();
+        $tenantId = current_tenant_id() ?? $user?->tenant_id;
+
+        if ($tenantId && (int) $expense->tenant_id !== (int) $tenantId) {
+            abort(403);
+        }
+
+        if (!$user?->isAdmin() && (int) $expense->user_id !== (int) $user?->id) {
+            abort(403);
+        }
+    }
+
+    private function resolvePaymentMethod(?FinancialAccount $account): string
+    {
+        $accountNorm = strtolower(str_replace(['-', '_', ' '], '', ($account?->slug ?? '') . ($account?->name ?? '')));
+
+        return match ($account?->type) {
+            'mobile_money' => str_contains($accountNorm, 'emola')
+                ? 'emola'
+                : (str_contains($accountNorm, 'mpesa') ? 'mpesa' : 'mobile_money'),
+            'bank' => 'bank_transfer',
+            default => 'cash',
+        };
     }
 
     /**

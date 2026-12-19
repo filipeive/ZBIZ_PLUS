@@ -25,7 +25,7 @@
 
     <!-- Form -->
     <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl">
-        <form method="POST" action="{{ route('expenses.update', $expense) }}" id="edit-expense-form" class="space-y-6">
+        <form method="POST" action="{{ route('expenses.update', $expense) }}" id="edit-expense-form" enctype="multipart/form-data" class="space-y-6">
             @csrf
             @method('PUT')
 
@@ -87,10 +87,26 @@
                     @enderror
                 </div>
 
-                <div class="md:col-span-2">
+                <div>
                     <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Nº do Recibo / Fatura Fornecedor</label>
                     <input type="text" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs focus:ring-1 focus:ring-emerald-500 transition"
                         name="receipt_number" value="{{ old('receipt_number', $expense->receipt_number) }}" placeholder="Ex: FT 2026/089">
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Comprovativo (Opcional)</label>
+                        @if($expense->hasReceiptFile() && $expense->receipt_file_url)
+                            <a href="{{ $expense->receipt_file_url }}" target="_blank" class="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
+                                <i class="fa-solid fa-paperclip"></i> Ver atual
+                            </a>
+                        @endif
+                    </div>
+                    <input type="file" name="receipt_file" accept=".pdf,.jpg,.jpeg,.png"
+                           class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700 cursor-pointer bg-slate-950 border border-slate-800 rounded-xl p-1.5 focus:ring-1 focus:ring-emerald-500 transition">
+                    @error('receipt_file')
+                        <p class="text-rose-400 text-xs mt-1">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="md:col-span-2 p-4 rounded-2xl bg-slate-950 border border-slate-800">

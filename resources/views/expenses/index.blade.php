@@ -14,7 +14,44 @@
         this.metricsCollapsed = !this.metricsCollapsed;
         localStorage.setItem('expenses_metrics_collapsed', this.metricsCollapsed);
     },
-    showModal: {{ $errors->any() ? 'true' : 'false' }}, 
+    showModal: {{ ($errors->any() && old('_form_mode', 'create') === 'create') ? 'true' : 'false' }}, 
+    showEditModal: {{ ($errors->any() && old('_form_mode') === 'edit') ? 'true' : 'false' }},
+    editAction: @js(old('_edit_action', '')),
+    editExpense: {
+        id: @js(old('_edit_expense_id', '')),
+        description: @js(old('description', '')),
+        expense_category_id: @js((string) old('expense_category_id', '')),
+        financial_account_id: @js((string) old('financial_account_id', '')),
+        amount: @js((string) old('amount', '')),
+        expense_date: @js(old('expense_date', date('Y-m-d'))),
+        receipt_number: @js((string) old('receipt_number', '')),
+        notes: @js((string) old('notes', '')),
+        product_id: @js((string) old('product_id', '')),
+        quantity: @js((int) old('quantity', 1)),
+        receipt_file_url: ''
+    },
+    editIsStockPurchase: {{ (old('_form_mode') === 'edit' && old('product_id')) ? 'true' : 'false' }},
+    openEditModal(data) {
+        this.editAction = data.update_url;
+        this.editExpense = {
+            id: data.id || '',
+            description: data.description || '',
+            expense_category_id: data.expense_category_id || '',
+            financial_account_id: data.financial_account_id || '',
+            amount: data.amount || '',
+            expense_date: data.expense_date || '{{ date('Y-m-d') }}',
+            receipt_number: data.receipt_number || '',
+            notes: data.notes || '',
+            product_id: data.product_id || '',
+            quantity: data.quantity || 1,
+            receipt_file_url: data.receipt_file_url || ''
+        };
+        this.editIsStockPurchase = Boolean(data.product_id);
+        if (this.$refs.editReceiptFile) {
+            this.$refs.editReceiptFile.value = '';
+        }
+        this.showEditModal = true;
+    },
     showCategoryModal: false,
     newCatName: '',
     newCatDesc: '',
@@ -245,12 +282,30 @@
                 $filePath = $expense->receipt_file_path ?: ($expense->receipt_path ?: ($expense->reference?->receipt_file_path ?: $expense->reference?->receipt_path ?? null));
                 $fileUrl = $expense->receipt_file_url ?: ($filePath ? asset('storage/' . $filePath) : null);
                 
-                $deleteRoute = null;
-                if ($expense->reference instanceof \App\Models\Expense) {
-                    $deleteRoute = route('expenses.destroy', $expense->reference->id);
-                } elseif ($expense instanceof \App\Models\Expense) {
-                    $deleteRoute = route('expenses.destroy', $expense->id);
-                }
+                $expenseModel = ($expense->reference instanceof \App\Models\Expense)
+                    ? $expense->reference
+                    : ($expense instanceof \App\Models\Expense ? $expense : null);
+                $deleteRoute = $expenseModel ? route('expenses.destroy', $expenseModel->id) : null;
+                $canEdit = $expenseModel
+                    && App\Helpers\PermissionHelper::userCan('edit_expenses')
+                    && (auth()->user()?->isAdmin() || (int) $expenseModel->user_id === (int) auth()->id());
+                $canDelete = $deleteRoute
+                    && App\Helpers\PermissionHelper::userCan('delete_expenses')
+                    && (auth()->user()?->isAdmin() || (int) ($expenseModel?->user_id ?? 0) === (int) auth()->id());
+                $editPayload = $canEdit ? [
+                    'id' => $expenseModel->id,
+                    'update_url' => route('expenses.update', $expenseModel->id),
+                    'description' => $expenseModel->description,
+                    'expense_category_id' => (string) ($expenseModel->expense_category_id ?? ''),
+                    'financial_account_id' => (string) ($expenseModel->financial_account_id ?? ''),
+                    'amount' => number_format((float) $expenseModel->amount, 2, '.', ''),
+                    'expense_date' => optional($expenseModel->expense_date)->format('Y-m-d') ?? date('Y-m-d'),
+                    'receipt_number' => (string) ($expenseModel->receipt_number ?? ''),
+                    'notes' => (string) ($expenseModel->notes ?? ''),
+                    'product_id' => $expenseModel->product_id ? (string) $expenseModel->product_id : '',
+                    'quantity' => (int) ($expenseModel->quantity ?? 1),
+                    'receipt_file_url' => $fileUrl ?? '',
+                ] : null;
             @endphp
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-lg backdrop-blur-xl flex flex-col justify-between hover:border-slate-700 transition group relative overflow-hidden">
                 <div>
@@ -298,15 +353,26 @@
                         <span class="text-base font-black text-rose-400 font-mono">- {{ number_format($expense->amount, 2, ',', '.') }} MT</span>
                     </div>
 
-                    @if($deleteRoute)
-                        <form method="POST" action="{{ $deleteRoute }}" onsubmit="return confirm('Tem certeza que deseja apagar esta despesa?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-rose-400 flex items-center justify-center transition" title="Apagar Despesa">
-                                <i class="fa-solid fa-trash text-xs"></i>
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                        @if($canEdit)
+                            <button type="button"
+                                    @click='openEditModal(@json($editPayload))'
+                                    class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-amber-400 flex items-center justify-center transition cursor-pointer"
+                                    title="Editar Despesa">
+                                <i class="fa-solid fa-pen-to-square text-xs"></i>
                             </button>
-                        </form>
-                    @endif
+                        @endif
+
+                        @if($canDelete)
+                            <form method="POST" action="{{ $deleteRoute }}" onsubmit="return confirm('Tem certeza que deseja apagar esta despesa?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-rose-400 flex items-center justify-center transition cursor-pointer" title="Apagar Despesa">
+                                    <i class="fa-solid fa-trash text-xs"></i>
+                                </button>
+                            </form>
+                        @endif
+                    </div>
                 </div>
             </div>
         @empty
@@ -343,12 +409,30 @@
                             $filePath = $expense->receipt_file_path ?: ($expense->receipt_path ?: ($expense->reference?->receipt_file_path ?: $expense->reference?->receipt_path ?? null));
                             $fileUrl = $expense->receipt_file_url ?: ($filePath ? asset('storage/' . $filePath) : null);
                             
-                            $deleteRoute = null;
-                            if ($expense->reference instanceof \App\Models\Expense) {
-                                $deleteRoute = route('expenses.destroy', $expense->reference->id);
-                            } elseif ($expense instanceof \App\Models\Expense) {
-                                $deleteRoute = route('expenses.destroy', $expense->id);
-                            }
+                            $expenseModel = ($expense->reference instanceof \App\Models\Expense)
+                                ? $expense->reference
+                                : ($expense instanceof \App\Models\Expense ? $expense : null);
+                            $deleteRoute = $expenseModel ? route('expenses.destroy', $expenseModel->id) : null;
+                            $canEdit = $expenseModel
+                                && App\Helpers\PermissionHelper::userCan('edit_expenses')
+                                && (auth()->user()?->isAdmin() || (int) $expenseModel->user_id === (int) auth()->id());
+                            $canDelete = $deleteRoute
+                                && App\Helpers\PermissionHelper::userCan('delete_expenses')
+                                && (auth()->user()?->isAdmin() || (int) ($expenseModel?->user_id ?? 0) === (int) auth()->id());
+                            $editPayload = $canEdit ? [
+                                'id' => $expenseModel->id,
+                                'update_url' => route('expenses.update', $expenseModel->id),
+                                'description' => $expenseModel->description,
+                                'expense_category_id' => (string) ($expenseModel->expense_category_id ?? ''),
+                                'financial_account_id' => (string) ($expenseModel->financial_account_id ?? ''),
+                                'amount' => number_format((float) $expenseModel->amount, 2, '.', ''),
+                                'expense_date' => optional($expenseModel->expense_date)->format('Y-m-d') ?? date('Y-m-d'),
+                                'receipt_number' => (string) ($expenseModel->receipt_number ?? ''),
+                                'notes' => (string) ($expenseModel->notes ?? ''),
+                                'product_id' => $expenseModel->product_id ? (string) $expenseModel->product_id : '',
+                                'quantity' => (int) ($expenseModel->quantity ?? 1),
+                                'receipt_file_url' => $fileUrl ?? '',
+                            ] : null;
                             
                             $methodDisplay = match($expense->payment_method) {
                                 'cash' => 'Dinheiro',
@@ -401,15 +485,25 @@
                                 - {{ number_format($expense->amount, 2, ',', '.') }} MT
                             </td>
                             <td class="py-3.5 text-right whitespace-nowrap">
-                                @if($deleteRoute)
-                                    <form method="POST" action="{{ $deleteRoute }}" onsubmit="return confirm('Tem certeza que deseja apagar esta despesa?');" class="inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-rose-400 flex items-center justify-center transition" title="Apagar Despesa">
-                                            <i class="fa-solid fa-trash text-xs"></i>
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    @if($canEdit)
+                                        <button type="button"
+                                                @click='openEditModal(@json($editPayload))'
+                                                class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-amber-400 flex items-center justify-center transition cursor-pointer"
+                                                title="Editar Despesa">
+                                            <i class="fa-solid fa-pen-to-square text-xs"></i>
                                         </button>
-                                    </form>
-                                @endif
+                                    @endif
+                                    @if($canDelete)
+                                        <form method="POST" action="{{ $deleteRoute }}" onsubmit="return confirm('Tem certeza que deseja apagar esta despesa?');" class="inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-rose-400 flex items-center justify-center transition cursor-pointer" title="Apagar Despesa">
+                                                <i class="fa-solid fa-trash text-xs"></i>
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -474,7 +568,7 @@
                     </button>
                 </div>
 
-                @if($errors->any())
+                @if($errors->any() && old('_form_mode', 'create') === 'create')
                     <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
                         <div class="font-bold flex items-center gap-2 mb-1 text-rose-400">
                             <i class="fa-solid fa-triangle-exclamation"></i> Por favor, corrija os erros abaixo:
@@ -489,6 +583,7 @@
 
                 <form action="{{ route('expenses.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
+                    <input type="hidden" name="_form_mode" value="create">
 
                     <div>
                         <label class="block text-xs font-bold text-slate-300 mb-1">Descrição do Gasto *</label>
@@ -614,6 +709,198 @@
                         <button type="button" @click="showModal = false" class="w-1/3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition">Cancelar</button>
                         <button type="submit" class="w-2/3 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs shadow-md transition flex items-center justify-center gap-2">
                             <i class="fa-solid fa-floppy-disk"></i> Registar Despesa
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Despesa -->
+    <div x-cloak x-show="showEditModal"
+         class="fixed inset-0 z-50 overflow-y-auto"
+         aria-labelledby="edit-modal-title"
+         role="dialog"
+         aria-modal="true">
+
+        <!-- Backdrop -->
+        <div x-show="showEditModal"
+             x-transition:enter="ease-out duration-300"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="ease-in duration-200"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             class="fixed inset-0 bg-slate-950/80 backdrop-blur-md transition-opacity"
+             @click="showEditModal = false"></div>
+
+        <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+            <div x-show="showEditModal"
+                 x-transition:enter="ease-out duration-300"
+                 x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                 x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                 x-transition:leave="ease-in duration-200"
+                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                 class="relative transform overflow-hidden rounded-3xl bg-slate-900 border border-slate-800 text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-xl p-6 sm:p-7 space-y-4">
+
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center text-sm font-bold">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </div>
+                        <div>
+                            <h3 id="edit-modal-title" class="text-base font-black text-white font-heading">
+                                Editar Despesa <span x-show="editExpense.id" x-text="'#' + editExpense.id" class="text-amber-400 font-mono"></span>
+                            </h3>
+                            <p class="text-[11px] text-slate-400">Atualize categoria, conta financeira, valor, data ou comprovativo</p>
+                        </div>
+                    </div>
+                    <button type="button" @click="showEditModal = false" class="w-8 h-8 rounded-xl bg-slate-800/80 text-slate-400 hover:text-white flex items-center justify-center transition">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+
+                @if($errors->any() && old('_form_mode') === 'edit')
+                    <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+                        <div class="font-bold flex items-center gap-2 mb-1 text-rose-400">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Por favor, corrija os erros abaixo:
+                        </div>
+                        <ul class="list-disc list-inside space-y-0.5 text-slate-300">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <form :action="editAction" method="POST" enctype="multipart/form-data" class="space-y-4">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="_form_mode" value="edit">
+                    <input type="hidden" name="_edit_expense_id" :value="editExpense.id">
+                    <input type="hidden" name="_edit_action" :value="editAction">
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Descrição do Gasto *</label>
+                        <input type="text" name="description" x-model="editExpense.description" required
+                               placeholder="Ex: Pagamento de Energia EDM / Água / Material de Limpeza"
+                               class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 focus:ring-amber-500 outline-none placeholder:text-slate-600">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Categoria da Despesa *</label>
+                            <select name="expense_category_id" x-model="editExpense.expense_category_id" required
+                                    class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 focus:ring-amber-500 outline-none">
+                                <option value="" disabled>Selecione a categoria</option>
+                                @foreach($categories ?? [] as $cat)
+                                    <option value="{{ $cat->id }}">
+                                        {{ $cat->name }} {{ $cat->is_operational ? '(Operacional)' : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Conta Financeira (Origem) *</label>
+                            <select name="financial_account_id" x-model="editExpense.financial_account_id" required
+                                    class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 focus:ring-amber-500 outline-none">
+                                <option value="" disabled>Selecione a conta de saída</option>
+                                @foreach($financialAccounts ?? [] as $acc)
+                                    @php
+                                        $typeBadge = match($acc->type) {
+                                            'cash' => 'Dinheiro',
+                                            'bank' => 'Banco',
+                                            'mobile_money' => (str_contains(strtolower($acc->slug . ' ' . $acc->name), 'emola') ? 'e-Mola' : (str_contains(strtolower($acc->slug . ' ' . $acc->name), 'mpesa') ? 'M-Pesa' : 'Carteira Móvel')),
+                                            default => 'Conta'
+                                        };
+                                    @endphp
+                                    <option value="{{ $acc->id }}">
+                                        {{ $acc->name }} ({{ $typeBadge }}) — Saldo: {{ number_format($acc->current_balance, 2, ',', '.') }} MT
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Valor do Gasto (MT) *</label>
+                            <div class="relative">
+                                <input type="number" step="0.01" min="0.01" name="amount" x-model="editExpense.amount" required placeholder="0.00"
+                                       class="w-full pl-3.5 pr-12 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono font-bold text-rose-400 focus:ring-2 focus:ring-amber-500 outline-none placeholder:text-slate-600">
+                                <span class="absolute right-3 top-2.5 text-xs text-slate-500 font-bold">MT</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">Data do Pagamento *</label>
+                            <input type="date" name="expense_date" x-model="editExpense.expense_date" required
+                                   class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 focus:ring-amber-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-300 mb-1">
+                                <i class="fa-solid fa-file-invoice text-slate-400 mr-1"></i> Nº Recibo / Fatura (Opcional)
+                            </label>
+                            <input type="text" name="receipt_number" x-model="editExpense.receipt_number" placeholder="Ex: FT 2026/894 ou REC-042"
+                                   class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 focus:ring-amber-500 outline-none placeholder:text-slate-600">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-bold text-slate-300">
+                                    <i class="fa-solid fa-paperclip text-slate-400 mr-1"></i> Novo Comprovativo (Opcional)
+                                </label>
+                                <a x-show="editExpense.receipt_file_url" :href="editExpense.receipt_file_url" target="_blank"
+                                   class="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
+                                    <i class="fa-solid fa-eye text-[10px]"></i> Ver atual
+                                </a>
+                            </div>
+                            <input type="file" name="receipt_file" x-ref="editReceiptFile" accept=".pdf,.jpg,.jpeg,.png"
+                                   class="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700 cursor-pointer bg-slate-950 border border-slate-800 rounded-xl p-1.5 focus:ring-2 focus:ring-amber-500 outline-none">
+                            <span class="text-[10px] text-slate-500 mt-0.5 block">Formatos: PDF, JPG, PNG (máx. 5MB)</span>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-3 space-y-2">
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-300">
+                            <input type="checkbox" x-model="editIsStockPurchase"
+                                   @change="if (!editIsStockPurchase) { editExpense.product_id = ''; editExpense.quantity = 1; }"
+                                   class="w-4 h-4 rounded bg-slate-900 border-slate-700 text-amber-500 focus:ring-amber-500">
+                            <span>Vincular a Compra de Artigo / Stock (Opcional)</span>
+                        </label>
+                        <div x-show="editIsStockPurchase" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 mb-1">Artigo do Catálogo</label>
+                                <select name="product_id" x-model="editExpense.product_id"
+                                        class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white focus:ring-2 focus:ring-amber-500 outline-none">
+                                    <option value="">Selecione o artigo...</option>
+                                    @foreach($products ?? [] as $prod)
+                                        <option value="{{ $prod->id }}">
+                                            {{ $prod->name }} (Stock atual: {{ $prod->stock_quantity ?? 0 }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 mb-1">Quantidade Adquirida</label>
+                                <input type="number" min="1" name="quantity" x-model="editExpense.quantity" placeholder="1"
+                                       class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white focus:ring-2 focus:ring-amber-500 outline-none font-mono">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Observações (Opcional)</label>
+                        <textarea name="notes" x-model="editExpense.notes" rows="2" placeholder="Notas internas ou observações..."
+                                  class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-2 focus:ring-amber-500 outline-none placeholder:text-slate-600"></textarea>
+                    </div>
+
+                    <div class="flex gap-3 pt-2">
+                        <button type="button" @click="showEditModal = false" class="w-1/3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition cursor-pointer">Cancelar</button>
+                        <button type="submit" class="w-2/3 py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-floppy-disk"></i> Guardar Alterações
                         </button>
                     </div>
                 </form>
