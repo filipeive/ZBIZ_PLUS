@@ -161,7 +161,6 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
         Route::middleware('permissions:view_products')->group(function () {
             Route::get('/', [ProductController::class, 'index'])->name('index');
             Route::get('/report', [ProductController::class, 'report'])->name('report');
-            Route::get('/export/{format}', [ProductController::class, 'exportProducts'])->name('export');
             Route::get('/search', [ProductController::class, 'search'])->name('search');
         });
 
@@ -260,7 +259,6 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
             Route::get('/api/search-products', [SaleController::class, 'searchProducts'])->name('search-products');
 
             // Route to create a new debt from a sale
-            Route::post('/{sale}/create-debt', [SaleController::class, 'createDebt'])->name('create-debt');
         });
 
         // Editar vendas - edit_sales permission
@@ -283,7 +281,6 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
 
         // Exportação de vendas - permissão específica
         Route::middleware('permissions:view_sales')->group(function () {
-            Route::get('/export/{format}', [SaleController::class, 'exportSales'])->name('export-data');
         });
 
         // ===== GESTÃO DE DESCONTOS - Permissões edit_sales E apply_discount =====
@@ -295,42 +292,6 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
             // Remover desconto de uma venda
             Route::delete('/{sale}/discount/remove', [SaleController::class, 'removeDiscount'])
                 ->name('discount.remove');
-
-            // Aplicar desconto a item específico
-            Route::post('/{sale}/items/{item}/discount', [SaleController::class, 'applyItemDiscount'])
-                ->name('item.discount.apply');
-
-            // Remover desconto de item específico  
-            Route::delete('/{sale}/items/{item}/discount', [SaleController::class, 'removeItemDiscount'])
-                ->name('item.discount.remove');
-        });
-
-        // ===== RELATÓRIOS DE DESCONTO - Permissão view_reports =====
-        Route::middleware('permissions:view_reports')->group(function () {
-            // Relatório de descontos aplicados
-            Route::get('/reports/discounts', [SaleController::class, 'discountReport'])
-                ->name('reports.discounts');
-
-            // Análise de impacto de descontos
-            Route::get('/reports/discount-impact', [SaleController::class, 'discountImpactReport'])
-                ->name('reports.discount-impact');
-
-            // Exportar relatório de descontos
-            Route::get('/reports/discounts/export/{format}', [SaleController::class, 'exportDiscountReport'])
-                ->name('reports.discounts.export');
-        });
-
-        // ===== APIs PARA DESCONTOS - Permissão view_sales =====
-        Route::middleware('permissions:view_sales')->group(function () {
-            Route::prefix('api')->name('api.')->group(function () {
-                // Estatísticas de desconto em tempo real
-                Route::get('/discount-stats', [SaleController::class, 'getDiscountStats'])
-                    ->name('discount-stats');
-
-                // Verificar se desconto pode ser aplicado
-                Route::post('/discount/validate', [SaleController::class, 'validateDiscount'])
-                    ->name('discount.validate');
-            });
         });
     });
 
@@ -432,7 +393,6 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
     });
     Route::middleware('permissions:view_suppliers')->group(function () {
         Route::get('/suppliers', [\App\Http\Controllers\SupplierController::class, 'index'])->name('suppliers.index');
-        Route::get('/suppliers/{supplier}', [\App\Http\Controllers\SupplierController::class, 'show'])->name('suppliers.show')->whereNumber('supplier');
     });
 
     // ===== TURNOS E FECHO DE CAIXA (FECHO Z) =====
@@ -580,8 +540,6 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
             // ===== EXPORTAÇÕES =====
             Route::get('/export', [ReportController::class, 'export'])->name('export');
             Route::get('/export-excel', [ReportController::class, 'exportExcel'])->name('export.excel');
-            Route::get('/export-pdf', [ReportController::class, 'exportPDF'])->name('export.pdf');
-            Route::get('/export-csv', [ReportController::class, 'exportCSV'])->name('export.csv');
         });
     });
 
@@ -616,9 +574,7 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
 
     // ===== API ROUTES =====
     Route::prefix('api')->name('api.')->group(function () {
-        Route::get('/products/available', [DebtController::class, 'getAvailableProducts'])->name('products.available');
         Route::get('/debts/search-customers', [DebtController::class, 'searchCustomers'])->name('debts.search-customers');
-        Route::get('/dashboard/counters', [DashboardController::class, 'getCounters']);
     });
 
     // ===== ADMINISTRAÇÃO - Permissões específicas =====

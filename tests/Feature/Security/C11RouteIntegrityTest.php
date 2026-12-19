@@ -20,27 +20,10 @@ class C11RouteIntegrityTest extends TestCase
     use RefreshDatabase, BuildsSecurityTenants;
 
     /**
-     * Rotas ainda sem método, documentadas em docs/C11-SECURITY-REMEDIATION.md (secção 6) com
-     * proposta. Qualquer rota nova sem método, ou a correcção de uma destas, obriga a actualizar
-     * a lista e a documentação.
+     * C11 §9: as 15 rotas sem método documentadas na secção 6 (nenhuma referenciada por
+     * views ou JavaScript) foram removidas. Nenhuma rota pode apontar para um método inexistente.
      */
-    private const DOCUMENTED_MISSING = [
-        'GET products/export/{format}',
-        'POST sales/{sale}/create-debt',
-        'GET sales/export/{format}',
-        'POST sales/{sale}/items/{item}/discount',
-        'DELETE sales/{sale}/items/{item}/discount',
-        'GET sales/reports/discounts',
-        'GET sales/reports/discount-impact',
-        'GET sales/reports/discounts/export/{format}',
-        'GET sales/api/discount-stats',
-        'POST sales/api/discount/validate',
-        'GET suppliers/{supplier}',
-        'GET reports/export-pdf',
-        'GET reports/export-csv',
-        'GET api/products/available',
-        'GET api/dashboard/counters',
-    ];
+    private const DOCUMENTED_MISSING = [];
 
     private User $staffA;
 

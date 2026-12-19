@@ -19,7 +19,6 @@ class SettingsUpdateTest extends TestCase
 
         // 1. Criar dois tenants distintos
         $tenant1 = Tenant::create([
-            'id'            => 1,
             'name'          => 'Farmácia 1',
             'slug'          => 'farmacia-1',
             'business_type' => 'pharmacy',
@@ -27,7 +26,6 @@ class SettingsUpdateTest extends TestCase
         ]);
 
         $tenant2 = Tenant::create([
-            'id'            => 2,
             'name'          => 'Farmácia 2',
             'slug'          => 'farmacia-2',
             'business_type' => 'pharmacy',
@@ -74,13 +72,13 @@ class SettingsUpdateTest extends TestCase
 
         // Verificar que ambos foram persistidos corretamente na tabela settings
         $this->assertDatabaseHas('settings', [
-            'tenant_id' => 1,
+            'tenant_id' => $tenant1->id, // S9: 'id' não é fillable; ids fixos falhavam em MySQL
             'key'       => 'company_name',
             'value'     => 'Farmácia 1 Atualizada',
         ]);
 
         $this->assertDatabaseHas('settings', [
-            'tenant_id' => 2,
+            'tenant_id' => $tenant2->id,
             'key'       => 'company_name',
             'value'     => 'Farmácia 2 Atualizada',
         ]);

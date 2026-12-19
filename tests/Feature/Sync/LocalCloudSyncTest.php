@@ -358,7 +358,7 @@ class LocalCloudSyncTest extends TestCase
         $licenseKey = 'ZBIZ-TEST-VERI-FY99-0001';
         $license = LicenseKey::create([
             'tenant_id'  => $this->tenant->id,
-            'plan_id'    => $this->tenant->plan_id ?? 1,
+            'plan_id'    => $this->tenant->plan_id ?? Plan::where('slug', 'pro')->value('id'), // S9: id 1 não existe em MySQL após RefreshDatabase
             'key_code'   => $licenseKey,
             'mode'       => 'local_online',
             'status'     => 'active',
@@ -454,7 +454,7 @@ class LocalCloudSyncTest extends TestCase
         $licenseKey = 'ZBIZ-TENANT-A-ONLY-0001';
         LicenseKey::create([
             'tenant_id'  => $this->tenant->id,
-            'plan_id'    => $this->tenant->plan_id ?? 1,
+            'plan_id'    => $this->tenant->plan_id ?? Plan::where('slug', 'pro')->value('id'), // S9: id 1 não existe em MySQL após RefreshDatabase
             'key_code'   => $licenseKey,
             'mode'       => 'local_online',
             'status'     => 'active',
