@@ -52,6 +52,8 @@ class SyncPushCommand extends Command
 
         $totalSyncedSales = 0;
         $hadCredentialError = false;
+        /** @var array<int, \App\Support\Sync\SyncPushOutcome> $outcomes */
+        $outcomes = [];
         $totalSyncedMovements = 0;
 
         foreach ($tenants as $tenant) {
@@ -264,98 +266,114 @@ class SyncPushCommand extends Command
             // 4. Envio HTTP para o Servidor Central
             $this->line("   A enviar pacote para a nuvem: <comment>{$effectiveCloudUrl}</comment>...");
 
+            // C11.7 (C10-F04): só os registos confirmados individualmente pela nuvem saem de pendentes.
+            $sentSaleIds = array_column($salesPayload, 'offline_id');
+            $sentMovementIds = array_column($movementsPayload, 'offline_id');
             try {
                 $response = \App\Support\Sync\SyncHttp::for($target, 15, $effectiveSyncToken)
                     ->post($target->url, $requestData);
-
-                if ($response->successful()) {
-                    $resJson = $response->json();
-                    $syncedAt = now();
-
-                    // Marcar vendas locais como sincronizadas
-                    $syncedSaleIds = $pendingSales->pluck('id');
-                    Sale::withoutGlobalScopes()
-                        ->whereIn('id', $syncedSaleIds)
-                        ->update(['synced_at' => $syncedAt]);
-
-                    // Marcar movimentos locais como sincronizados
-                    $syncedMovIds = $pendingMovements->pluck('id');
-                    StockMovement::withoutGlobalScopes()
-                        ->whereIn('id', $syncedMovIds)
-                        ->update(['synced_at' => $syncedAt]);
-
-                    $totalSyncedSales += $pendingSales->count();
-                    $totalSyncedMovements += $pendingMovements->count();
-
-                    $this->info("   ✓ Sincronização concluída com sucesso!");
-                    $this->line("     - Vendas sincronizadas: <info>{$pendingSales->count()}</info>");
-                    $this->line("     - Movimentos sincronizados: <info>{$pendingMovements->count()}</info>");
-
-                    // Processar metadados e atualizações remotas de licença da nuvem
-                    $licenseMeta = $resJson['license_meta'] ?? null;
-                    if ($licenseMeta) {
-                        $remoteLicStatus = $licenseMeta['remote_license_status'] ?? null;
-                        $remoteLicExpires = $licenseMeta['remote_license_expires_at'] ?? null;
-                        $remoteTenantStatus = $licenseMeta['remote_tenant_status'] ?? null;
-
-                        if ($remoteLicStatus === 'revoked' || $remoteTenantStatus === 'suspended') {
-                            $tenant->updateQuietly([
-                                'license_status' => $remoteLicStatus ?? 'revoked',
-                                'status'         => $remoteTenantStatus ?? $tenant->status,
-                            ]);
-                            \App\Models\LicenseKey::withoutGlobalScopes()
-                                ->where('tenant_id', $tenant->id)
-                                ->where('status', 'active')
-                                ->update(['status' => 'revoked', 'revoked_at' => now()]);
-
-                            $this->warn("     ! Alerta: Licença foi revogada/suspensa remotamente pelo servidor central.");
-                        } elseif ($remoteLicExpires) {
-                            $newExpiry = \Carbon\Carbon::parse($remoteLicExpires);
-                            if (!$tenant->license_expires_at || $newExpiry->greaterThan($tenant->license_expires_at)) {
-                                $tenant->updateQuietly([
-                                    'license_expires_at'   => $newExpiry,
-                                    'subscription_ends_at' => $newExpiry,
-                                    'license_status'       => 'active',
-                                ]);
-                                $this->info("     ✓ Licença renovada pela nuvem até: {$newExpiry->format('d/m/Y')}.");
-                            }
-                        }
-                    }
-
-                    \Illuminate\Support\Facades\Cache::put('tenant_' . $tenant->id . '_last_sync_push', now()->format('d/m/Y H:i:s'), now()->addDays(30));
-
-                    Log::info("[SyncPush] Lote sincronizado com sucesso.", [
-                        'tenant_id' => $tenant->id,
-                        'sales'     => $pendingSales->count(),
-                        'movements' => $pendingMovements->count(),
-                    ]);
-                } else {
-                    $this->error("   ✗ O servidor central rejeitou o lote (HTTP {$response->status()}).");
-                    $this->line("     Resposta: " . $response->body());
-
-                    Log::warning("[SyncPush] Servidor rejeitou sincronização.", [
-                        'tenant_id' => $tenant->id,
-                        'status'    => $response->status(),
-                        'body'      => $response->body(),
-                    ]);
-                }
-            } catch (\Exception $e) {
-                $this->error("   ✗ Falha de conectividade ao comunicar com a nuvem: " . $e->getMessage());
-                Log::warning("[SyncPush] Falha ao sincronizar com a nuvem: " . $e->getMessage(), [
-                    'tenant_id' => $tenant->id,
-                ]);
+                $outcome = \App\Support\Sync\SyncPushOutcome::fromResponse($response, $sentSaleIds, $sentMovementIds);
+            } catch (\Throwable $e) {
+                $outcome = \App\Support\Sync\SyncPushOutcome::fromException($e, count($sentSaleIds), count($sentMovementIds));
             }
+
+            $syncedAt = now();
+            if ($outcome->confirmedSales !== []) {
+                Sale::withoutGlobalScopes()->where('tenant_id', $tenant->id)->whereNull('synced_at')
+                    ->whereIn('offline_id', $outcome->confirmedSales)->update(['synced_at' => $syncedAt]);
+            }
+            if ($outcome->confirmedMovements !== []) {
+                StockMovement::withoutGlobalScopes()->where('tenant_id', $tenant->id)->whereNull('synced_at')
+                    ->whereIn('offline_id', $outcome->confirmedMovements)->update(['synced_at' => $syncedAt]);
+            }
+            $totalSyncedSales += count($outcome->confirmedSales);
+            $totalSyncedMovements += count($outcome->confirmedMovements);
+            $outcomes[$tenant->id] = $outcome;
+
+            $summary = sprintf(
+                'vendas %d/%d, movimentos %d/%d confirmados; %d pendente(s)',
+                count($outcome->confirmedSales), $outcome->sentSales,
+                count($outcome->confirmedMovements), $outcome->sentMovements,
+                $outcome->pendingCount()
+            );
+
+            if ($outcome->isSuccess()) {
+                $this->info("   ✓ Sincronização concluída: {$summary}.");
+            } elseif ($outcome->isPartial()) {
+                $this->warn("   ! Sincronização PARCIAL: {$summary}.");
+            } else {
+                $this->error("   ✗ Sincronização falhou ({$outcome->label()}): {$outcome->message}");
+                $this->line("     {$summary}.");
+            }
+            foreach ($outcome->errorSamples as $sample) {
+                $this->line("     - {$sample}");
+            }
+
+            // Metadados de licença só de um lote válido da nuvem.
+            $resJson = $outcome->isValidBatch() ? ($outcome->json ?? []) : [];
+            $licenseMeta = $resJson['license_meta'] ?? null;
+            if ($licenseMeta) {
+                $remoteLicStatus = $licenseMeta['remote_license_status'] ?? null;
+                $remoteLicExpires = $licenseMeta['remote_license_expires_at'] ?? null;
+                $remoteTenantStatus = $licenseMeta['remote_tenant_status'] ?? null;
+
+                if ($remoteLicStatus === 'revoked' || $remoteTenantStatus === 'suspended') {
+                    $tenant->updateQuietly([
+                        'license_status' => $remoteLicStatus ?? 'revoked',
+                        'status'         => $remoteTenantStatus ?? $tenant->status,
+                    ]);
+                    \App\Models\LicenseKey::withoutGlobalScopes()
+                        ->where('tenant_id', $tenant->id)
+                        ->where('status', 'active')
+                        ->update(['status' => 'revoked', 'revoked_at' => now()]);
+
+                    $this->warn("     ! Alerta: Licença foi revogada/suspensa remotamente pelo servidor central.");
+                } elseif ($remoteLicExpires) {
+                    $newExpiry = \Carbon\Carbon::parse($remoteLicExpires);
+                    if (!$tenant->license_expires_at || $newExpiry->greaterThan($tenant->license_expires_at)) {
+                        $tenant->updateQuietly([
+                            'license_expires_at'   => $newExpiry,
+                            'subscription_ends_at' => $newExpiry,
+                            'license_status'       => 'active',
+                        ]);
+                        $this->info("     ✓ Licença renovada pela nuvem até: {$newExpiry->format('d/m/Y')}.");
+                    }
+                }
+            }
+
+            \Illuminate\Support\Facades\Cache::put(self::outcomeCacheKey($tenant->id), $outcome->toArray() + ['at' => now()->toIso8601String()], now()->addDays(30));
+            if ($outcome->isSuccess()) {
+                \Illuminate\Support\Facades\Cache::put('tenant_' . $tenant->id . '_last_sync_push', now()->format('d/m/Y H:i:s'), now()->addDays(30));
+            }
+
+            // Sem corpo da resposta no log: só estado e contagens.
+            Log::log($outcome->isSuccess() ? 'info' : 'warning', '[SyncPush] Resultado do lote: ' . $outcome->status, [
+                'tenant_id'   => $tenant->id,
+                'http_status' => $outcome->httpStatus,
+                'sent'        => $outcome->sentSales + $outcome->sentMovements,
+                'confirmed'   => count($outcome->confirmedSales) + count($outcome->confirmedMovements),
+            ]);
         }
 
         $this->info("==============================================================================");
         $this->info("   FIM DO PROCESSO: {$totalSyncedSales} vendas e {$totalSyncedMovements} movimentos sincronizados.");
         $this->info("==============================================================================");
 
-        if ($hadCredentialError) {
+        // C11.7: 0 = tudo confirmado (ou nada a enviar / adiado offline); 1 = falha; 2 = parcial.
+        $failed = $hadCredentialError || collect($outcomes)->contains(fn ($o) => !$o->isValidBatch());
+        if ($failed) {
             return Command::FAILURE;
+        }
+        if (collect($outcomes)->contains(fn ($o) => $o->isPartial())) {
+            return Command::INVALID;
         }
 
         return Command::SUCCESS;
+    }
+
+    public static function outcomeCacheKey(int $tenantId): string
+    {
+        return 'tenant_' . $tenantId . '_last_sync_outcome';
     }
 
     private function resolveHealthProbeUrl(string $ingestUrl): string

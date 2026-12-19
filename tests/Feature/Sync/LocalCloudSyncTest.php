@@ -246,16 +246,19 @@ class LocalCloudSyncTest extends TestCase
 
         // Mock do servidor de nuvem
         Http::fake([
+            // C11.7: a nuvem confirma cada registo pelo offline_id (formato real do ingest).
             'https://mock-cloud.zbizplus.com/api/sync/ingest' => Http::response([
                 'success' => true,
                 'message' => 'Recebido com sucesso.',
+                'sales_results' => [['offline_id' => 'OFF-LOCAL-PUSH-100', 'status' => 'created']],
+                'movements_results' => [['offline_id' => 'SM-LOCAL-PUSH-200', 'status' => 'created']],
             ], 200),
         ]);
 
         // Executar comando
         $this->artisan('zbiz:sync-push', ['--tenant' => $this->tenant->id])
             ->expectsOutputToContain('SINCRONIZAÇÃO ASSÍNCRONA LOCAL -> NUVEM')
-            ->expectsOutputToContain('Sincronização concluída com sucesso!')
+            ->expectsOutputToContain('Sincronização concluída: vendas 1/1, movimentos 1/1 confirmados')
             ->assertExitCode(0);
 
         // Verificar que synced_at foi atualizado
@@ -281,10 +284,10 @@ class LocalCloudSyncTest extends TestCase
             },
         ]);
 
-        // Não deve quebrar com exceção fatal
+        // Não deve quebrar com exceção fatal; C11.7: a falha é reportada como tal (exit 1).
         $this->artisan('zbiz:sync-push', ['--tenant' => $this->tenant->id])
-            ->expectsOutputToContain('Falha de conectividade ao comunicar com a nuvem')
-            ->assertExitCode(0);
+            ->expectsOutputToContain('Sincronização falhou (erro de rede)')
+            ->assertExitCode(1);
     }
 
     public function test_admin_can_test_cloud_sync_connection_via_endpoint(): void

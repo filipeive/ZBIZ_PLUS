@@ -635,7 +635,8 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
             Route::get('/settings/backups/{backup}/download', [\App\Http\Controllers\Backups\BackupController::class, 'download'])->name('admin.backup.download');
             Route::delete('/settings/backups/{backup}', [\App\Http\Controllers\Backups\BackupController::class, 'destroy'])->name('admin.backup.delete');
         });
-        Route::post('/settings/sync/push', [AdminController::class, 'syncPush'])->name('admin.sync.push');
+        // C11.7: resultado real (sucesso, parcial ou falha) em vez do exit code do comando.
+        Route::post('/settings/sync/push', [\App\Http\Controllers\Sync\SyncPushController::class, 'push'])->name('admin.sync.push');
         Route::post('/settings/sync/test-connection', [\App\Http\Controllers\Sync\SyncConnectionController::class, 'test'])->name('admin.sync.test_connection');
         Route::prefix('documents/templates')->name('documents.templates.')->group(function () {
             Route::get('/', [DocumentTemplateController::class, 'index'])->name('index');

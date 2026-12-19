@@ -447,3 +447,77 @@ O teste C10-F10 foi invertido (`test_c10_f10_tenant_admin_cannot_read_or_clear_p
 **Resultados**
 - SQLite: 606 aprovados, 3 ignorados.
 - MariaDB 10.11.14: 73/73 (C11.6, C10 de autenticação, C8 de credenciais, C11.1, C11.3).
+
+---
+
+## C11.7 — Resultado real da sincronização (C10-F04, Médio)
+
+### Auditoria
+
+| # | Ponto | Antes |
+|---|---|---|
+| 1 | `zbiz:sync-push`, resposta 2xx | Marcava **todos** os registos pendentes como sincronizados, ignorando `sales_results`/`movements_results`. Um 200 com registos rejeitados (`status: error`), uma resposta sem resultados ou um HTML de um proxy contavam como sucesso |
+| 2 | `zbiz:sync-push`, resposta não 2xx ou excepção de rede | Exit code **0** (C10-F04). Só a falta de credenciais ou de destino davam 1 |
+| 3 | Output e log | O corpo inteiro da resposta era impresso no terminal e no `laravel.log` |
+| 4 | Ecrã de definições (`POST /settings/sync/push` → `AdminController::syncPush`) | "Sucesso" sempre que o exit code era 0. O erro mostrava os primeiros 200 caracteres do output, que são o cabeçalho decorativo do comando |
+| 5 | Idempotência | O `offline_id` é persistido antes do envio e o servidor responde `already_exists` aos repetidos. O reenvio já era seguro, mas os registos nunca ficavam pendentes |
+| 6 | Compatibilidade | O servidor devolve `sales_results` e `movements_results` desde a criação do endpoint (`4db605b`). Exigi-los não parte nenhuma versão do servidor |
+
+### Correcção
+
+**`App\Support\Sync\SyncPushOutcome`** classifica o resultado:
+
+| Situação | Estado | Registos | Exit |
+|---|---|---|---|
+| Todos confirmados (`created`/`already_exists` por `offline_id` enviado) | `success` | confirmados | 0 |
+| Alguns confirmados | `partial` | só os confirmados; os restantes ficam pendentes | **2** |
+| Todos com `status: error`, ou `success: false` | `rejected` | nenhum | 1 |
+| HTTP 401/403 (o código `license_not_usable` é mostrado) | `auth_error` | nenhum | 1 |
+| HTTP 422 | `validation_error` | nenhum | 1 |
+| HTTP 5xx | `server_error` | nenhum | 1 |
+| Tempo limite ou ligação recusada | `network_error` | nenhum | 1 |
+| 2xx não JSON, sem resultados por registo, ou com registos sem resposta | `invalid_response` | nenhum | 1 |
+
+- O comando marca `synced_at` **só** para os `offline_id` confirmados, limitado ao tenant e a registos ainda pendentes.
+- Mostra contagens por tipo e até 5 erros resumidos.
+- Regista no log o estado, o código HTTP e as contagens, **sem o corpo da resposta**.
+- Guarda o resultado em cache (`tenant_{id}_last_sync_outcome`). `last_sync_push` só é actualizado em caso de sucesso.
+- `license_meta` só é lido de um lote válido (`success` ou `partial`). A falta de assinatura é tratada na secção 7.
+- **Ecrã:** `POST /settings/sync/push` passa para `Sync\SyncPushController`. O `AdminController` fica preservado e `syncPush` fica sem rota. O controlador mostra:
+  - sucesso, com contagens;
+  - **aviso de sincronização PARCIAL**, com contagens e número de pendentes;
+  - erro com a categoria (rede, autenticação, validação, servidor, resposta inválida) e a indicação de que os registos continuam pendentes.
+  - Sem output do comando no browser.
+- **Compatibilidade:**
+  - O agendamento `zbiz:sync-push --auto` mantém o comportamento offline: sem internet, o envio é adiado com exit 0.
+  - O exit code passa a ser 1 em falhas reais e 2 em resultados parciais. Os scripts que tratavam qualquer valor diferente de zero como erro continuam correctos.
+
+### Testes (`tests/Feature/Security/C11SyncResultTest.php`, 22 com os datasets; servidor `php -S` local)
+
+- Sucesso total.
+- `already_exists` conta como confirmado.
+- Rejeição total: tudo fica pendente e o erro é resumido.
+- Parcial: exit 2, só o confirmado é marcado; o reenvio com o mesmo `offline_id` completa.
+- Exit 1 e nada marcado, sem corpo impresso, para:
+  - 401;
+  - 403 (com `license_not_usable`);
+  - 422;
+  - 500;
+  - não JSON;
+  - `success: false`;
+  - sem resultados;
+  - resultados vazios.
+- Tempo limite e ligação recusada (porta fechada) são classificados como `network_error`.
+- Credenciais em falta: exit 1.
+- O ecrã mostra sucesso, aviso parcial ou erro (rejeição, servidor, autenticação) de forma exclusiva; sem credenciais mostra erro.
+
+**Outros testes ajustados**
+- C10-F04 invertido (`test_c10_f04_rejected_push_is_reported_as_failure`).
+- O router local `tests/Support/C10/sync-router.php` devolve agora resultados por registo, como o servidor real, e tem novos segmentos de teste.
+- `LocalCloudSyncTest`: o mock passa a devolver o formato real do ingest; a falha de rede passa a terminar com exit 1.
+
+**Resultados**
+- SQLite: 628 aprovados, 3 ignorados.
+- MariaDB 10.11.14: 55/57 nos testes de sync, licenciamento e C11.7. As 2 falhas são as pré-existentes já registadas no C10: fixture de `LocalCloudSyncTest` com `license_keys.plan_id` sem plano (FK), sem relação com o C11.7.
+
+**Achado lateral (servidor):** o ingest devolve `'error' => $e->getMessage()` por registo, o que pode incluir mensagens SQL internas. Proposta: devolver um código estável (`product_not_found`, `invalid_payload`, `internal_error`) e registar o detalhe só no servidor.

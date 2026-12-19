@@ -21,6 +21,24 @@ if ($log) {
 header('Content-Type: application/json');
 $segment = explode('/', ltrim($uri, '/'))[0];
 
+// C11.7: resultados por registo no formato real do ingest.
+$body = json_decode((string) file_get_contents('php://input'), true) ?: [];
+$saleIds = array_column($body['sales'] ?? [], 'offline_id');
+$movIds = array_column($body['stock_movements'] ?? [], 'offline_id');
+$results = function (array $ids, callable $statusFor) {
+    $out = [];
+    foreach (array_values($ids) as $i => $id) {
+        $st = $statusFor($i);
+        $out[] = ['offline_id' => $id, 'status' => $st] + ($st === 'error' ? ['error' => 'produto inexistente'] : []);
+    }
+    return $out;
+};
+$batch = function (callable $statusFor, array $extra = []) use ($results, $saleIds, $movIds) {
+    return json_encode(['success' => true, 'message' => 'ok',
+        'sales_results' => $results($saleIds, $statusFor),
+        'movements_results' => $results($movIds, $statusFor)] + $extra);
+};
+
 switch ($segment) {
     case 'redirect':
         header('Location: ' . getenv('C10_REDIRECT_TO'), true, 302);
@@ -51,11 +69,41 @@ switch ($segment) {
         echo '{"success":true}';
         break;
     case 'license':
-        echo json_encode(['success' => true, 'license_meta' => [
+        echo $batch(fn () => 'created', ['license_meta' => [
             'remote_license_status'     => 'active',
             'remote_license_expires_at' => '2099-12-31 00:00:00',
         ]]);
         break;
-    default:
+    case 'partial':
+        echo $batch(fn ($i) => $i === 0 ? 'created' : 'error');
+        break;
+    case 'allerror':
+        echo $batch(fn () => 'error');
+        break;
+    case 'exists':
+        echo $batch(fn () => 'already_exists');
+        break;
+    case 'incomplete':
+        echo json_encode(['success' => true, 'sales_results' => [], 'movements_results' => []]);
+        break;
+    case 'noresults':
         echo '{"success":true,"message":"ok"}';
+        break;
+    case 'nojson':
+        header('Content-Type: text/html');
+        echo '<html>Bem-vindo</html>';
+        break;
+    case 'successfalse':
+        echo '{"success":false,"message":"lote recusado"}';
+        break;
+    case 'unauth401':
+        http_response_code(401);
+        echo '{"success":false,"message":"token"}';
+        break;
+    case 'forbid403':
+        http_response_code(403);
+        echo '{"success":false,"code":"license_not_usable","message":"licenca"}';
+        break;
+    default:
+        echo $batch(fn () => 'created');
 }

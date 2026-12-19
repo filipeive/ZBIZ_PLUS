@@ -301,18 +301,18 @@ class C10SyncHttpLocalServerTest extends TestCase
     }
 
     /**
-     * CARACTERIZAÇÃO C10-F04: o servidor rejeita o lote (HTTP 500) mas o comando
-     * termina com código 0 e o ecrã de definições mostra "sucesso".
+     * C10-F04 (corrigido no C11.7): um lote rejeitado (HTTP 500) termina com código 1 e o
+     * ecrã de definições mostra erro; o registo continua pendente.
      */
-    public function test_characterization_rejected_push_is_reported_as_success(): void
+    public function test_c10_f04_rejected_push_is_reported_as_failure(): void
     {
         [$tenant, $branch, $admin, $sale] = $this->pendingSale();
         $this->useTenantUrl($tenant, $this->url('fail500'));
 
-        $this->artisan('zbiz:sync-push', ['--tenant' => $tenant->id])->assertExitCode(0);
+        $this->artisan('zbiz:sync-push', ['--tenant' => $tenant->id])->assertExitCode(1);
 
         $this->actingAs($admin)->post('/settings/sync/push')
-            ->assertSessionHas('success');
+            ->assertSessionHas('error')->assertSessionMissing('success');
         $this->assertNull($sale->fresh()->synced_at);
     }
 
