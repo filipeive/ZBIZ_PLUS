@@ -36,7 +36,8 @@
                 <!-- Text Content -->
                 <div class="flex-1 min-w-0 pr-2">
                     <h4 class="text-xs font-bold text-white capitalize" x-text="toast.title || toast.type"></h4>
-                    <p class="mt-0.5 text-xs opacity-90 leading-relaxed break-words" x-html="toast.message"></p>
+                    {{-- C13 SEC-03: x-text, nunca x-html; as mensagens incluem nomes escritos pelos utilizadores. --}}
+                    <p class="mt-0.5 text-xs opacity-90 leading-relaxed break-words" x-text="toast.message"></p>
                 </div>
 
                 <!-- Close Button -->
@@ -55,30 +56,30 @@ function toastManager() {
         init() {
             @if(session('toast_message'))
                 this.addToast({
-                    type: '{{ session('toast_type', 'info') }}',
-                    message: {!! json_encode(session('toast_message')) !!}
+                    type: @js(session('toast_type', 'info')),
+                    message: @js(session('toast_message'))
                 });
             @endif
 
             @if(session('success'))
-                this.addToast({ type: 'success', title: 'Sucesso', message: {!! json_encode(session('success')) !!} });
+                this.addToast({ type: 'success', title: 'Sucesso', message: @js(session('success')) });
             @endif
 
             @if(session('error'))
-                this.addToast({ type: 'error', title: 'Erro', message: {!! json_encode(session('error')) !!} });
+                this.addToast({ type: 'error', title: 'Erro', message: @js(session('error')) });
             @endif
 
             @if(session('warning'))
-                this.addToast({ type: 'warning', title: 'Atenção', message: {!! json_encode(session('warning')) !!} });
+                this.addToast({ type: 'warning', title: 'Atenção', message: @js(session('warning')) });
             @endif
 
             @if(session('info') || session('status'))
-                this.addToast({ type: 'info', title: 'Informação', message: {!! json_encode(session('info') ?? session('status')) !!} });
+                this.addToast({ type: 'info', title: 'Informação', message: @js(session('info') ?? session('status')) });
             @endif
 
             @if(isset($errors) && $errors->any())
                 @foreach($errors->all() as $error)
-                    this.addToast({ type: 'error', title: 'Erro de Validação', message: {!! json_encode($error) !!} });
+                    this.addToast({ type: 'error', title: 'Erro de Validação', message: @js((string) $error) });
                 @endforeach
             @endif
         },

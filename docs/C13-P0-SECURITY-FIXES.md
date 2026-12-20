@@ -75,3 +75,40 @@ Os números não registados seguem o mesmo percurso: a mesma mensagem, o ecrã d
 - **Falha do envio de SMS:** com a resposta neutra, o utilizador não é avisado quando o fornecedor falha; o erro fica no log.
 - **Login:** o login por telefone (`LoginRequest`) tem uma lógica de formatos própria, que não usa `+258…`. Não foi alterado, para não mudar o login.
 - **Limites por IP:** são contornáveis com muitos IPs. Os limites por código e por utilizador continuam a aplicar-se.
+
+## 2. XSS nas notificações (SEC-03)
+
+### Situação anterior
+- `resources/views/partials/toasts.blade.php` mostrava a mensagem com `x-html`, que o Alpine interpreta como HTML.
+- Várias mensagens flash interpolam nomes escritos pelos utilizadores, por exemplo "Sessão alternada para a filial: '{nome}'" (`BranchController.php:170`), além das mensagens de fornecedores, clientes, finanças e mesas.
+- **Na auditoria:** uma filial chamada `Loja <img src=x onerror=…>` executava código em quem alternasse para ela, incluindo o super admin em modo suporte.
+- Os valores eram escritos no `<script>` com `json_encode` sem `JSON_HEX_TAG`, e `toast_type` com `{{ }}` dentro de uma string JS.
+
+### Alterações
+| Ficheiro | Alteração |
+|---|---|
+| `resources/views/partials/toasts.blade.php` | A mensagem passa a `x-text`. Todos os valores da sessão (`success`, `error`, `warning`, `info`/`status`, `toast_message`, `toast_type`) e os erros de validação passam por `@js`, que aplica `JSON_HEX_TAG`, `JSON_HEX_APOS`, `JSON_HEX_AMP` e `JSON_HEX_QUOT` |
+
+Nenhuma mensagem do código usa HTML de propósito (verificado com `grep` em `app/` e nas chamadas JS a `toast`), por isso o texto visível não muda. As chamadas de JS (`window.toast(...)`) ficam também protegidas pelo `x-text`.
+
+### Testes (`tests/Feature/Security/C13ToastXssTest.php`, 12 casos)
+- **Cenário da auditoria:** filial com `<img onerror>` + alternância; o payload não aparece em bruto e a mensagem continua a ser entregue codificada.
+- **Positivo:** a mensagem normal de alternância aparece com o nome da filial.
+- Cada chave flash (6) com `<img onerror>` e `</script><script>`, no layout autenticado.
+- `toast_type` não consegue sair da string JS.
+- Os erros de validação são codificados.
+- O layout de visitante (`/login`) também está protegido.
+- Guarda estática: nenhuma vista usa `x-html`.
+
+### Prova de eficácia
+| Execução | Resultado |
+|---|---|
+| Testes novos contra a vista anterior | 9 falham |
+| Mutação: voltar a `x-html` (com `@js`) | 9 falham |
+| Mutação: `json_encode` sem as flags HEX numa chave | 2 falham |
+| Suite completa (SQLite) | 734 passam, 4 ignorados |
+
+### Riscos residuais
+- **Não há Content-Security-Policy.** A aplicação tem muitos scripts inline; a CSP é o item P2-8 do roadmap.
+- **XSS fora das notificações:** os nomes de produtos entram em `innerHTML` em ecrãs do POS, das encomendas e das dívidas. Achado novo, tratado na secção 3.
+- **`schema-org.blade.php:79`:** usa `JSON_UNESCAPED_SLASHES` com conteúdo da landing page editado pelo dono (confiança alta). Não foi alterado.
