@@ -9,6 +9,55 @@ Data: 2026-12-20. Base: HEAD `97ab995`.
 
 **Não houve acesso ao painel nem ao cron do servidor.** Tudo o que depende disso está marcado como **desconhecido**.
 
+## Actualização de estado — remediação local pós-C13 (2026-12-20)
+
+Esta secção foi acrescentada depois da auditoria. **O texto original abaixo mantém-se como registo da descoberta e da evidência.**
+
+**Base local:** ramo `feature/security-data-integrity`, commits `fc61a91`…`c324384` (sem push, sem deploy).
+
+**Detalhe técnico** (correcção, testes, mutações, riscos residuais): `docs/C13-P0-SECURITY-FIXES.md`.
+
+**Reavaliação:** `agents/C13-SECURITY-REASSESSMENT.md`.
+
+**Estados usados nesta actualização:**
+- **OPEN:** por corrigir.
+- **FIXED LOCALLY:** corrigido no código local; a validação está incompleta.
+- **VERIFIED LOCALLY:** corrigido localmente, com testes que reproduzem o cenário original, que falham contra o código anterior e passam em SQLite e MariaDB.
+- **VERIFIED IN PRODUCTION:** não usado; nada foi publicado.
+- **ACCEPTED RISK:** risco aceite.
+- **NOT VERIFIED:** não foi possível verificar.
+
+O estado no servidor publicado (`c28ad5b` + alterações do dono) **não mudou**. Nenhuma correcção foi publicada, por isso todos os achados abaixo continuam abertos no servidor.
+
+### Estado dos achados operacionais
+**OPS-01 a OPS-06 continuam OPEN:**
+- backups externos com reposição verificada;
+- monitorização e alertas;
+- rotação de logs;
+- deploy de `vendor/`;
+- procedimento de incidentes.
+
+Nada foi alterado no servidor.
+
+### Achado novo: credencial SMS nos testes (OPS-07, ligado a SEC-17)
+- **O que aconteceu:** a chave real do httpSMS está no `.env` local e era herdada pela suite. Testes de recuperação, pré-registo e aprovação podiam enviar SMS reais, por exemplo para o número de teste `849998877`, desde que o teste OTP existe (2026-09-16) até `fc61a91` (2026-12-20).
+- **Mecanismos locais:**
+  - a suite regista no canal `null`;
+  - a tabela `sms_logs` dos testes vive em SQLite em memória ou na base descartável;
+  - não há registo local destes envios.
+- **Verificação:** **NOT VERIFIED.** Só o painel do fornecedor (httpSMS) ou o histórico de enviados do telemóvel emissor podem confirmar.
+- **Recomendação (não executada):**
+  1. O dono consulta o histórico do fornecedor e do telemóvel emissor nas datas das execuções da suite.
+  2. Roda a chave por precaução.
+  3. Actualiza o `.env` do servidor numa janela autorizada.
+  4. Mantém a chave fora de máquinas de desenvolvimento, ou usa uma chave separada para desenvolvimento.
+
+### Pré-requisitos novos para a publicação
+- **`TRUSTED_PROXIES` no servidor:** os limites por IP novos (recuperação por SMS e API pública) usam o IP da ligação. Se o alojamento estiver atrás de um proxy ou CDN, todos os pedidos partilham um IP e os limites tornam-se globais. Confirmar o valor sem o expor.
+- **Validação em browser** dos carrinhos (SEC-14) e das notificações depois do deploy.
+
+---
+
 ## 1. Situação actual
 
 | Área | Situação | Evidência |

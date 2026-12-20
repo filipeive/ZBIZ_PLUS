@@ -2,6 +2,39 @@
 
 Data: 2026-12-20. Base: HEAD `97ab995` (branch `feature/security-data-integrity`). Método: leitura do código, contagem de ficheiros e linhas, cruzamento das rotas (`route:list --json`, 417 rotas) com os métodos públicos dos controladores, e testes de mutação.
 
+## Actualização de estado — remediação local pós-C13 (2026-12-20)
+
+Esta secção foi acrescentada depois da auditoria. **O texto original abaixo mantém-se como registo da descoberta e da evidência.**
+
+**Base local:** ramo `feature/security-data-integrity`, commits `fc61a91`…`c324384` (sem push, sem deploy).
+
+**Detalhe técnico** (correcção, testes, mutações, riscos residuais): `docs/C13-P0-SECURITY-FIXES.md`.
+
+**Reavaliação:** `agents/C13-SECURITY-REASSESSMENT.md`.
+
+**Estados usados nesta actualização:**
+- **OPEN:** por corrigir.
+- **FIXED LOCALLY:** corrigido no código local; a validação está incompleta.
+- **VERIFIED LOCALLY:** corrigido localmente, com testes que reproduzem o cenário original, que falham contra o código anterior e passam em SQLite e MariaDB.
+- **VERIFIED IN PRODUCTION:** não usado; nada foi publicado.
+- **ACCEPTED RISK:** risco aceite.
+- **NOT VERIFIED:** não foi possível verificar.
+
+O estado no servidor publicado (`c28ad5b` + alterações do dono) **não mudou**. Nenhuma correcção foi publicada, por isso todos os achados abaixo continuam abertos no servidor.
+
+### Estado dos achados de arquitectura
+- **ARC-04:** VERIFIED LOCALLY nas rotas identificadas (`086f13d`). A paridade de módulos e subscrição na API continua OPEN (SEC-19).
+- **ARC-01 a ARC-03 e ARC-05 a ARC-08:** OPEN, sem alteração.
+
+### Novos componentes
+| Componente | Commit | Função |
+|---|---|---|
+| `app/Support/Phone/MozambiquePhone` | `e054b35` | Normalização dos números moçambicanos |
+| `app/Http/Controllers/Api/V1/Concerns/BoundedPagination` | `086f13d` | Limite de `per_page` |
+| `app/Support/PublicApi/PublicTenant` + `app/Http/Resources/PublicApi/*` | `c324384` | Primeiros API Resources do projecto, só para os endpoints públicos |
+
+---
+
 ## 1. Visão geral
 
 | Camada | Quantidade | Observação |
@@ -65,6 +98,7 @@ Arquitectura: monólito Laravel 12 com Blade, Alpine e Tailwind, multi-tenant nu
 - **Recomendação:** um ponto de autorização reutilizado pela web e pela API (Policies ou o mesmo middleware), com um teste de paridade gerado a partir da tabela de rotas.
 - **Teste necessário:** ver SEC-04.
 - **Estado:** aberto.
+- **Actualização (2026-12-20):** VERIFIED LOCALLY para as 24 rotas (`086f13d`): o teste de paridade gerado pela tabela de rotas falha em qualquer rota `api/v1` autenticada sem `permission:` não justificada. Os módulos do plano no resto da API continuam OPEN (SEC-19). Servidor: **OPEN** (correcção não publicada).
 
 ### ARC-05 — `TenantScope` não filtra em consola nem em filas
 - **Severidade:** Medium.

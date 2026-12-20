@@ -19,6 +19,49 @@ Data: 2026-12-20.
 
 Roadmap: `agents/ROADMAP-PRODUCTION.md`.
 
+## Actualização de estado — remediação local pós-C13 (2026-12-20)
+
+Esta secção foi acrescentada depois da auditoria. **O texto original abaixo mantém-se como registo da descoberta e da evidência.**
+
+**Base local:** ramo `feature/security-data-integrity`, commits `fc61a91`…`c324384` (sem push, sem deploy).
+
+**Detalhe técnico** (correcção, testes, mutações, riscos residuais): `docs/C13-P0-SECURITY-FIXES.md`.
+
+**Reavaliação:** `agents/C13-SECURITY-REASSESSMENT.md`.
+
+**Estados usados nesta actualização:**
+- **OPEN:** por corrigir.
+- **FIXED LOCALLY:** corrigido no código local; a validação está incompleta.
+- **VERIFIED LOCALLY:** corrigido localmente, com testes que reproduzem o cenário original, que falham contra o código anterior e passam em SQLite e MariaDB.
+- **VERIFIED IN PRODUCTION:** não usado; nada foi publicado.
+- **ACCEPTED RISK:** risco aceite.
+- **NOT VERIFIED:** não foi possível verificar.
+
+O estado no servidor publicado (`c28ad5b` + alterações do dono) **não mudou**. Nenhuma correcção foi publicada, por isso todos os achados abaixo continuam abertos no servidor.
+
+### Classificação após a remediação local: mantém-se **READY FOR INTERNAL TESTING**
+
+**Porquê não sobe:**
+1. **As correcções existem só no código local.** O servidor publicado continua com SEC-01 a SEC-04, SEC-09, SEC-14 a SEC-16 e FUN-10.
+2. **Os bloqueadores operacionais P0 continuam abertos:** backup externo com reposição verificada, monitorização e alertas, rotação de logs.
+3. **Há decisões pendentes:** contenção no servidor, rotação da chave SMS, `TRUSTED_PROXIES`, paridade de módulos na API.
+4. **Os testes não substituem a validação no servidor:** passarem localmente (802 SQLite / 806 MariaDB) não prova segurança em produção, e SEC-14 não tem validação em browser.
+
+### Bloqueadores P0 (§4), estado actual
+| # | Item | Estado local | Servidor |
+|---|---|---|---|
+| 1 | API pública | VERIFIED LOCALLY (`c324384`) | OPEN |
+| 2 | OTP, limites, normalização | VERIFIED LOCALLY (`e054b35`) | OPEN |
+| 3 | Notificações `x-text` | VERIFIED LOCALLY (`4ffdc39`) | OPEN |
+| 4 | Permissões na API v1 | VERIFIED LOCALLY nas 24 rotas (`086f13d`); módulos no resto da API OPEN | OPEN |
+| 5 | Backup externo + reposição verificada | OPEN | OPEN |
+| 6 | Monitorização, erros, rotação de logs | OPEN | OPEN |
+| 7 | Publicação controlada (C12-B + correcções) | OPEN (exige autorização, backup prévio, `TRUSTED_PROXIES` confirmado, validação em browser) | OPEN |
+
+**A passagem a CONTROLLED PILOT continua a exigir os itens 5 a 7**, a verificação no servidor de cada correcção e a contenção (ou a publicação) para os riscos activos no servidor.
+
+---
+
 ## 1. Classificação
 
 > ## **READY FOR INTERNAL TESTING**

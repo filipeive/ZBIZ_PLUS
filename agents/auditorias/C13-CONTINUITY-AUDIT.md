@@ -3,6 +3,48 @@
 Data: 2026-12-20. Âmbito: repositório local, Git, documentação e verificações públicas (só leitura) de https://zbizplus.online.
 Nada foi alterado no servidor: não houve `--plan`, deploy, migração nem pedidos autenticados.
 
+## Actualização de estado — remediação local pós-C13 (2026-12-20)
+
+Esta secção foi acrescentada depois da auditoria. **O texto original abaixo mantém-se como registo da descoberta e da evidência.**
+
+**Base local:** ramo `feature/security-data-integrity`, commits `fc61a91`…`c324384` (sem push, sem deploy).
+
+**Detalhe técnico** (correcção, testes, mutações, riscos residuais): `docs/C13-P0-SECURITY-FIXES.md`.
+
+**Reavaliação:** `agents/C13-SECURITY-REASSESSMENT.md`.
+
+**Estados usados nesta actualização:**
+- **OPEN:** por corrigir.
+- **FIXED LOCALLY:** corrigido no código local; a validação está incompleta.
+- **VERIFIED LOCALLY:** corrigido localmente, com testes que reproduzem o cenário original, que falham contra o código anterior e passam em SQLite e MariaDB.
+- **VERIFIED IN PRODUCTION:** não usado; nada foi publicado.
+- **ACCEPTED RISK:** risco aceite.
+- **NOT VERIFIED:** não foi possível verificar.
+
+O estado no servidor publicado (`c28ad5b` + alterações do dono) **não mudou**. Nenhuma correcção foi publicada, por isso todos os achados abaixo continuam abertos no servidor.
+
+### Commits locais posteriores à auditoria (sem push, sem deploy)
+| Commit | Conteúdo |
+|---|---|
+| `795faf3` | Documentos C13 |
+| `fc61a91` | A suite deixa de herdar a chave SMS real |
+| `e054b35` | Recuperação por SMS (SEC-02, SEC-09, FUN-06) |
+| `4ffdc39` | XSS nas notificações (SEC-03) |
+| `ecec98f` | XSS nos carrinhos (SEC-14) |
+| `086f13d` | Autorização na API v1 (SEC-04, SEC-16, FUN-08, FUN-09) |
+| `38e3233` | Permissões na pesquisa web (SEC-15) |
+| `43f3d9c` | Pesquisa em MySQL/MariaDB (FUN-10) |
+| `c324384` | API pública (SEC-01) |
+| (este commit documental) | Actualização dos documentos C13 e reavaliação |
+
+**Diferença local/servidor:** o servidor continua em `c28ad5b` + as 2 alterações do dono. Ao C12-B por publicar juntam-se agora as correcções acima.
+
+**Migrações:** nenhuma migração nova. Continua pendente no servidor só `2026_12_23_100000` (C12-B).
+
+**Ficheiros preservados:** os 10 ficheiros preservados, `marketing/` e `__pycache__/` não foram tocados. A referência sha256 foi recriada depois de a pasta temporária da sessão ter sido limpa; as estatísticas do diff coincidem com as registadas antes.
+
+---
+
 ## 1. Estado local
 
 | Item | Valor | Evidência |

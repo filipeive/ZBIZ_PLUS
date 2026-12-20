@@ -4,6 +4,70 @@ Data: 2026-12-20. Base: HEAD `97ab995`.
 
 Não há ferramenta de cobertura de linhas (sem pcov nem xdebug; a instalação exige autorização). Por isso, a eficácia foi medida com **testes de mutação manuais**: alterar o código, correr a suite e repor o ficheiro com verificação sha256. Todos os ficheiros foram repostos e verificados.
 
+## Actualização de estado — remediação local pós-C13 (2026-12-20)
+
+Esta secção foi acrescentada depois da auditoria. **O texto original abaixo mantém-se como registo da descoberta e da evidência.**
+
+**Base local:** ramo `feature/security-data-integrity`, commits `fc61a91`…`c324384` (sem push, sem deploy).
+
+**Detalhe técnico** (correcção, testes, mutações, riscos residuais): `docs/C13-P0-SECURITY-FIXES.md`.
+
+**Reavaliação:** `agents/C13-SECURITY-REASSESSMENT.md`.
+
+**Estados usados nesta actualização:**
+- **OPEN:** por corrigir.
+- **FIXED LOCALLY:** corrigido no código local; a validação está incompleta.
+- **VERIFIED LOCALLY:** corrigido localmente, com testes que reproduzem o cenário original, que falham contra o código anterior e passam em SQLite e MariaDB.
+- **VERIFIED IN PRODUCTION:** não usado; nada foi publicado.
+- **ACCEPTED RISK:** risco aceite.
+- **NOT VERIFIED:** não foi possível verificar.
+
+O estado no servidor publicado (`c28ad5b` + alterações do dono) **não mudou**. Nenhuma correcção foi publicada, por isso todos os achados abaixo continuam abertos no servidor.
+
+### Estado da cobertura depois da remediação local
+**Suite actual:**
+- SQLite: 802 passam, 4 ignorados (dependem de MariaDB).
+- MariaDB 10.11 descartável (modo Percona): 806 passam.
+- Antes: 702.
+
+**Testes novos** (`tests/Feature/Security/`):
+| Teste | Casos |
+|---|---|
+| `TestSuiteSmsSafetyTest` | 2 |
+| `C13PasswordResetOtpTest` | 22 |
+| `C13ToastXssTest` | 12 |
+| `C13ClientTemplateXssTest` | 5 |
+| `C13ApiAuthorizationTest` | 37 |
+| `C13WebSearchPermissionTest` | 7 |
+| `C13PublicApiExposureTest` | 19 |
+
+**Mutações:**
+| ID | C13 | Agora |
+|---|---|---|
+| M6 (OTP não comparado) | sobrevivia | 4 falhas |
+| M7 (só filtro manual de tenant na API) | sobrevivia | continua a sobreviver, o que é esperado: a redundância do `TenantScope` cobre-o. M7 + `TenantScope` desligado: 1 falha |
+
+Mutações novas detectadas: limite de tentativas, `x-html`, `json_encode` sem HEX, verificação do dono da notificação, `per_page`, limite da API pública, estado do tenant público, produto serializado completo.
+
+**Matriz §4, linhas com mudança de risco:**
+| Módulo | Risco |
+|---|---|
+| API v1 (isolamento e permissões) | Alto → Baixo localmente |
+| Recuperação de palavra-passe | Alto → Baixo localmente |
+| XSS / saída de vistas | Alto → Médio (sem testes de browser nem CSP) |
+| API pública | Alto → Baixo localmente |
+
+**Continua em aberto:**
+- CI;
+- testes de browser (SEC-14 sem execução real de JavaScript);
+- cobertura medida;
+- relatórios;
+- devoluções.
+
+**Lição nova:** o SQLite aceita identificadores inexistentes entre aspas como texto (FUN-10), por isso a suite em MariaDB é necessária, não opcional.
+
+---
+
 ## 1. Inventário
 
 | Indicador | Valor |

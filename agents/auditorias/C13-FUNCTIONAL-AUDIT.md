@@ -16,6 +16,40 @@ Data: 2026-12-20. Base: HEAD `97ab995`.
 - **Não implementado.**
 - **Não testado:** implementado, mas sem teste automático.
 
+## Actualização de estado — remediação local pós-C13 (2026-12-20)
+
+Esta secção foi acrescentada depois da auditoria. **O texto original abaixo mantém-se como registo da descoberta e da evidência.**
+
+**Base local:** ramo `feature/security-data-integrity`, commits `fc61a91`…`c324384` (sem push, sem deploy).
+
+**Detalhe técnico** (correcção, testes, mutações, riscos residuais): `docs/C13-P0-SECURITY-FIXES.md`.
+
+**Reavaliação:** `agents/C13-SECURITY-REASSESSMENT.md`.
+
+**Estados usados nesta actualização:**
+- **OPEN:** por corrigir.
+- **FIXED LOCALLY:** corrigido no código local; a validação está incompleta.
+- **VERIFIED LOCALLY:** corrigido localmente, com testes que reproduzem o cenário original, que falham contra o código anterior e passam em SQLite e MariaDB.
+- **VERIFIED IN PRODUCTION:** não usado; nada foi publicado.
+- **ACCEPTED RISK:** risco aceite.
+- **NOT VERIFIED:** não foi possível verificar.
+
+O estado no servidor publicado (`c28ad5b` + alterações do dono) **não mudou**. Nenhuma correcção foi publicada, por isso todos os achados abaixo continuam abertos no servidor.
+
+### Estado dos achados funcionais
+- **FUN-06:** VERIFIED LOCALLY (`e054b35`); servidor OPEN.
+- **FUN-01 a FUN-05 e FUN-07:** OPEN, sem alteração.
+- **Matriz §1:** a "Recuperação de palavra-passe por SMS" passa a "Completo localmente (por publicar)".
+
+### Defeitos encontrados durante a remediação (corrigidos localmente)
+| ID | Descrição | Estado local | Servidor |
+|---|---|---|---|
+| FUN-08 | `Api/V1/DebtController@index` e `OrderController@index/show` carregavam as relações inexistentes `debtItems`/`orderItems`: 500 sempre que havia dados | VERIFIED LOCALLY (`086f13d`, testes positivos em `C13ApiAuthorizationTest`) | OPEN |
+| FUN-09 | `PATCH /api/v1/notifications/{id}/read` não gravava (`read_at` fora de `$fillable`) | VERIFIED LOCALLY (`086f13d`) | OPEN |
+| FUN-10 | `/search` (tipo "all") dava 500 em MySQL/MariaDB: filtro por `categories.status`, coluna inexistente. O SQLite trata o identificador desconhecido como texto e não falhava | VERIFIED LOCALLY (`43f3d9c`; falha em MariaDB com o código anterior) | OPEN, presumivelmente afecta o servidor (Percona); não verificado lá |
+
+---
+
 ## 1. Matriz funcional
 
 ### POS e vendas
@@ -118,6 +152,7 @@ Data: 2026-12-20. Base: HEAD `97ab995`.
 - **Impacto:** o OTP ou a notificação vão para outro número, ou o utilizador não é encontrado.
 - **Recomendação:** remover o prefixo com `str_starts_with`/`substr`; testes com números 82, 84, 85, 86 e 87, com e sem `+258`.
 - **Estado:** aberto.
+- **Actualização (2026-12-20):** VERIFIED LOCALLY (`e054b35`). `App\Support\Phone\MozambiquePhone` retira o prefixo 258 em vez dos caracteres; 8 combinações de formato testadas. Servidor: **OPEN** (correcção não publicada).
 
 ### FUN-07 — Ausência de devoluções e de inventário físico
 - **Severidade:** Medium (adopção).

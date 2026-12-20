@@ -6,29 +6,79 @@ Data: 2026-12-20. Método: leitura do código no HEAD (`97ab995`), listagem das 
 
 Severidades: Critical / High / Medium / Low / Informational.
 
+## Actualização de estado — remediação local pós-C13 (2026-12-20)
+
+Esta secção foi acrescentada depois da auditoria. **O texto original abaixo mantém-se como registo da descoberta e da evidência.**
+
+**Base local:** ramo `feature/security-data-integrity`, commits `fc61a91`…`c324384` (sem push, sem deploy).
+
+**Detalhe técnico** (correcção, testes, mutações, riscos residuais): `docs/C13-P0-SECURITY-FIXES.md`.
+
+**Reavaliação:** `agents/C13-SECURITY-REASSESSMENT.md`.
+
+**Estados usados nesta actualização:**
+- **OPEN:** por corrigir.
+- **FIXED LOCALLY:** corrigido no código local; a validação está incompleta.
+- **VERIFIED LOCALLY:** corrigido localmente, com testes que reproduzem o cenário original, que falham contra o código anterior e passam em SQLite e MariaDB.
+- **VERIFIED IN PRODUCTION:** não usado; nada foi publicado.
+- **ACCEPTED RISK:** risco aceite.
+- **NOT VERIFIED:** não foi possível verificar.
+
+O estado no servidor publicado (`c28ad5b` + alterações do dono) **não mudou**. Nenhuma correcção foi publicada, por isso todos os achados abaixo continuam abertos no servidor.
+
+### Estado dos achados de segurança
+| ID | Estado local | Commit | Evidência | Servidor |
+|---|---|---|---|---|
+| SEC-01 | VERIFIED LOCALLY | `c324384` | `C13PublicApiExposureTest` (19) | OPEN |
+| SEC-02 | VERIFIED LOCALLY | `e054b35` | `C13PasswordResetOtpTest` (22) | OPEN |
+| SEC-03 | VERIFIED LOCALLY (CSP OPEN) | `4ffdc39` | `C13ToastXssTest` (12) | OPEN |
+| SEC-04 | VERIFIED LOCALLY (24 rotas) | `086f13d` | `C13ApiAuthorizationTest` (37) | OPEN |
+| SEC-05 a SEC-08, SEC-10 a SEC-12 | OPEN | — | — | OPEN |
+| SEC-09 | VERIFIED LOCALLY | `e054b35` | `C13PasswordResetOtpTest` | OPEN |
+
+### Achados novos durante a remediação
+| ID | Severidade | Descrição | Estado local | Servidor |
+|---|---|---|---|---|
+| SEC-14 | High | XSS armazenado: nomes de produtos lidos de `data-name`/`@json` e escritos em `innerHTML` nos carrinhos de venda, encomenda e dívida (`orders/create:258`, `orders/edit:192`, `debts/create:370`, `sales/partials/create-scripts:576,832`) | FIXED LOCALLY (`ecec98f`): `escapeHtml()` + guarda estática; validação em browser NOT VERIFIED | OPEN |
+| SEC-15 | Medium | Pesquisa web: `SearchController::userCan()`/`userCanAny()` devolviam sempre `true`; qualquer utilizador via vendas, dívidas, utilizadores e categorias do tenant | VERIFIED LOCALLY (`38e3233`, `43f3d9c`) | OPEN |
+| SEC-16 | Low | IDOR: `PATCH /api/v1/notifications/{id}/read` não verificava o dono (`Notification` não tem âmbito de tenant) | VERIFIED LOCALLY (`086f13d`) | OPEN |
+| SEC-17 | Medium (operacional) | A suite herdava a chave real do httpSMS do `.env` local (o `phpunit.xml` não a anulava); testes podiam enviar SMS reais | FIXED LOCALLY (`fc61a91`); envios passados NOT VERIFIED; rotação da chave OPEN (decisão do dono) | n/a |
+| SEC-18 | Low | API pública: `X-Tenant-ID` sequencial permite listar nome, slug, tipo e moeda das empresas activas | OPEN (decisão: só slug/subdomínio ou adesão a montra pública) | OPEN |
+| SEC-19 | Medium | API v1: os grupos de produtos, categorias, movimentos, vendas, relatórios e utilizadores não verificam o módulo do plano, e a API não tem `CheckSubscriptionStatus` | OPEN (decisão: muda regras de licença dos clientes API) | OPEN |
+| SEC-20 | Low | Recuperação por e-mail: o broker do Laravel revela se o e-mail existe (já com limite por IP) | OPEN | OPEN |
+
+**Defeitos funcionais corrigidos pelo caminho** (ver C13-FUNCTIONAL-AUDIT, FUN-08 a FUN-10):
+- `GET /api/v1/debts` e `/orders` davam 500 com dados;
+- marcar uma notificação como lida não gravava nada;
+- `/search` dava 500 em MySQL/MariaDB.
+
+---
+
 ## Resumo
 
-| ID | Severidade | Título | Estado |
-|---|---|---|---|
-| SEC-01 | **High** | API pública devolve dados de qualquer tenant (contactos; preço de custo, stock e fornecedor de produtos) sem autenticação | Aberto, confirmado por teste; presente no servidor |
-| SEC-02 | **High** | OTP de reposição de palavra-passe sem limite de tentativas (tomada de conta) | Aberto, confirmado por teste |
-| SEC-03 | **High** | XSS armazenado: mensagens flash mostradas com `x-html`, nomes controlados pelo tenant, sem CSP | Aberto, confirmado por teste |
-| SEC-04 | **High** | API v1: 24 rotas autenticadas sem permissões nem módulo do plano; caixa lê todas as despesas | Aberto, confirmado por teste |
-| SEC-05 | **High** | Dependências desactualizadas: 157 avisos (3 críticos, 37 altos); Laravel 12.20.0 | Aberto |
-| SEC-06 | Medium | Webhooks sem autenticação nem limite gravam o corpo inteiro num log sem rotação | Aberto |
-| SEC-07 | Medium | `/demo-login` público sem guarda de ambiente; ignora `is_active` | Aberto (mitigado em parte pelo fail-closed) |
-| SEC-08 | Medium | Uploads: SVG em logótipos; recibos de despesas e de salários no disco público | Aberto |
-| SEC-09 | Medium | Enumeração de utilizadores e abuso de SMS na recuperação por telemóvel | Aberto |
-| SEC-10 | Low | Pagamentos de salário de todos os tenants carregados em memória | Aberto |
-| SEC-11 | Low | `orderBy` com coluna vinda do pedido: erro 500 com coluna inválida | Aberto |
-| SEC-12 | Low | Números de telefone completos nos logs de SMS | Aberto |
-| SEC-13 | Informational | Controlos verificados como correctos | — |
+| ID | Severidade | Título | Estado original (C13) | Estado actual (2026-12-20) |
+|---|---|---|---|---|
+| SEC-01 | **High** | API pública devolve dados de qualquer tenant (contactos; preço de custo, stock e fornecedor de produtos) sem autenticação | Aberto, confirmado por teste; presente no servidor | VERIFIED LOCALLY (`c324384`); servidor OPEN |
+| SEC-02 | **High** | OTP de reposição de palavra-passe sem limite de tentativas (tomada de conta) | Aberto, confirmado por teste | VERIFIED LOCALLY (`e054b35`); servidor OPEN |
+| SEC-03 | **High** | XSS armazenado: mensagens flash mostradas com `x-html`, nomes controlados pelo tenant, sem CSP | Aberto, confirmado por teste | VERIFIED LOCALLY (`4ffdc39`); CSP OPEN; servidor OPEN |
+| SEC-04 | **High** | API v1: 24 rotas autenticadas sem permissões nem módulo do plano; caixa lê todas as despesas | Aberto, confirmado por teste | VERIFIED LOCALLY nas 24 rotas (`086f13d`); módulos do plano no resto da API OPEN (SEC-19); servidor OPEN |
+| SEC-05 | **High** | Dependências desactualizadas: 157 avisos (3 críticos, 37 altos); Laravel 12.20.0 | Aberto | OPEN |
+| SEC-06 | Medium | Webhooks sem autenticação nem limite gravam o corpo inteiro num log sem rotação | Aberto | OPEN |
+| SEC-07 | Medium | `/demo-login` público sem guarda de ambiente; ignora `is_active` | Aberto (mitigado em parte pelo fail-closed) | OPEN |
+| SEC-08 | Medium | Uploads: SVG em logótipos; recibos de despesas e de salários no disco público | Aberto | OPEN |
+| SEC-09 | Medium | Enumeração de utilizadores e abuso de SMS na recuperação por telemóvel | Aberto | VERIFIED LOCALLY (`e054b35`); servidor OPEN |
+| SEC-10 | Low | Pagamentos de salário de todos os tenants carregados em memória | Aberto | OPEN |
+| SEC-11 | Low | `orderBy` com coluna vinda do pedido: erro 500 com coluna inválida | Aberto | OPEN |
+| SEC-12 | Low | Números de telefone completos nos logs de SMS | Aberto | OPEN |
+| SEC-13 | Informational | Controlos verificados como correctos | — | — |
 
 Nenhum achado Critical foi confirmado. Os três avisos "critical" das dependências foram analisados em SEC-05 e não parecem exploráveis neste código; não há prova de exploração.
 
 ---
 
 ### SEC-01 — API pública devolve dados de qualquer tenant
+
+> **Actualização (2026-12-20):** VERIFIED LOCALLY (`c324384`). Tenant resolvido pelo `IdentifyTenant`, só empresas `active`/`trial` são públicas, API Resources com lista fechada de campos, limite de 30/min por IP. 19 testes; 15 falham contra o código anterior. Enumeração por ID de dados públicos mínimos: OPEN, decisão (SEC-18). Servidor: **OPEN** (correcção não publicada).
 - **Severidade:** High.
 - **Descrição:** três rotas `api/v1/public/*`, sem autenticação nem `throttle`, aceitam `X-Tenant-ID` ou `X-Tenant-Slug` de qualquer visitante:
   - `business/info` devolve nome, telefone, e-mail e morada do tenant;
@@ -55,6 +105,8 @@ Nenhum achado Critical foi confirmado. Os três avisos "critical" das dependênc
 - **Teste necessário:** visitante anónimo com `X-Tenant-ID` de outro tenant recebe 404 ou nenhum campo de custo/stock/fornecedor; limite de pedidos aplicado.
 
 ### SEC-02 — OTP de reposição de palavra-passe sem limite de tentativas
+
+> **Actualização (2026-12-20):** VERIFIED LOCALLY (`e054b35`). Limites: 5 tentativas por código, 10 falhas/h por utilizador, 3 envios/15 min por número; `hash_equals`; limitadores por IP. 22 testes, incluindo o cenário de 40 tentativas; a mutação M6 passa a ser detectada. Servidor: **OPEN** (correcção não publicada).
 - **Severidade:** High.
 - **Descrição:** o fluxo por SMS gera um OTP de 6 dígitos válido 15 minutos. As rotas `POST /forgot-password` e `POST /forgot-password/verify-otp` não têm `throttle` e o controlador não conta tentativas falhadas. A comparação não é feita em tempo constante.
 - **Evidência:** teste-sonda C13OtpProbeTest. Depois de **40 OTP errados** seguidos, o OTP correcto continua válido e a palavra-passe é reposta (`302 → /login`). Mutação M6 (remover a comparação do OTP): **os 698 testes continuam a passar**, ou seja, não há testes deste fluxo.
@@ -74,6 +126,8 @@ Nenhum achado Critical foi confirmado. Os três avisos "critical" das dependênc
 - **Nota positiva:** a reposição revoga os tokens da API (`API_TOKEN_AFTER_RESET 401`).
 
 ### SEC-03 — XSS armazenado através das mensagens flash
+
+> **Actualização (2026-12-20):** VERIFIED LOCALLY (`4ffdc39`). `x-text` e `@js` em todos os valores da sessão; guarda estática contra `x-html`. 12 testes; 9 falham contra a vista anterior. CSP: OPEN (P2-8). Servidor: **OPEN** (correcção não publicada).
 - **Severidade:** High.
 - **Descrição:** `partials/toasts.blade.php` mostra `toast.message` com `x-html`, que interpreta HTML. Várias mensagens flash interpolam nomes que o utilizador controla. Não há `Content-Security-Policy`.
 - **Evidência:** teste-sonda C13ToastXssProbeTest. Um administrador cria a filial `Loja <img src=x onerror=alert(document.domain)>`; ao alternar de filial, a página seguinte contém `addToast({… message: "Sessão alternada para a filial: 'Loja <img src=x onerror=alert(document.domain)>'"})`, inserido com `x-html`.
@@ -90,6 +144,8 @@ Nenhum achado Critical foi confirmado. Os três avisos "critical" das dependênc
 - **Teste necessário:** uma mensagem com `<img onerror>` é mostrada como texto; resposta com cabeçalho CSP.
 
 ### SEC-04 — API v1 sem verificação de permissões nem de módulos do plano
+
+> **Actualização (2026-12-20):** VERIFIED LOCALLY (`086f13d`). As 24 rotas com permissão igual à web; `feature:debts` no grupo de dívidas; `per_page` ≤ 100; guarda de paridade pela tabela de rotas. 37 testes; 17 falham com as rotas anteriores. A mutação M7 sobrevivia por redundância (o `TenantScope` filtra na mesma), não por falta de isolamento; removendo as duas camadas, o teste falha. Os módulos do plano no resto da API e o `CheckSubscriptionStatus` continuam OPEN (SEC-19). Servidor: **OPEN** (correcção não publicada).
 - **Severidade:** High.
 - **Descrição:** 24 das 85 rotas `api/v1` autenticadas não têm o middleware `permissions:`:
   - despesas, dívidas, encomendas (`index`/`show`);
@@ -150,6 +206,8 @@ Nenhum achado Critical foi confirmado. Os três avisos "critical" das dependênc
 - **Teste necessário:** upload de SVG recusado; um URL de recibo sem sessão devolve 403/404; um utilizador de outro tenant devolve 404.
 
 ### SEC-09 — Enumeração e abuso de SMS na recuperação por telemóvel
+
+> **Actualização (2026-12-20):** VERIFIED LOCALLY (`e054b35`). Resposta neutra, número mascarado, limite de envios por número. A enumeração no fluxo por e-mail continua OPEN (SEC-20). Servidor: **OPEN** (correcção não publicada).
 - **Severidade:** Medium.
 - **Evidência:**
   - `PasswordResetLinkController.php:79-81`: "Não encontramos nenhum utilizador registado com este número", o que permite enumerar.

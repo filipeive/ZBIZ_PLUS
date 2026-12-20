@@ -6,6 +6,35 @@ Data: 2026-12-20. Base: HEAD `97ab995`. Âmbito: melhorias concretas sem redesen
 
 **Não foi feito teste com utilizadores nem em dispositivos reais.**
 
+## Actualização de estado — remediação local pós-C13 (2026-12-20)
+
+Esta secção foi acrescentada depois da auditoria. **O texto original abaixo mantém-se como registo da descoberta e da evidência.**
+
+**Base local:** ramo `feature/security-data-integrity`, commits `fc61a91`…`c324384` (sem push, sem deploy).
+
+**Detalhe técnico** (correcção, testes, mutações, riscos residuais): `docs/C13-P0-SECURITY-FIXES.md`.
+
+**Reavaliação:** `agents/C13-SECURITY-REASSESSMENT.md`.
+
+**Estados usados nesta actualização:**
+- **OPEN:** por corrigir.
+- **FIXED LOCALLY:** corrigido no código local; a validação está incompleta.
+- **VERIFIED LOCALLY:** corrigido localmente, com testes que reproduzem o cenário original, que falham contra o código anterior e passam em SQLite e MariaDB.
+- **VERIFIED IN PRODUCTION:** não usado; nada foi publicado.
+- **ACCEPTED RISK:** risco aceite.
+- **NOT VERIFIED:** não foi possível verificar.
+
+O estado no servidor publicado (`c28ad5b` + alterações do dono) **não mudou**. Nenhuma correcção foi publicada, por isso todos os achados abaixo continuam abertos no servidor.
+
+### Estado dos achados de UX
+- **UX-01:** VERIFIED LOCALLY (`4ffdc39`).
+- **Carrinhos:** escape dos nomes de produtos (SEC-14, `ecec98f`). Visualmente igual para nomes sem HTML; validação em browser NOT VERIFIED.
+- **Pesquisa global:** passa a mostrar só as secções permitidas ao papel (`38e3233`); os produtos e as categorias inactivos deixam de aparecer (`43f3d9c`).
+- **API pública:** deixa de devolver os contactos da empresa (alteração do contrato, sem consumidores conhecidos).
+- **UX-02 a UX-09:** OPEN, sem alteração.
+
+---
+
 ## 1. Indicadores
 
 | Indicador | Valor |
@@ -21,6 +50,8 @@ Data: 2026-12-20. Base: HEAD `97ab995`. Âmbito: melhorias concretas sem redesen
 ## 2. Achados
 
 ### UX-01 — Mensagens de notificação interpretam HTML
+
+> **Actualização (2026-12-20):** VERIFIED LOCALLY (`4ffdc39`): mensagens com `x-text`; o texto visível não muda (nenhuma mensagem usava HTML de propósito). Servidor: **OPEN** (correcção não publicada).
 - **Severidade:** High. É a vertente de interface de SEC-03.
 - **Recomendação:** `x-text` em `partials/toasts.blade.php:39`. Visualmente não muda nada.
 

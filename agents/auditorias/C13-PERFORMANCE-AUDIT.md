@@ -2,6 +2,32 @@
 
 Data: 2026-12-20. Base: HEAD `97ab995`.
 
+## Actualização de estado — remediação local pós-C13 (2026-12-20)
+
+Esta secção foi acrescentada depois da auditoria. **O texto original abaixo mantém-se como registo da descoberta e da evidência.**
+
+**Base local:** ramo `feature/security-data-integrity`, commits `fc61a91`…`c324384` (sem push, sem deploy).
+
+**Detalhe técnico** (correcção, testes, mutações, riscos residuais): `docs/C13-P0-SECURITY-FIXES.md`.
+
+**Reavaliação:** `agents/C13-SECURITY-REASSESSMENT.md`.
+
+**Estados usados nesta actualização:**
+- **OPEN:** por corrigir.
+- **FIXED LOCALLY:** corrigido no código local; a validação está incompleta.
+- **VERIFIED LOCALLY:** corrigido localmente, com testes que reproduzem o cenário original, que falham contra o código anterior e passam em SQLite e MariaDB.
+- **VERIFIED IN PRODUCTION:** não usado; nada foi publicado.
+- **ACCEPTED RISK:** risco aceite.
+- **NOT VERIFIED:** não foi possível verificar.
+
+O estado no servidor publicado (`c28ad5b` + alterações do dono) **não mudou**. Nenhuma correcção foi publicada, por isso todos os achados abaixo continuam abertos no servidor.
+
+### Estado dos achados de desempenho
+- **PERF-04:** VERIFIED LOCALLY (`086f13d`).
+- **PERF-01 a PERF-03 e PERF-05:** OPEN, sem alteração. Não foram feitas novas medições.
+
+---
+
 ## Método
 - **Ambiente:** MariaDB 10.11 descartável (`zbiz_conc`), PHP 8.4 CLI, `memory_limit` de 512M (o mesmo de `phpunit.xml`), portátil de desenvolvimento.
 - **Sonda:** `C13PerfProbeTest`, fora do repositório. Um tenant com vendas com 2 itens espalhadas por 2 meses; pedidos HTTP internos do Laravel (kernel), sem servidor web.
@@ -51,6 +77,8 @@ A memória máxima do PHP no alojamento é **desconhecida**: não foi consultada
 - **Severidade:** Medium. Ver DB-05.
 
 ### PERF-04 — `per_page` sem limite na API
+
+> **Actualização (2026-12-20):** VERIFIED LOCALLY (`086f13d`): `per_page` limitado a 100 em 6 controladores da API (teste com `per_page=100000`). Servidor: **OPEN** (correcção não publicada).
 - **Severidade:** Medium. Ver SEC-04: `per_page=100000` devolve tudo numa resposta.
 
 ### PERF-05 — Tudo síncrono
