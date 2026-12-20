@@ -29,17 +29,8 @@ class CategoryController extends Controller
 
     public function create()
     {
-        $branchId = current_branch_id();
-        $baseQuery = Category::where(function ($q) use ($branchId) {
-            $q->whereNull('branch_id');
-            if ($branchId) {
-                $q->orWhere('branch_id', $branchId);
-            }
-        });
-        $categories = (clone $baseQuery)->get();
-        $products = (clone $baseQuery)->where('type', 'product')->get();
-        $services = (clone $baseQuery)->where('type', 'service')->get();
-        return view('categories.create', compact('categories', 'products', 'services'));
+        // C12: a vista categories.create não existe (erro 500); as categorias criam-se na listagem.
+        return redirect()->route('categories.index');
     }
 
     /**

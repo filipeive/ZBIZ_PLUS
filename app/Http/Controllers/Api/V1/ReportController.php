@@ -112,7 +112,7 @@ class ReportController extends Controller
 
         $revenue  = Sale::where('tenant_id', $tenantId)->whereBetween('sale_date', [$from, $to])->sum('total_amount');
         $expenses = Expense::where('tenant_id', $tenantId)->whereBetween('expense_date', [$from, $to])->sum('amount');
-        $cogs     = SaleItem::where('tenant_id', $tenantId)
+        $cogs     = SaleItem::where('sale_items.tenant_id', $tenantId)
             ->whereHas('sale', fn($q) => $q->whereBetween('sale_date', [$from, $to]))
             ->join('products', 'sale_items.product_id', '=', 'products.id')
             ->select(DB::raw('SUM(sale_items.quantity * products.purchase_price) as cogs'))

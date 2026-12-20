@@ -25,6 +25,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // C12 §6: o dompdf usa base_path('public') por omissão; no alojamento a pasta pública é outra
+        // (index.php chama usePublicPath) e toda a geração de PDF falhava com "Cannot resolve public path".
+        if (!config('dompdf.public_path')) {
+            config(['dompdf.public_path' => $this->app->publicPath()]);
+        }
+
         // C11.6: expiração, inactividade e conta activa para tokens Sanctum.
         \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing(
             [\App\Support\Auth\ApiTokenPolicy::class, 'accepts']

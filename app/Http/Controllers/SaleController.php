@@ -736,38 +736,8 @@ class SaleController extends Controller
      */
     public function dashboard(Request $request)
     {
-        $period = $request->get('period', '30');
-        $startDate = now()->subDays($period);
-        
-        $sales = Sale::where('sale_date', '>=', $startDate)
-                    ->with(['items.product'])
-                    ->get();
-        
-        $stats = [
-            'total_sales' => $sales->count(),
-            'total_revenue' => $sales->sum('total_amount'),
-            'total_subtotal' => $sales->sum('subtotal'),
-            'total_discounts' => $sales->sum('discount_amount'),
-            'avg_sale_value' => $sales->avg('total_amount'),
-            'avg_discount_value' => $sales->where('discount_amount', '>', 0)->avg('discount_amount'),
-            'sales_with_discount_count' => $sales->where('discount_amount', '>', 0)->count(),
-            'discount_rate' => $sales->count() > 0 ? 
-                ($sales->where('discount_amount', '>', 0)->count() / $sales->count()) * 100 : 0,
-            'revenue_impact' => [
-                'without_discounts' => $sales->sum('subtotal'),
-                'with_discounts' => $sales->sum('total_amount'),
-                'discount_impact_percentage' => $sales->sum('subtotal') > 0 ? 
-                    ($sales->sum('discount_amount') / $sales->sum('subtotal')) * 100 : 0
-            ],
-            'best_selling_products' => $this->getBestSellingProducts($startDate),
-            'daily_sales' => $this->getDailySales($startDate),
-            'payment_methods' => $sales->groupBy('payment_method')->map->count(),
-            'discount_analysis' => $this->discountService->getDiscountStats(
-                \DateTime::createFromInterface($startDate)
-            )
-        ];
-        
-        return view('sales.dashboard', compact('stats', 'period'));
+        // C12: a vista sales.dashboard não existe (erro 500); os indicadores estão na listagem de vendas.
+        return redirect()->route('sales.index');
     }
 
     public function print(Sale $sale)
@@ -844,7 +814,8 @@ class SaleController extends Controller
         $products = Product::where('is_active', true)
                           ->where(function($query) use ($search) {
                               $query->where('name', 'like', "%{$search}%")
-                                    ->orWhere('code', 'like', "%{$search}%");
+                                    ->orWhere('sku', 'like', "%{$search}%")
+                                    ->orWhere('barcode', 'like', "%{$search}%");
                           })
                           ->with('category')
                           ->limit(10)
@@ -854,7 +825,7 @@ class SaleController extends Controller
             return [
                 'id' => $product->id,
                 'name' => $product->name,
-                'code' => $product->code,
+                'code' => $product->sku ?: $product->barcode,
                 'price' => $product->selling_price,
                 'stock' => $product->stock_quantity,
                 'type' => $product->type,

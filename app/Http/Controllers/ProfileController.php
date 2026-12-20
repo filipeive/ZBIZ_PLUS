@@ -144,107 +144,26 @@ class ProfileController extends Controller
     }
 
     /**
-     * Show user statistics and dashboard
+     * C12: a vista profile.stats nunca existiu (erro 500); a rota mantém-se e leva ao perfil.
      */
-    public function stats()
+    public function stats(): RedirectResponse
     {
-        $user = auth()->user();
-
-        $stats = [
-            'total_sales' => $user->sales()->count(),
-            'total_sales_value' => $user->sales()->sum('total_amount'),
-            'sales_this_month' => $user->sales()
-                ->whereMonth('sale_date', now()->month)
-                ->whereYear('sale_date', now()->year)
-                ->sum('total_amount'),
-            'sales_today' => $user->sales()
-                ->whereDate('sale_date', today())
-                ->sum('total_amount'),
-            'total_expenses' => $user->expenses()->count(),
-            'expenses_this_month' => $user->expenses()
-                ->whereMonth('expense_date', now()->month)
-                ->whereYear('expense_date', now()->year)
-                ->sum('amount'),
-            'products_created' => $user->products()->count(),
-        ];
-
-        // Atividades recentes
-        $activities = collect();
-
-        // Vendas recentes
-        $recentSales = $user->sales()
-            ->with('items.product')
-            ->orderBy('sale_date', 'desc')
-            ->limit(10)
-            ->get();
-
-        foreach ($recentSales as $sale) {
-            $activities->push([
-                'type' => 'sale',
-                'date' => $sale->sale_date,
-                'title' => 'Venda Registrada',
-                'description' => "Venda de {$sale->items->count()} item(s) - MT " . number_format($sale->total_amount, 2, ',', '.'),
-                'icon' => 'fas fa-shopping-cart',
-                'color' => 'success'
-            ]);
-        }
-
-        // Despesas recentes
-        $recentExpenses = $user->expenses()
-            ->orderBy('expense_date', 'desc')
-            ->limit(10)
-            ->get();
-
-        foreach ($recentExpenses as $expense) {
-            $activities->push([
-                'type' => 'expense',
-                'date' => $expense->expense_date,
-                'title' => 'Despesa Registrada',
-                'description' => "{$expense->description} - MT " . number_format($expense->amount, 2, ',', '.'),
-                'icon' => 'fas fa-receipt',
-                'color' => 'danger'
-            ]);
-        }
-
-        $activities = $activities->sortByDesc('date')->take(10);
-
-        return view('profile.stats', compact('user', 'stats', 'activities'));
+        return Redirect::route('profile.edit');
     }
 
     /**
-     * Show user profile with basic info
+     * C12: a vista profile.show nunca existiu (erro 500); a rota mantém-se e leva ao perfil.
      */
-    public function show()
+    public function show(): RedirectResponse
     {
-        $user = auth()->user();
-
-        return view('profile.show', compact('user'));
+        return Redirect::route('profile.edit');
     }
 
     /**
-     * Performance metrics (last 6 months)
+     * C12: a vista profile.performance nunca existiu (erro 500); a rota mantém-se e leva ao perfil.
      */
-    public function performance()
+    public function performance(): RedirectResponse
     {
-        $user = auth()->user();
-
-        $months = collect();
-        for ($i = 5; $i >= 0; $i--) {
-            $date = now()->subMonths($i);
-            $monthData = [
-                'month' => $date->format('M Y'),
-                'sales' => $user->sales()
-                    ->whereMonth('sale_date', $date->month)
-                    ->whereYear('sale_date', $date->year)
-                    ->sum('total_amount'),
-                'expenses' => $user->expenses()
-                    ->whereMonth('expense_date', $date->month)
-                    ->whereYear('expense_date', $date->year)
-                    ->sum('amount'),
-            ];
-            $months->push($monthData);
-        }
-
-        return view('profile.performance', compact('user', 'months'));
+        return Redirect::route('profile.edit');
     }
 }

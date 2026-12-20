@@ -886,7 +886,7 @@ class ReportController extends Controller
 
         // Análise de sazonalidade
         $monthlySales = Sale::select(
-                DB::raw('MONTH(sale_date) as month'),
+                DB::raw((DB::getDriverName() === 'sqlite' ? "CAST(strftime('%m', sale_date) AS INTEGER)" : 'MONTH(sale_date)') . ' as month'),
                 DB::raw('SUM(total_amount) as total')
             )
             ->whereYear('sale_date', now()->year)
@@ -897,10 +897,11 @@ class ReportController extends Controller
             ->toArray();
 
         $currentMonth = now()->month;
-        $avgMonthlySales = array_sum($monthlySales) / count($monthlySales);
+        // C12: sem vendas no ano a média é 0 (antes: divisão por zero → erro 500).
+        $avgMonthlySales = $monthlySales ? array_sum($monthlySales) / count($monthlySales) : 0;
         $currentMonthSales = $monthlySales[$currentMonth] ?? 0;
 
-        if ($currentMonthSales > $avgMonthlySales * 1.2) {
+        if ($avgMonthlySales > 0 && $currentMonthSales > $avgMonthlySales * 1.2) {
             $insights[] = [
                 'type' => 'info',
                 'title' => 'Pico Sazonal',
@@ -1151,7 +1152,7 @@ class ReportController extends Controller
             'totalExpenses', 'expenseCount', 'averageExpense', 'expenseGrowth',
             'expensesByCategory', 'expensesByUser', 'expensesByDay', 
             'expensesByMonth', 'topExpenses', 'categories', 'users'
-        ));
+        ) + ['dailyExpenses' => $expensesByDay->values()]);
     }
 
     /**
