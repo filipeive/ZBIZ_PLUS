@@ -1,0 +1,192 @@
+# C13 — Auditoria de segurança (independente)
+
+Data: 2026-12-20. Método: leitura do código no HEAD (`97ab995`), listagem das rotas (`route:list`, 417 rotas), testes-sonda descartáveis em SQLite em memória (fora do repositório), testes de mutação e cabeçalhos públicos do servidor (só GET, sem autenticação).
+
+**Não foi explorado nada no servidor.** Quando um achado se aplica ao servidor, isso foi deduzido de dois factos: o ficheiro é idêntico entre `c28ad5b` (publicado) e o HEAD, e o endpoint está activo.
+
+Severidades: Critical / High / Medium / Low / Informational.
+
+## Resumo
+
+| ID | Severidade | Título | Estado |
+|---|---|---|---|
+| SEC-01 | **High** | API pública devolve dados de qualquer tenant (contactos; preço de custo, stock e fornecedor de produtos) sem autenticação | Aberto, confirmado por teste; presente no servidor |
+| SEC-02 | **High** | OTP de reposição de palavra-passe sem limite de tentativas (tomada de conta) | Aberto, confirmado por teste |
+| SEC-03 | **High** | XSS armazenado: mensagens flash mostradas com `x-html`, nomes controlados pelo tenant, sem CSP | Aberto, confirmado por teste |
+| SEC-04 | **High** | API v1: 24 rotas autenticadas sem permissões nem módulo do plano; caixa lê todas as despesas | Aberto, confirmado por teste |
+| SEC-05 | **High** | Dependências desactualizadas: 157 avisos (3 críticos, 37 altos); Laravel 12.20.0 | Aberto |
+| SEC-06 | Medium | Webhooks sem autenticação nem limite gravam o corpo inteiro num log sem rotação | Aberto |
+| SEC-07 | Medium | `/demo-login` público sem guarda de ambiente; ignora `is_active` | Aberto (mitigado em parte pelo fail-closed) |
+| SEC-08 | Medium | Uploads: SVG em logótipos; recibos de despesas e de salários no disco público | Aberto |
+| SEC-09 | Medium | Enumeração de utilizadores e abuso de SMS na recuperação por telemóvel | Aberto |
+| SEC-10 | Low | Pagamentos de salário de todos os tenants carregados em memória | Aberto |
+| SEC-11 | Low | `orderBy` com coluna vinda do pedido: erro 500 com coluna inválida | Aberto |
+| SEC-12 | Low | Números de telefone completos nos logs de SMS | Aberto |
+| SEC-13 | Informational | Controlos verificados como correctos | — |
+
+Nenhum achado Critical foi confirmado. Os três avisos "critical" das dependências foram analisados em SEC-05 e não parecem exploráveis neste código; não há prova de exploração.
+
+---
+
+### SEC-01 — API pública devolve dados de qualquer tenant
+- **Severidade:** High.
+- **Descrição:** três rotas `api/v1/public/*`, sem autenticação nem `throttle`, aceitam `X-Tenant-ID` ou `X-Tenant-Slug` de qualquer visitante:
+  - `business/info` devolve nome, telefone, e-mail e morada do tenant;
+  - `products/featured` serializa o modelo `Product` completo, incluindo `purchase_price` (custo), `stock_quantity`, `supplier_id`, `barcode` e `tenant_id`.
+  
+  Os IDs de tenant são sequenciais, por isso enumeráveis.
+- **Evidência:**
+  - Teste-sonda C13PublicApiProbeTest (anónimo, cabeçalho `X-Tenant-ID` de outro tenant):
+    - `INFO 200 {"name":"Empresa A",…,"phone":"+258840000001","email":"dono@empresa-a.test","address":"Rua A"}`;
+    - `FEATURED 200 … purchase_price="10.00" stock=50`.
+  - No servidor, `GET /api/v1/public/business/info` sem cabeçalho devolve 404 com a mensagem do controlador: o endpoint está activo. Não foram pedidos dados reais.
+- **Ficheiros e linhas:**
+  - `app/Http/Controllers/Api/V1/BusinessController.php:15-40`
+  - `app/Http/Controllers/Api/V1/ProductController.php:186-197`
+  - `app/Http/Controllers/Api/V1/CategoryController.php:74-79`
+  - `app/Http/Middleware/IdentifyTenant.php:77-82` (o tenant é resolvido a partir do cabeçalho para visitantes)
+  - grupo público em `routes/api.php`
+- **Impacto:** fuga entre tenants de dados comerciais confidenciais (custos e margens) e dos contactos de todos os clientes da plataforma.
+- **Causa:** endpoints pensados para uma montra pública, sem lista explícita de campos nem um consentimento por tenant.
+- **Recomendação:**
+  1. **Contenção imediata:** remover ou desactivar as três rotas, que nenhuma vista usa, ou responder só para tenants com a montra activada.
+  2. Devolver campos explícitos (nome, preço de venda, imagem), nunca o modelo inteiro.
+  3. Aplicar `throttle`.
+- **Teste necessário:** visitante anónimo com `X-Tenant-ID` de outro tenant recebe 404 ou nenhum campo de custo/stock/fornecedor; limite de pedidos aplicado.
+
+### SEC-02 — OTP de reposição de palavra-passe sem limite de tentativas
+- **Severidade:** High.
+- **Descrição:** o fluxo por SMS gera um OTP de 6 dígitos válido 15 minutos. As rotas `POST /forgot-password` e `POST /forgot-password/verify-otp` não têm `throttle` e o controlador não conta tentativas falhadas. A comparação não é feita em tempo constante.
+- **Evidência:** teste-sonda C13OtpProbeTest. Depois de **40 OTP errados** seguidos, o OTP correcto continua válido e a palavra-passe é reposta (`302 → /login`). Mutação M6 (remover a comparação do OTP): **os 698 testes continuam a passar**, ou seja, não há testes deste fluxo.
+- **Ficheiros e linhas:**
+  - `app/Http/Controllers/Auth/PasswordResetLinkController.php:83-104` (geração)
+  - `PasswordResetLinkController.php:136-160` (verificação; comparação na linha 142)
+  - `routes/auth.php` (grupo `guest`, sem `throttle` nestas rotas)
+- **Impacto:** tomada de conta de qualquer utilizador cujo telemóvel seja conhecido, incluindo administradores de tenant. Com várias rondas de OTP a probabilidade acumulada cresce.
+- **Causa:** fluxo próprio, fora do broker de passwords do Laravel, sem limitador.
+- **Recomendação:**
+  - limite por utilizador e por IP (por exemplo, 5 tentativas por OTP, depois invalidar);
+  - `throttle` nas duas rotas;
+  - `hash_equals`;
+  - registo de auditoria;
+  - invalidar o OTP depois de N falhas.
+- **Teste necessário:** a 6.ª tentativa falhada invalida o OTP; o OTP correcto, depois do bloqueio, é recusado; uma mutação na comparação faz falhar um teste.
+- **Nota positiva:** a reposição revoga os tokens da API (`API_TOKEN_AFTER_RESET 401`).
+
+### SEC-03 — XSS armazenado através das mensagens flash
+- **Severidade:** High.
+- **Descrição:** `partials/toasts.blade.php` mostra `toast.message` com `x-html`, que interpreta HTML. Várias mensagens flash interpolam nomes que o utilizador controla. Não há `Content-Security-Policy`.
+- **Evidência:** teste-sonda C13ToastXssProbeTest. Um administrador cria a filial `Loja <img src=x onerror=alert(document.domain)>`; ao alternar de filial, a página seguinte contém `addToast({… message: "Sessão alternada para a filial: 'Loja <img src=x onerror=alert(document.domain)>'"})`, inserido com `x-html`.
+- **Ficheiros e linhas:**
+  - `resources/views/partials/toasts.blade.php:39` (`x-html`) e `:59-81`
+  - `app/Http/Controllers/BranchController.php:170`; outros exemplos em `SupplierController.php:80,113,124,162,167`, `FinanceController.php:221,261,283,358,368`, `CustomerController.php:93`, `RestaurantTableController.php:78`
+  - `app/Http/Middleware/SecurityHeaders.php` (sem CSP)
+- **Impacto:**
+  - Na maioria dos casos é self-XSS.
+  - No caso da filial (e nos semelhantes), um administrador de tenant planta o código e outro utilizador executa-o.
+  - Isso inclui o **super admin em modo suporte**: um caminho de escalada de tenant para a consola da plataforma.
+- **Causa:** `x-html` usado para mensagens que são texto simples.
+- **Recomendação:** `x-text` no toast; escapar nomes nas mensagens; CSP com `script-src` sem `unsafe-inline` (a médio prazo, porque há muitos scripts inline).
+- **Teste necessário:** uma mensagem com `<img onerror>` é mostrada como texto; resposta com cabeçalho CSP.
+
+### SEC-04 — API v1 sem verificação de permissões nem de módulos do plano
+- **Severidade:** High.
+- **Descrição:** 24 das 85 rotas `api/v1` autenticadas não têm o middleware `permissions:`:
+  - despesas, dívidas, encomendas (`index`/`show`);
+  - métricas e gráficos do painel;
+  - pesquisas globais e de clientes/funcionários;
+  - notificações.
+  
+  As rotas web equivalentes exigem `view_expenses`, `view_debts`, `view_orders`, `view_dashboard` e o módulo do plano (`feature:debts`). Além disso, `per_page` não tem limite em 7 controladores.
+- **Evidência:** teste-sonda C13ApiPermProbeTest com o papel `cashier` (sem `view_expenses`): web `GET /expenses` → 302 (recusado); API `GET /api/v1/expenses?per_page=100000` → **200**. Mutação M7 (remover o filtro de tenant em `Api/V1/ExpenseController@index`): **nenhum teste falha**.
+- **Ficheiros e linhas:**
+  - `routes/api.php` (grupos `debts`, `expenses`, `orders`, `dashboard`, `search`)
+  - `app/Http/Controllers/Api/V1/ExpenseController.php:17-32`
+  - `per_page`: `Api/V1/{Expense:29,Sale:44,Debt:29,Order:23,StockMovement:22,Product:46}Controller.php`
+- **Impacto:** quebra de autorização dentro do tenant (por exemplo, um operador de caixa obtém despesas e salários registados como despesa); uso de módulos não pagos; extracção massiva numa só resposta.
+- **Causa:** a autorização está nas rotas web e não foi replicada na API; há poucas Policies (3).
+- **Recomendação:** o mesmo `permissions:` e `feature:` da web em cada rota da API; limitar `per_page` (por exemplo, `min(100, …)`); teste de paridade web/API que percorra a tabela de rotas.
+- **Teste necessário:** para cada rota API de leitura, um papel sem a permissão recebe 403; isolamento entre tenants nos índices da API (que mataria a mutação M7).
+
+### SEC-05 — Dependências com vulnerabilidades conhecidas
+- **Severidade:** High (operacional).
+- **Evidência:**
+  - `composer audit --locked`: 157 avisos em 23 pacotes (3 critical, 37 high, 93 medium, 24 low).
+  - `laravel/framework` v12.20.0; os avisos exigem ≥ 12.68.0.
+  - `npm audit --omit=dev`: **0**. As 19 do npm são só de ferramentas de build.
+- **Análise dos críticos:**
+  - `laravel/framework` CVE-2026-114509 é do guard `token`. O projecto usa `session` e Sanctum (`config/auth.php`), por isso provavelmente não se aplica.
+  - `phpoffice/phpspreadsheet` CVE-2026-34084 / 45034 exige `IOFactory::load` com ficheiro do utilizador, e não há importação de folhas de cálculo no código (`grep IOFactory|Excel::import` vazio).
+  
+  **Relevantes:** DoS por JSON ou validação numérica, CRLF na regra `email`, bypass de URLs assinados, avisos de cabeçalhos de proxy, `maatwebsite/excel` a escrever fora do disco, `dompdf` com leitura de ficheiros locais por SVG.
+- **Impacto:** exposição crescente; sem actualizações não há correcções de segurança.
+- **Recomendação:** actualização controlada (`composer update` dentro de 12.x, com a suite e o smoke de rotas), publicada com `--deploy-assets --assets vendor` (já implementado). **Exige autorização para descarregar pacotes.**
+- **Teste necessário:** suite completa nos dois motores, smoke de rotas e `composer audit` sem avisos high/critical aplicáveis.
+
+### SEC-06 — Webhooks sem autenticação gravam o corpo inteiro nos logs
+- **Severidade:** Medium.
+- **Evidência:**
+  - `POST /api/webhooks/payment-gateway` e `/api/webhooks/stock-sync` não têm autenticação nem `throttle` e não fazem nada além de `Log::info('…', $request->all())`.
+  - O grupo `api` não tem limite global (`bootstrap/app.php:32-35`).
+  - O log por omissão é `single`, um único ficheiro sem rotação (`config/logging.php:21,57`).
+- **Ficheiros:** `app/Http/Controllers/Api/V1/WebhookController.php:15-45`; `routes/api.php:324-327`.
+- **Impacto:** qualquer pessoa enche o disco do alojamento partilhado e polui os logs (injecção de linhas).
+- **Recomendação:** remover as duas rotas, que não têm efeito, ou protegê-las com segredo e `throttle`; mudar os logs para `daily` com retenção.
+- **Teste necessário:** as rotas não existem ou devolvem 401 sem segredo; limite aplicado.
+
+### SEC-07 — `/demo-login` público
+- **Severidade:** Medium.
+- **Evidência:** `app/Http/Controllers/Auth/AuthController.php:27-40` faz `Auth::login` do utilizador `demo@reprosys.com` sem guarda de ambiente, sem verificar `is_active` nem palavra-passe temporária; `routes/web.php:59`. O teste `TenantIsolationFailClosedTest::test_demo_login_user_without_tenant_cannot_read_any_tenant_data` mostra que, sem tenant, o acesso a dados fica bloqueado (mitigação existente).
+- **Impacto:** se alguém atribuir esse e-mail a um utilizador de um tenant real, qualquer visitante entra como ele.
+- **Recomendação:** activar só com `APP_ENV` de demonstração e um tenant de demonstração dedicado; respeitar `is_active`.
+- **Teste necessário:** em produção, `POST /demo-login` → 404.
+
+### SEC-08 — Ficheiros carregados pelos utilizadores
+- **Severidade:** Medium.
+- **Evidência:**
+  - **SVG aceite em logótipos:** `AdminController.php:94` e `:119`, `DocumentTemplateController.php:56` e `:72`. Guardado no disco `public`, servido pela mesma origem. Um SVG com script executa-se quando aberto directamente.
+  - **Recibos de despesas e recibos de salário assinados no disco público:** `ExpenseController.php:216,402,623`, `UserController.php:332`. Ligados com `Storage::url` em `expenses/show.blade.php:94`, `expenses/index.blade.php:283` e `users/show.blade.php:129`, sem autenticação nem verificação de tenant. Os nomes são aleatórios, o que reduz mas não elimina o risco (URLs em histórico, partilhas e logs).
+- **Recomendação:** retirar `svg` (ou sanitizá-lo); guardar recibos no disco privado e servi-los por uma rota autorizada (o disco `local` já tem `serve => true`, `config/filesystems.php:19-23`).
+- **Teste necessário:** upload de SVG recusado; um URL de recibo sem sessão devolve 403/404; um utilizador de outro tenant devolve 404.
+
+### SEC-09 — Enumeração e abuso de SMS na recuperação por telemóvel
+- **Severidade:** Medium.
+- **Evidência:**
+  - `PasswordResetLinkController.php:79-81`: "Não encontramos nenhum utilizador registado com este número", o que permite enumerar.
+  - `:103`: mostra o número de destino.
+  - `POST /forgot-password` sem `throttle`, e cada pedido envia um SMS real (custo e incómodo para o titular).
+- **Recomendação:** resposta neutra, `throttle` por IP e por número, e registo.
+- **Teste necessário:** resposta idêntica para número existente e inexistente; limite aplicado.
+
+### SEC-10 — Pagamentos de salário de todos os tenants carregados
+- **Severidade:** Low. `app/Http/Controllers/UserController.php:371-374`: `SalaryPayment` não tem `tenant_id` nem âmbito. A consulta carrega os pagamentos do mês de todas as empresas e só depois os cruza com os funcionários do tenant. Não há fuga para o ecrã, mas há risco latente e custo de memória.
+- **Recomendação:** `whereIn('user_id', $employees->pluck('id'))`.
+
+### SEC-11 — Ordenação com coluna vinda do pedido
+- **Severidade:** Low. Ocorre em `ProductController.php:502`, `OrderController.php:843` e `app/Exports/ProductsExport.php:99`. O Laravel coloca o identificador entre aspas e valida a direcção, por isso **não é injecção SQL**; uma coluna inexistente dá 500.
+- **Recomendação:** lista de colunas permitidas, como em `UserController.php:113`.
+
+### SEC-12 — Dados pessoais nos logs
+- **Severidade:** Low. `app/Services/SmsService.php:83` regista o número completo. Os webhooks de SEC-06 registam corpos arbitrários.
+- **Recomendação:** mascarar, como já faz o `MpesaDriver::maskPhone`.
+
+### SEC-13 — Controlos verificados como correctos (Informational)
+- **Webhook M-Pesa** (`VerifyMpesaWebhook.php`): é fail-closed sem segredo, usa `hash_equals` e lista de IPs. O processamento (`MpesaDriver.php:147-230`) bloqueia a linha e valida a referência e o montante. A mutação M5 é detectada.
+- **Cookies em produção:** `secure`, `httponly` e `samesite=lax`; HSTS `max-age=31536000; includeSubDomains`; `X-Frame-Options`, `nosniff`, `Referrer-Policy` e `Permissions-Policy` presentes (cabeçalhos públicos de `/login`).
+- **Login web:** limite de 5 tentativas (`LoginRequest`), regeneração da sessão e recusa de conta inactiva ou de tenant pendente.
+- **Registo público pela API:** recusado com 403 e registado (`Api/V1/AuthController.php:68-81`).
+- **Sem `$request->all()`** em `create`/`fill`; nenhum modelo com `$guarded = []`.
+- **Chaves de cache** sempre com tenant ou utilizador.
+- **Endpoints de saúde** (`/api/health`, `/api/ping`) sem dados sensíveis.
+- **Isolamento de tenants:**
+  - a mutação M1 (remover o filtro do `TenantScope`) é detectada por 9 testes;
+  - a mutação M3 (permissões sempre verdadeiras) é detectada por 21 testes.
+- **Nenhum `{!! !!}` com dados do utilizador nas vistas.** Os 8 que existem usam `json_encode`, e os das toasts escapam `/`.
+
+### Âmbito não coberto nesta fase
+- **Sem pedidos autenticados ao servidor:** a configuração real de `APP_DEBUG`, `LOG_CHANNEL`, `SESSION_DRIVER`, cron e permissões de ficheiros não foi verificada.
+- **Sem testes dinâmicos** (DAST/fuzzing).
+- **e-Mola:** não tem integração (só registo manual), por isso não há superfície própria.
+- **Consola do dono e licenciamento:** revistos no C11 e cobertos por testes que passam; não foram reauditados linha a linha.
+
+Ausência de achado nestas áreas não prova segurança.
