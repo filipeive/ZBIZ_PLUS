@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\PermissionHelper;
 use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\Sale;
@@ -63,7 +64,7 @@ class SearchController extends Controller
         $results = collect();
 
         // Buscar Produtos
-        if ($type === 'all' || $type === 'products') {
+        if (($type === 'all' || $type === 'products') && $this->userCan('view_products')) {
             $products = Product::where('name', 'LIKE', "%{$query}%")
                 ->orWhere('description', 'LIKE', "%{$query}%")
                 ->with('category')
@@ -239,7 +240,7 @@ class SearchController extends Controller
         $results = [];
 
         // Busca rápida de produtos
-        $products = Product::where('name', 'LIKE', "%{$query}%")
+        $products = !$this->userCan('view_products') ? collect() : Product::where('name', 'LIKE', "%{$query}%")
             ->where('is_active', true)
             ->limit($limit)
             ->get(['id', 'name', 'selling_price', 'stock_quantity']);
@@ -335,23 +336,17 @@ class SearchController extends Controller
     }
 
     /**
-     * Helper function para verificar permissões do usuário
-     * Adapte conforme seu sistema de permissões
+     * C13 SEC-15: estes dois helpers devolviam sempre true ("implementar conforme o seu sistema
+     * de permissões"), por isso qualquer utilizador autenticado via vendas, encomendas, dívidas,
+     * utilizadores e categorias na pesquisa. Passam a usar as permissões reais.
      */
     private function userCan($permission)
     {
-        // Implementar conforme seu sistema de permissões
-        // Por enquanto, retorna true para todos os usuários logados
-        return auth()->check();
+        return PermissionHelper::userCan($permission);
     }
 
-    /**
-     * Helper function para verificar múltiplas permissões
-     */
     private function userCanAny($permissions)
     {
-        // Implementar conforme seu sistema de permissões
-        // Por enquanto, retorna true para todos os usuários logados
-        return auth()->check();
+        return PermissionHelper::userCanAny($permissions);
     }
 }

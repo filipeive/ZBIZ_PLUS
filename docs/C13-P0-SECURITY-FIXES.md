@@ -204,3 +204,32 @@ Cada bloco de script tem agora uma função local `escapeHtml()` (`& < > " '`), 
 - **Módulos do plano no resto da API:** os grupos de produtos, categorias e movimentos (`stock_basic`), vendas (`sales`), relatórios (`reports_advanced`) e utilizadores (`salaries`) continuam sem `feature:`. A API também não tem o `CheckSubscriptionStatus` da web. Aplicá-los muda as regras de licenciamento para os clientes da API (desktop/mobile), por isso fica para decisão do dono.
 - **Pesquisas de clientes e funcionários na web:** `debts/search/customers` e `debts/search/employees` exigem só o módulo, sem permissão. Na API exigem agora `view_debts|create_debts`.
 - **A API pública** (`api/v1/public/*`, SEC-01) não faz parte desta correcção.
+
+## 5. Pesquisa web sem verificação de permissões (SEC-15, achado nesta fase)
+
+### Situação anterior
+- `app/Http/Controllers/SearchController.php` tinha `userCan()` e `userCanAny()` como stubs que devolviam `auth()->check()`, com o comentário "implementar conforme o seu sistema de permissões".
+- A pesquisa global (`/search`) e a pesquisa rápida do topo (`/api/search`) mostravam a qualquer utilizador autenticado as vendas, encomendas, dívidas, utilizadores (só `manage_users`) e categorias do seu tenant.
+- A secção de produtos não verificava nenhuma permissão.
+- **Severidade estimada:** Medium (intra-tenant). O isolamento entre tenants estava correcto: `TenantScope` nos modelos e filtro explícito em `User`.
+
+### Alterações
+- Os dois helpers passam a usar `PermissionHelper::userCan` e `userCanAny`.
+- A secção de produtos exige `view_products` nas duas pesquisas.
+
+### Testes (`tests/Feature/Security/C13WebSearchPermissionTest.php`, 6 casos)
+| Caso | Esperado |
+|---|---|
+| Papel sem permissões | nenhuma secção na pesquisa global e na rápida |
+| Caixa | sem utilizadores nem categorias; continua a encontrar produtos |
+| Administrador | as 6 secções |
+| Gestor na pesquisa rápida | produtos e encomendas |
+| Produto do tenant B | nunca aparece |
+
+**Contra o controlador anterior:** 3 falham.
+
+### Resultado final da suite
+| Motor | Resultado |
+|---|---|
+| SQLite | 782 passam, 4 ignorados (dependem de MariaDB) |
+| MariaDB 10.11 | ver o relatório desta fase |
