@@ -397,6 +397,16 @@
 
                         <br>
 
+                        {{-- C12: regra de inventário auditada; por omissão, nenhuma venda deixa o stock abaixo de zero. --}}
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" name="allow_negative_stock" value="1" {{ ($tenant?->settings['allow_negative_stock'] ?? '0') == '1' ? 'checked' : '' }} class="sr-only peer">
+                            <div class="w-11 h-6 bg-surface-base peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border-default after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-500"></div>
+                            <span class="ml-3 text-xs font-bold text-content-main">Permitir vender sem stock (stock negativo)</span>
+                        </label>
+                        <p class="ml-14 text-[11px] text-content-dimmed">Desligado: vendas e saídas acima do stock disponível são recusadas. As vendas offline já realizadas são sempre aceites. A alteração fica registada na auditoria.</p>
+
+                        <br>
+
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" name="enable_notifications" value="1" {{ ($settings['enable_notifications'] ?? '1') == '1' ? 'checked' : '' }} class="sr-only peer">
                             <div class="w-11 h-6 bg-surface-base peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border-default after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-500"></div>

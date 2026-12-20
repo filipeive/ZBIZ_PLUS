@@ -72,7 +72,12 @@ class AdminController extends Controller
      */
     public function updateSettings(Request $request)
     {
-        $tenant = current_tenant() ?? (auth()->user()?->isSuperAdmin() ? \App\Models\Tenant::first() : null);
+        // C12: só a empresa do contexto actual (o super admin entra em modo de suporte);
+        // nunca recorrer à primeira empresa nem gravar definições sem empresa.
+        $tenant = current_tenant();
+        if (!$tenant) {
+            return redirect()->back()->with('error', 'Seleccione uma empresa (modo de suporte) antes de alterar as configurações.');
+        }
 
         $validated = $request->validate([
             'company_name'          => 'required|string|max:150',
@@ -93,6 +98,7 @@ class AdminController extends Controller
             'low_stock_policy'      => 'nullable|string|in:global,per_product,per_branch',
             'allow_debt'            => 'nullable|boolean',
             'allow_discount'        => 'nullable|boolean',
+            'allow_negative_stock'  => 'nullable|boolean',
             'enable_notifications'  => 'nullable|boolean',
             'cloud_sync_url'        => 'nullable|string|max:255',
             'cloud_sync_token'      => 'nullable|string|max:255',
@@ -128,6 +134,10 @@ class AdminController extends Controller
         $settings['allow_debt'] = $request->has('allow_debt') ? '1' : '0';
         $settings['allow_discount'] = $request->has('allow_discount') ? '1' : '0';
         $settings['enable_notifications'] = $request->has('enable_notifications') ? '1' : '0';
+
+        // C12: regra de inventário da empresa (vendas abaixo de zero), explícita e auditada.
+        $previousNegativeStock = filter_var($settings['allow_negative_stock'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $settings['allow_negative_stock'] = $request->boolean('allow_negative_stock') ? '1' : '0';
 
         if ($request->has('cloud_sync_url')) {
             $settings['cloud_sync_url'] = $request->input('cloud_sync_url');
@@ -169,6 +179,7 @@ class AdminController extends Controller
             'allow_debt'            => $settings['allow_debt'],
             'allow_discount'        => $settings['allow_discount'],
             'enable_notifications'  => $settings['enable_notifications'],
+            'allow_negative_stock'  => $settings['allow_negative_stock'],
         ];
 
         if ($request->has('cloud_sync_url')) {
@@ -178,7 +189,18 @@ class AdminController extends Controller
             $settingKeys['cloud_sync_token'] = $request->input('cloud_sync_token') ?? '';
         }
 
-        $tenantId = $tenant?->id ?? 1;
+        if ($previousNegativeStock !== ($settings['allow_negative_stock'] === '1')) {
+            \App\Models\UserActivity::create([
+                'user_id'     => auth()->id(),
+                'tenant_id'   => $tenant->id,
+                'action'      => 'inventory_policy_change',
+                'description' => 'Stock negativo ' . ($settings['allow_negative_stock'] === '1' ? 'PERMITIDO' : 'BLOQUEADO') . ' nas vendas e saídas de stock.',
+                'ip_address'  => $request->ip(),
+                'user_agent'  => $request->userAgent(),
+            ]);
+        }
+
+        $tenantId = $tenant->id;
         foreach ($settingKeys as $k => $v) {
             Setting::updateOrCreate(
                 [
@@ -232,7 +254,11 @@ class AdminController extends Controller
     public function saveSettings(Request $request)
     {
         try {
-            $tenantId = current_tenant_id() ?? (auth()->user()?->isSuperAdmin() ? 1 : null);
+            // C12: só a empresa do contexto; nunca a empresa 1 por omissão nem tenant_id NULL (global).
+            $tenantId = current_tenant_id();
+            if (!$tenantId) {
+                return response()->json(['message' => 'Seleccione uma empresa (modo de suporte) antes de alterar as configurações.'], 422);
+            }
             foreach ($request->all() as $key => $value) {
                 if (in_array($key, ['_token', 'api_token'])) continue;
 
@@ -248,8 +274,7 @@ class AdminController extends Controller
             }
             return response()->json(['message' => 'Configurações salvas com sucesso!']);
         } catch (\Exception $e) {
-            Log::error('Erro ao salvar configurações: ' . $e->getMessage());
-            return response()->json(['message' => 'Erro ao salvar configurações', 'error' => $e->getMessage()], 500);
+            return response()->json(['message' => \App\Support\Errors\PublicError::message($e, 'Erro ao salvar configurações.')], 500);
         }
     }
 
@@ -271,7 +296,7 @@ class AdminController extends Controller
                 'logs' => $logs
             ]);
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => 'Erro ao ler logs: ' . $e->getMessage()], 500);
+            return response()->json(['success' => false, 'message' => \App\Support\Errors\PublicError::message($e, 'Erro ao ler logs.')], 500);
         }
     }
 
@@ -395,7 +420,7 @@ class AdminController extends Controller
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Erro ao gerar backup:', ['error' => $e->getMessage()]);
             return redirect()->route('admin.settings', ['tab' => 'backups'])
-                ->with('error', 'Erro ao gerar backup: ' . $e->getMessage());
+                ->with('error', \App\Support\Errors\PublicError::message($e, 'Erro ao gerar backup.'));
         }
     }
 
@@ -417,7 +442,7 @@ class AdminController extends Controller
             return response()->download($filePath);
         } catch (\Throwable $e) {
             return redirect()->route('admin.settings', ['tab' => 'backups'])
-                ->with('error', 'Erro ao descarregar backup: ' . $e->getMessage());
+                ->with('error', \App\Support\Errors\PublicError::message($e, 'Erro ao descarregar backup.'));
         }
     }
 
@@ -441,7 +466,7 @@ class AdminController extends Controller
                 ->with('error', 'Ficheiro de backup não encontrado!');
         } catch (\Throwable $e) {
             return redirect()->route('admin.settings', ['tab' => 'backups'])
-                ->with('error', 'Erro ao eliminar backup: ' . $e->getMessage());
+                ->with('error', \App\Support\Errors\PublicError::message($e, 'Erro ao eliminar backup.'));
         }
     }
 
@@ -504,7 +529,7 @@ class AdminController extends Controller
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Erro ao enviar backup para a nuvem:', ['error' => $e->getMessage()]);
             return redirect()->route('admin.settings', ['tab' => 'backups'])
-                ->with('error', 'Erro de comunicação ao enviar backup para a Nuvem: ' . $e->getMessage());
+                ->with('error', \App\Support\Errors\PublicError::message($e, 'Erro de comunicação ao enviar backup para a Nuvem.'));
         }
     }
 
@@ -559,7 +584,7 @@ class AdminController extends Controller
             }
         } catch (\Throwable $e) {
             return redirect()->route('admin.settings', ['tab' => 'sync'])
-                ->with('error', 'Erro ao executar sincronização: ' . $e->getMessage());
+                ->with('error', \App\Support\Errors\PublicError::message($e, 'Erro ao executar sincronização.'));
         }
     }
 
@@ -614,7 +639,7 @@ class AdminController extends Controller
             $latency = round((microtime(true) - $startTime) * 1000);
             return response()->json([
                 'success'    => false,
-                'message'    => 'Falha de conectividade ao contactar a nuvem: ' . $e->getMessage(),
+                'message'    => \App\Support\Errors\PublicError::message($e, 'Falha de conectividade ao contactar a nuvem.'),
                 'latency_ms' => $latency,
                 'cloud_url'  => $cloudUrl,
             ], 500);
