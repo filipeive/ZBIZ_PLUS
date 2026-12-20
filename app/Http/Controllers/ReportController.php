@@ -1045,7 +1045,13 @@ class ReportController extends Controller
             'totalSales', 'totalRevenue', 'totalCost', 'totalProfit', 
             'averageTicket', 'averageMargin', 'salesByMethod', 
             'salesByDay', 'topSellers', 'topProducts', 'allProductSales'
-        ));
+        ) + [
+            // C12-B: vendas offline sem stock suficiente, identificadas à parte.
+            'stockReviewSummary' => [
+                'pending'  => ['count' => $sales->where('stock_review_status', 'pending')->count(), 'total' => (float) $sales->where('stock_review_status', 'pending')->sum('total_amount')],
+                'resolved' => ['count' => $sales->where('stock_review_status', 'resolved')->count(), 'total' => (float) $sales->where('stock_review_status', 'resolved')->sum('total_amount')],
+            ],
+        ]);
     }
 
     /**

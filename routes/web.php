@@ -476,6 +476,14 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
         Route::post('/{expense}/receipt/upload', [ExpenseController::class, 'uploadReceipt'])->name('receipt.upload');
     });
 
+    // ===== C12-B: REVISÕES DE STOCK (vendas offline sem stock suficiente) =====
+    Route::prefix('stock-reviews')->name('stock-reviews.')->middleware('feature:stock_basic')->group(function () {
+        Route::get('/', [\App\Http\Controllers\StockReviewController::class, 'index'])
+            ->middleware('permissions:view_stock_movements')->name('index');
+        Route::post('/{stockReview}/resolve', [\App\Http\Controllers\StockReviewController::class, 'resolve'])
+            ->middleware('permissions:adjust_stock')->name('resolve');
+    });
+
     // ===== MOVIMENTAÇÕES DE ESTOQUE =====
     Route::prefix('stock-movements')->name('stock-movements.')->middleware('feature:stock_basic')->group(function () {
         // Criar movimentações - create_stock_movements permission

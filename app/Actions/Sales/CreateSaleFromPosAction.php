@@ -11,6 +11,7 @@ use App\Models\ProductBatch;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SaleAdjustmentAudit;
+use App\Models\StockReview;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Financial\FinancialLedgerService;
@@ -241,7 +242,11 @@ class CreateSaleFromPosAction
 
                 $this->auditLine($item, $saleItem, $sale, $tenantId, $branchId, $userId, $channel);
 
-                if ($item['product']->type === 'product') {
+                if ($item['product']->type === 'product' && $channel === 'pos_offline') {
+                    // C12-B: a venda offline já ocorreu e é sempre registada; sem stock suficiente
+                    // (e sem stock negativo permitido) desconta-se o existente e a falta fica em revisão.
+                    $this->deductOfflineSaleItem($item, $saleItem, $sale, $tenantId, $branchId, $userId, $validated['offline_id'] ?? null);
+                } elseif ($item['product']->type === 'product') {
                     $hasBatches = ProductBatch::where('tenant_id', $tenantId)
                         ->where('product_id', $item['product']->id)
                         ->when($branchId, fn ($q) => $q->where(function ($sub) use ($branchId) {
@@ -265,8 +270,7 @@ class CreateSaleFromPosAction
                         $userId,
                         "Venda POS #{$sale->id}",
                         $sale->id,
-                        // S9 (P4): uma venda offline já ocorreu; não é recusada por falta de stock.
-                        $channel !== 'pos_offline'
+                        true
                     );
                 }
             }
@@ -347,6 +351,52 @@ class CreateSaleFromPosAction
 
             throw $e;
         }
+    }
+
+    /**
+     * C12-B: baixa de stock de uma linha de venda POS offline (pending_stock_review).
+     */
+    protected function deductOfflineSaleItem(array $item, SaleItem $saleItem, Sale $sale, int $tenantId, ?int $branchId, ?int $userId, ?string $offlineId): void
+    {
+        $quantity = (int) $item['quantity'];
+        $result = $this->stockService->removeUpToAvailable($item['product']->id, $quantity, $branchId, $userId, "Venda POS #{$sale->id}", $sale->id);
+        if (!$result['physical']) {
+            return;
+        }
+
+        $batchShortfall = 0;
+        $hasBatches = ProductBatch::where('tenant_id', $tenantId)
+            ->where('product_id', $item['product']->id)
+            ->when($branchId, fn ($q) => $q->where(fn ($sub) => $sub->where('branch_id', $branchId)->orWhereNull('branch_id')))
+            ->exists();
+        if ($hasBatches && $result['deducted'] > 0) {
+            $dispensed = $this->pharmacyBatchService->dispenseFEFO($item['product'], $result['deducted'], $branchId, true);
+            $batchShortfall = $result['deducted'] - (int) array_sum(array_column($dispensed, 'quantity'));
+        }
+
+        if ($result['shortfall'] <= 0 && $batchShortfall <= 0) {
+            return;
+        }
+
+        StockReview::withoutGlobalScopes()->create([
+            'tenant_id'                => $tenantId,
+            'branch_id'                => $branchId,
+            'sale_id'                  => $sale->id,
+            'sale_item_id'             => $saleItem->id,
+            'product_id'               => $result['product_id'],
+            'sold_product_id'          => $item['product']->id,
+            'offline_id'               => $offlineId,
+            'channel'                  => 'pos_offline',
+            'user_id'                  => $userId,
+            'quantity_sold'            => $quantity,
+            'quantity_deducted'        => $result['deducted'],
+            'shortfall_quantity'       => $result['shortfall'],
+            'batch_shortfall_quantity' => max(0, $batchShortfall),
+            'available_at_sync'        => $result['available'],
+        ]);
+        Sale::withoutGlobalScopes()->whereKey($sale->id)->update(['stock_review_status' => StockReview::SALE_PENDING]);
+        $sale->setAttribute('stock_review_status', StockReview::SALE_PENDING);
+        $sale->syncOriginalAttribute('stock_review_status');
     }
 
     /**

@@ -86,6 +86,26 @@
         </button>
     </x-ui.page-header>
 
+    @if(in_array($sale->stock_review_status, ['pending', 'resolved'], true))
+        @php
+            $saleStockReviews = \App\Models\StockReview::query()->where('sale_id', $sale->id)->with('product:id,name')->get();
+        @endphp
+        <div class="rounded-2xl border px-4 py-3 text-sm {{ $sale->stock_review_status === 'pending' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-700' }}" data-stock-review-banner>
+            <div class="font-bold">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                {{ $sale->stock_review_status === 'pending' ? 'Venda offline registada sem stock suficiente: regularização de stock pendente.' : 'Venda offline sem stock suficiente: divergência regularizada.' }}
+            </div>
+            <ul class="mt-1 text-xs">
+                @foreach($saleStockReviews as $r)
+                    <li>{{ $r->product?->name }}: vendido {{ $r->quantity_sold }}, descontado {{ $r->quantity_deducted }}, em falta {{ $r->shortfall_quantity }} ({{ $r->isPending() ? 'pendente' : 'regularizada: ' . $r->resolution_reason }})</li>
+                @endforeach
+            </ul>
+            @if(\Illuminate\Support\Facades\Route::has('stock-reviews.index'))
+                <a href="{{ route('stock-reviews.index', ['status' => 'all']) }}" class="text-xs font-bold underline">Ver revisões de stock</a>
+            @endif
+        </div>
+    @endif
+
     {{-- Collapsible KPI Stat Cards --}}
     <div x-show="showStats"
          x-transition:enter="transition ease-out duration-200"

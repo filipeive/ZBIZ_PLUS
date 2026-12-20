@@ -54,9 +54,11 @@ class PharmacyBatchService
      * Dispensação automática FEFO (First Expired, First Out).
      * Dá baixa prioritariamente nos lotes que vencem primeiro.
      */
-    public function dispenseFEFO(Product $product, int $quantity, ?int $branchId = null): array
+    public function dispenseFEFO(Product $product, int $quantity, ?int $branchId = null, bool $allowShortfall = false): array
     {
-        return DB::transaction(function () use ($product, $quantity, $branchId) {
+        // C12-B: $allowShortfall só para vendas que já ocorreram (POS offline): dispensa o que existe
+        // em lotes válidos e a falta segue para revisão de stock, em vez de perder a venda.
+        return DB::transaction(function () use ($product, $quantity, $branchId, $allowShortfall) {
             $branchId ??= current_branch_id();
             $remainingToDispense = $quantity;
             $dispensedBatches = [];
@@ -96,7 +98,7 @@ class PharmacyBatchService
                 ];
             }
 
-            if ($remainingToDispense > 0) {
+            if ($remainingToDispense > 0 && !$allowShortfall) {
                 throw new \Exception("Stock insuficiente em lotes válidos. Faltam: {$remainingToDispense} unidades.");
             }
 

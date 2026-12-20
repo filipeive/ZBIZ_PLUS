@@ -100,6 +100,11 @@ class SaleDeletionService
         if (Quotation::withoutGlobalScopes()->where('tenant_id', $sale->tenant_id)->where('converted_sale_id', $sale->id)->exists()) {
             $this->refuse('Esta venda foi gerada a partir de uma cotação e não pode ser eliminada isoladamente.');
         }
+
+        // C12-B: com uma revisão de stock pendente a baixa da venda ainda não está fechada.
+        if (\App\Models\StockReview::withoutGlobalScopes()->where('tenant_id', $sale->tenant_id)->where('sale_id', $sale->id)->where('status', 'pending')->exists()) {
+            $this->refuse('Esta venda offline tem uma revisão de stock pendente. Regularize-a antes de eliminar a venda.');
+        }
     }
 
     /**
@@ -135,7 +140,9 @@ class SaleDeletionService
             ->lockForUpdate()
             ->get();
 
-        if ($needsStock && $movements->isEmpty()) {
+        // C12-B: venda offline sem stock em que a divergência foi aceite sem movimento: nada a repor.
+        $explainedByReview = \App\Models\StockReview::withoutGlobalScopes()->where('tenant_id', $sale->tenant_id)->where('sale_id', $sale->id)->exists();
+        if ($needsStock && $movements->isEmpty() && !$explainedByReview) {
             $this->refuse('Não foi encontrada a baixa de stock desta venda. A eliminação foi recusada para não repor stock que não foi descontado; corrija o stock por ajuste manual.');
         }
 

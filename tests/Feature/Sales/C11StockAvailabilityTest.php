@@ -79,7 +79,10 @@ class C11StockAvailabilityTest extends TestCase
             $this->posSale($this->productA, 100.00, 60, ['offline_id' => 'off-s9-stock']),
         ]])->assertOk()->assertJsonPath('results.0.synced', true);
 
-        $this->assertSame(-10.0, $this->productStock($this->productA));
+        // C12-B (decisão do dono): a venda é aceite, mas o stock não fica negativo; a falta
+        // (10) fica em revisão de stock (ver C12OfflineStockReviewTest).
+        $this->assertSame(0.0, $this->productStock($this->productA));
+        $this->assertSame(1, \App\Models\StockReview::withoutGlobalScopes()->where('shortfall_quantity', 10)->count());
     }
 
     public function test_manual_stock_out_cannot_exceed_stock(): void

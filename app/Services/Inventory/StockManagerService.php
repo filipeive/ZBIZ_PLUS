@@ -47,24 +47,23 @@ class StockManagerService
     /**
      * Ajustar stock em filial (entrada, saída, ajuste).
      */
-    public function adjustStock(int $productId, int $quantity, string $type = 'out', ?int $branchId = null, ?int $userId = null, string $reason = 'Ajuste', ?int $referenceId = null, bool $enforceAvailability = true): void
+    public function adjustStock(int $productId, int $quantity, string $type = 'out', ?int $branchId = null, ?int $userId = null, string $reason = 'Ajuste', ?int $referenceId = null, bool $enforceAvailability = true): ?StockMovement
     {
         $branchId ??= current_branch_id();
         $userId ??= auth()->id();
 
-        DB::transaction(function () use ($productId, $quantity, $type, $branchId, $userId, $reason, $referenceId, $enforceAvailability) {
+        return DB::transaction(function () use ($productId, $quantity, $type, $branchId, $userId, $reason, $referenceId, $enforceAvailability): ?StockMovement {
             $product = Product::whereKey($productId)->lockForUpdate()->firstOrFail();
             $tenantId = $product->tenant_id ?: current_tenant_id();
 
             // Se for serviço, não movimenta stock físico
             if ($product->type === 'service') {
-                return;
+                return null;
             }
 
             // Se for produto com vínculo de insumo
             if ($product->linked_product_id) {
-                $this->adjustStock($product->linked_product_id, $quantity, $type, $branchId, $userId, "$reason (via {$product->name})", $referenceId, $enforceAvailability);
-                return;
+                return $this->adjustStock($product->linked_product_id, $quantity, $type, $branchId, $userId, "$reason (via {$product->name})", $referenceId, $enforceAvailability);
             }
 
             // S9 (P4): sem stock negativo (stock da filial quando existe), salvo permissão da empresa.
@@ -105,7 +104,7 @@ class StockManagerService
             }
 
             // Registar movimentação no log
-            StockMovement::create([
+            return StockMovement::create([
                 'tenant_id'     => $tenantId,
                 'branch_id'     => $branchId,
                 'product_id'    => $productId,
@@ -116,6 +115,48 @@ class StockManagerService
                 'reference_id'  => $referenceId,
                 'movement_date' => now()->toDateString(),
             ]);
+        });
+    }
+
+    /**
+     * C12-B: saída de uma venda que JÁ ocorreu (POS offline). Com o stock negativo desactivado,
+     * desconta apenas o que existe (stock da filial quando há registo por filial, senão o global),
+     * com as linhas bloqueadas, e devolve a falta para revisão. Nunca deixa o stock abaixo de zero.
+     *
+     * @return array{product_id:int, physical:bool, available:int, deducted:int, shortfall:int}
+     */
+    public function removeUpToAvailable(int $productId, int $quantity, ?int $branchId, ?int $userId, string $reason, ?int $referenceId): array
+    {
+        $branchId ??= current_branch_id();
+
+        return DB::transaction(function () use ($productId, $quantity, $branchId, $userId, $reason, $referenceId): array {
+            $product = Product::withoutGlobalScopes()->whereKey($productId)->lockForUpdate()->firstOrFail();
+            if ($product->linked_product_id) {
+                return $this->removeUpToAvailable((int) $product->linked_product_id, $quantity, $branchId, $userId, "$reason (via {$product->name})", $referenceId);
+            }
+            if (!in_array($product->type ?? 'product', ['product', 'physical'], true)) {
+                return ['product_id' => $product->id, 'physical' => false, 'available' => 0, 'deducted' => 0, 'shortfall' => 0];
+            }
+
+            if (\App\Support\Inventory\StockAvailability::negativeAllowed($product->tenant_id)) {
+                $this->adjustStock($product->id, $quantity, 'out', $branchId, $userId, $reason, $referenceId, false);
+
+                return ['product_id' => $product->id, 'physical' => true, 'available' => (int) $product->stock_quantity, 'deducted' => $quantity, 'shortfall' => 0];
+            }
+
+            $available = null;
+            if ($branchId) {
+                $available = ProductBranch::withoutGlobalScopes()->where('product_id', $product->id)
+                    ->where('branch_id', $branchId)->lockForUpdate()->value('stock_quantity');
+            }
+            $available = (int) ($available ?? $product->stock_quantity);
+            $deducted = max(0, min($quantity, $available));
+
+            if ($deducted > 0) {
+                $this->adjustStock($product->id, $deducted, 'out', $branchId, $userId, $reason, $referenceId, true);
+            }
+
+            return ['product_id' => $product->id, 'physical' => true, 'available' => $available, 'deducted' => $deducted, 'shortfall' => $quantity - $deducted];
         });
     }
 

@@ -219,6 +219,20 @@
                             </a>
                             @endif
 
+                            @if($canStockMovements)
+                            @php
+                                $pendingStockReviews = rescue(fn () => \App\Models\StockReview::query()->where('status', 'pending')->count(), 0, false);
+                            @endphp
+                            <a href="{{ route('stock-reviews.index') }}"
+                               class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('stock-reviews.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
+                                <i class="fa-solid fa-triangle-exclamation w-4 text-center {{ $pendingStockReviews > 0 ? 'text-amber-400' : '' }}"></i>
+                                <span>Revisões de Stock</span>
+                                @if($pendingStockReviews > 0)
+                                    <span class="ml-auto inline-flex min-w-[1.25rem] justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white" title="Vendas offline com divergência de stock por regularizar">{{ $pendingStockReviews }}</span>
+                                @endif
+                            </a>
+                            @endif
+
                             @if($canSuppliers)
                             <a href="{{ route('suppliers.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('suppliers.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">

@@ -123,6 +123,21 @@
         </form>
     </div>
 
+    {{-- C12-B: vendas offline registadas sem stock suficiente (pending_stock_review) --}}
+    @if(isset($stockReviewSummary) && ($stockReviewSummary['pending']['count'] + $stockReviewSummary['resolved']['count']) > 0)
+        <div class="rounded-3xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200" data-stock-review-summary>
+            <div class="font-bold"><i class="fa-solid fa-triangle-exclamation"></i> Vendas offline sem stock suficiente neste período</div>
+            <div class="mt-1">
+                Pendentes de regularização: <strong>{{ $stockReviewSummary['pending']['count'] }}</strong>
+                ({{ number_format($stockReviewSummary['pending']['total'], 2, ',', '.') }} MT) ·
+                Regularizadas: <strong>{{ $stockReviewSummary['resolved']['count'] }}</strong>
+                ({{ number_format($stockReviewSummary['resolved']['total'], 2, ',', '.') }} MT).
+                Estão incluídas nos totais abaixo (a receita é real; a divergência é só de stock).
+                <a href="{{ route('sales.index', ['stock_review' => 'pending']) }}" class="underline font-semibold">Ver vendas</a>
+            </div>
+        </div>
+    @endif
+
     <!-- 6 KPIs Principais -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
         

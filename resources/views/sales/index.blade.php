@@ -233,6 +233,11 @@
                            class="font-mono font-black text-sm text-sky-600 dark:text-sky-400 hover:underline">
                             #{{ str_pad($sale->id, 5, '0', STR_PAD_LEFT) }}
                         </a>
+                        @if($sale->stock_review_status === 'pending')
+                            <a href="{{ route('stock-reviews.index') }}" title="Venda offline sem stock suficiente: regularização de stock pendente" class="ml-1 inline-flex px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold align-middle">Revisão de stock</a>
+                        @elseif($sale->stock_review_status === 'resolved')
+                            <span title="Divergência de stock da venda offline regularizada" class="ml-1 inline-flex px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold align-middle">Stock regularizado</span>
+                        @endif
                         <x-ui.badge :variant="$pm['variant']" size="sm">
                             <i class="{{ $pm['icon'] }} text-[9px]"></i>
                             {{ $pm['label'] }}
@@ -334,6 +339,11 @@
                                    class="text-sky-600 dark:text-sky-400 hover:underline">
                                     #{{ str_pad($sale->id, 5, '0', STR_PAD_LEFT) }}
                                 </a>
+                        @if($sale->stock_review_status === 'pending')
+                            <a href="{{ route('stock-reviews.index') }}" title="Venda offline sem stock suficiente: regularização de stock pendente" class="ml-1 inline-flex px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold align-middle">Revisão de stock</a>
+                        @elseif($sale->stock_review_status === 'resolved')
+                            <span title="Divergência de stock da venda offline regularizada" class="ml-1 inline-flex px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold align-middle">Stock regularizado</span>
+                        @endif
                             </td>
                             <td class="py-3.5 px-4 font-mono text-xs">
                                 <div class="font-bold text-slate-900 dark:text-white">

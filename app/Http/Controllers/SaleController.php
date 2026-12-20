@@ -85,7 +85,12 @@ class SaleController extends Controller
             }
         }
         
-        $sales = $query->latest('sale_date')->paginate(8);
+        // C12-B: vendas offline com divergência de stock (pending_stock_review).
+        if (in_array($request->get('stock_review'), ['pending', 'resolved'], true)) {
+            $query->where('stock_review_status', $request->get('stock_review'));
+        }
+
+        $sales = $query->latest('sale_date')->paginate(8)->withQueryString();
         
         return view('sales.index', compact('sales'));
     }
