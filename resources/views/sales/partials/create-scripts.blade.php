@@ -149,6 +149,11 @@
 
 @push('scripts')
     <script>
+        // C13 SEC-14: nomes vêm de dados escritos pelos utilizadores; escapar antes de os pôr em innerHTML.
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
         document.addEventListener('DOMContentLoaded', function() {
             let cart = [];
             let currentTypeFilter = 'all';
@@ -573,7 +578,7 @@
                                 <div class="flex items-start gap-2 flex-1 min-w-0">
                                     <i class="fa-solid ${icon} mt-0.5 text-xs"></i>
                                     <div class="min-w-0">
-                                        <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${item.name}</div>
+                                        <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(item.name)}</div>
                                         <div class="text-[11px] text-slate-400">
                                             ${hasDiscount 
                                                 ? `<span class="line-through text-slate-400 me-1">${item.original_price.toFixed(2).replace('.', ',')}</span><span class="font-bold text-emerald-600 dark:text-emerald-400">${item.unit_price.toFixed(2).replace('.', ',')} MT</span>` 
@@ -829,7 +834,7 @@
                     const discount = Math.max(0, item.original_price - item.unit_price);
                     const row = `
                         <tr>
-                            <td class="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-100">${item.name}</td>
+                            <td class="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(item.name)}</td>
                             <td class="py-2.5 px-3 text-center font-bold">${item.quantity}</td>
                             <td class="py-2.5 px-3 text-slate-500">${item.original_price.toFixed(2).replace('.', ',')} MT</td>
                             <td class="py-2.5 px-3">

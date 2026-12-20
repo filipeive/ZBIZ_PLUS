@@ -282,6 +282,11 @@
 
 @push('scripts')
     <script>
+        // C13 SEC-14: nomes vêm de dados escritos pelos utilizadores; escapar antes de os pôr em innerHTML.
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
         let productsCart = [];
 
         document.getElementById('is-external')?.addEventListener('change', function() {
@@ -367,7 +372,7 @@
                 total += subtotal;
                 tbody.innerHTML += `
                     <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition">
-                        <td class="p-3 text-slate-900 dark:text-white font-semibold">${item.name}</td>
+                        <td class="p-3 text-slate-900 dark:text-white font-semibold">${escapeHtml(item.name)}</td>
                         <td class="p-3">
                             <input type="number" class="w-20 px-2 py-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white text-xs font-mono text-center focus:ring-1 focus:ring-emerald-500 outline-none" 
                                    value="${item.quantity}" min="1" max="${item.stock}"

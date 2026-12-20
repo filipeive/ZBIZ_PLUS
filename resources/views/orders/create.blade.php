@@ -228,6 +228,11 @@
 
 @push('scripts')
     <script>
+        // C13 SEC-14: nomes vêm de dados escritos pelos utilizadores; escapar antes de os pôr em innerHTML.
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
         let itemIndex = 0;
         let cartItems = [];
 
@@ -255,7 +260,7 @@
             newRow.dataset.cartIndex = cartItems.length - 1;
             newRow.className = 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition';
             newRow.innerHTML = `
-                <td class="p-3 text-slate-900 dark:text-white font-semibold">${productName}</td>
+                <td class="p-3 text-slate-900 dark:text-white font-semibold">${escapeHtml(productName)}</td>
                 <td class="p-3 text-center">
                     <input type="number" class="w-20 px-2 py-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white text-xs font-mono text-center focus:ring-1 focus:ring-indigo-500 outline-none" data-field="quantity" value="1" min="1" onchange="updateItemAndTotals(this)">
                 </td>

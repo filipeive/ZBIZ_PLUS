@@ -173,6 +173,11 @@
 </div>
 
 <script>
+    // C13 SEC-14: nomes vêm de dados escritos pelos utilizadores; escapar antes de os pôr em innerHTML.
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
     let cart = @json($cartItems);
 
     function renderCart() {
@@ -189,7 +194,7 @@
             const subtotal = item.quantity * item.price;
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td class="p-3 font-bold text-white">${item.name}</td>
+                <td class="p-3 font-bold text-white">${escapeHtml(item.name)}</td>
                 <td class="p-3 text-center">
                     <input type="number" min="1" step="1" value="${item.quantity}" onchange="updateQty(${index}, this.value)" class="w-20 px-2 py-1 bg-slate-950 border border-slate-800 rounded-lg text-center text-white text-xs">
                 </td>

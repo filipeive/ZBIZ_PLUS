@@ -112,3 +112,35 @@ Nenhuma mensagem do código usa HTML de propósito (verificado com `grep` em `ap
 - **Não há Content-Security-Policy.** A aplicação tem muitos scripts inline; a CSP é o item P2-8 do roadmap.
 - **XSS fora das notificações:** os nomes de produtos entram em `innerHTML` em ecrãs do POS, das encomendas e das dívidas. Achado novo, tratado na secção 3.
 - **`schema-org.blade.php:79`:** usa `JSON_UNESCAPED_SLASHES` com conteúdo da landing page editado pelo dono (confiança alta). Não foi alterado.
+
+## 3. XSS nos templates JS de carrinho (SEC-14, achado nesta fase)
+
+### Situação anterior
+- O nome do produto é lido de `data-name` (o browser descodifica as entidades que o Blade escreveu) ou vem de `@json`, e é depois inserido com `innerHTML` em cinco sítios:
+  - `orders/create.blade.php:258`
+  - `orders/edit.blade.php:192`
+  - `debts/create.blade.php:370`
+  - `sales/partials/create-scripts.blade.php:576` (carrinho) e `:832` (tabela de descontos)
+- **Efeito:** um produto chamado `<img src=x onerror=…>`, criado por quem tem permissão para gerir produtos, executa código em quem o adicionar ao carrinho, dentro do mesmo tenant. Isso inclui o super admin em modo suporte.
+- **Severidade estimada:** High (o mesmo vector de escalada de SEC-03).
+
+### Alterações
+Cada bloco de script tem agora uma função local `escapeHtml()` (`& < > " '`), aplicada nos cinco pontos. As mensagens `showToast(...)` com nomes não precisaram de alteração, porque passaram a usar `x-text` (secção 2).
+
+### Testes (`tests/Feature/Security/C13ClientTemplateXssTest.php`, 5 casos)
+- **Guarda estática:** nenhuma vista escreve `>${…name…}` (ou descrição, cliente, notas, motivo, título) sem `escapeHtml(`; a própria guarda é testada com o padrão auditado.
+- Todas as vistas que chamam `escapeHtml` definem a função.
+- `/sales/create` e `/orders/create` com um produto cujo nome contém `<img onerror>`: a página inclui o escape e o nome aparece codificado.
+
+### Prova de eficácia e limites
+| Execução | Resultado |
+|---|---|
+| Testes novos contra as vistas anteriores | 3 falham |
+| `escapeHtml` executada em Node | `<img …> & "x" 'y'` → `&lt;img …&gt; &amp; &quot;x&quot; &#39;y&#39;`; `null` → vazio |
+| Suite completa (SQLite) | ver o fim deste documento |
+
+**Limite:** o projecto não tem testes de browser. Os testes provam que o escape está presente e aplicado, mas não executam o JavaScript dos ecrãs.
+
+### Riscos residuais
+- **A guarda estática cobre o padrão `>${…}`.** Interpolações em atributos (`title="${…}"`) ou HTML montado por concatenação (`'<td>' + nome`) não são detectadas; uma revisão manual não encontrou casos com texto do utilizador.
+- **Sem CSP** (P2-8).
