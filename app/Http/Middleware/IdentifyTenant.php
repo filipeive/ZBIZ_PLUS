@@ -22,7 +22,7 @@ class IdentifyTenant
         // O TenantContext é um singleton: num processo persistente (worker, servidor de
         // longa duração, testes) mantém-se entre pedidos. Cada pedido começa sem tenant
         // nem filial, para não herdar o contexto do pedido anterior.
-        $context->setTenant(null)->setBranch(null)->setSupportMode(false);
+        $context->setTenant(null)->setBranch(null)->setSupportMode(false)->setResolvedBy(null);
 
         // Durante o pedido HTTP o TenantScope falha "fechado" sem tenant resolvido.
         // O estado anterior é sempre reposto no fim, mesmo com excepção (finally).
@@ -41,6 +41,7 @@ class IdentifyTenant
     protected function resolve(Request $request, TenantContext $context): void
     {
         $tenant = null;
+        $resolvedBy = null;
         $user = $request->user() ?? auth('sanctum')->user() ?? auth()->user();
         $isSuperAdmin = $user && $user->isSuperAdmin();
 
@@ -54,6 +55,7 @@ class IdentifyTenant
             if ($validSupport) {
                 $tenant = Tenant::find(session()->get('current_tenant_id'));
                 $context->setSupportMode($tenant !== null);
+                $resolvedBy = $tenant ? TenantContext::RESOLVED_SUPPORT : null;
             }
 
             if (!$validSupport || !$tenant) {
@@ -66,20 +68,24 @@ class IdentifyTenant
         // 1. Resolve from Authenticated User (Web or Sanctum API)
         if (!$tenant && $user && $user->tenant_id) {
             $tenant = Tenant::find($user->tenant_id);
+            $resolvedBy = $tenant ? TenantContext::RESOLVED_USER : null;
         }
 
         // 2. Resolve from Session: apenas para super admin. Um utilizador ligado a um tenant
         //    resolve sempre pelo seu tenant_id; um utilizador sem tenant não herda tenant da sessão.
         if (!$tenant && $isSuperAdmin && session()->has('current_tenant_id')) {
             $tenant = Tenant::find(session()->get('current_tenant_id'));
+            $resolvedBy = $tenant ? TenantContext::RESOLVED_SESSION : null;
         }
 
         // 3. Resolve from Header (API calls: X-Tenant-ID / X-Tenant-Slug) — only when not bound to a regular tenant user
         if (!$tenant && (!$user || $isSuperAdmin)) {
             if ($request->hasHeader('X-Tenant-ID')) {
                 $tenant = Tenant::find($request->header('X-Tenant-ID'));
+                $resolvedBy = $tenant ? TenantContext::RESOLVED_HEADER_ID : null;
             } elseif ($request->hasHeader('X-Tenant-Slug')) {
                 $tenant = Tenant::where('slug', $request->header('X-Tenant-Slug'))->first();
+                $resolvedBy = $tenant ? TenantContext::RESOLVED_HEADER_SLUG : null;
             }
         }
 
@@ -91,11 +97,12 @@ class IdentifyTenant
                 $tenant = Tenant::where('subdomain', $parts[0])
                     ->orWhere('slug', $parts[0])
                     ->first();
+                $resolvedBy = $tenant ? TenantContext::RESOLVED_SUBDOMAIN : null;
             }
         }
 
         if ($tenant) {
-            $context->setTenant($tenant);
+            $context->setTenant($tenant)->setResolvedBy($resolvedBy);
 
             // Resolve branch
             $branch = null;

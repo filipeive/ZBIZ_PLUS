@@ -69,9 +69,10 @@ class C13PublicApiExposureTest extends TestCase
         return $this->withHeaders($headers)->getJson($uri);
     }
 
+    /** C13 SEC-18: um visitante identifica a empresa pelo slug público, nunca pelo ID numérico. */
     private function asTenant(Tenant $tenant): array
     {
-        return ['X-Tenant-ID' => (string) $tenant->id];
+        return ['X-Tenant-Slug' => $tenant->slug];
     }
 
     // ---- Exposição de dados -----------------------------------------------------------------
@@ -141,7 +142,7 @@ class C13PublicApiExposureTest extends TestCase
     public function test_authenticated_user_cannot_read_another_tenant_by_changing_the_header(): void
     {
         $this->actingAs($this->managerB, 'sanctum');
-        $headers = $this->asTenant($this->tenantA);
+        $headers = $this->asTenant($this->tenantA) + ['X-Tenant-ID' => (string) $this->tenantA->id];
 
         $this->assertSame('Empresa B', $this->guest('/api/v1/public/business/info', $headers)->json('name'));
         $this->assertSame([$this->productB->id], array_column($this->guest('/api/v1/public/products/featured', $headers)->json('data'), 'id'));
@@ -190,7 +191,7 @@ class C13PublicApiExposureTest extends TestCase
 
     public function test_unknown_and_non_public_tenants_get_the_same_answer(): void
     {
-        $unknown = $this->guest('/api/v1/public/business/info', ['X-Tenant-ID' => '999999']);
+        $unknown = $this->guest('/api/v1/public/business/info', ['X-Tenant-Slug' => 'empresa-que-nao-existe']);
         $this->tenantB->forceFill(['status' => 'suspended'])->save();
         $suspended = $this->guest('/api/v1/public/business/info', $this->asTenant($this->tenantB));
 

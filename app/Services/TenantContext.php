@@ -24,6 +24,19 @@ class TenantContext
      */
     protected bool $supportMode = false;
 
+    /**
+     * C13 SEC-18: como o IdentifyTenant resolveu o tenant deste pedido (uma das constantes
+     * RESOLVED_*), ou null sem tenant. A API pública usa-o para recusar o ID numérico.
+     */
+    protected ?string $resolvedBy = null;
+
+    public const RESOLVED_SUPPORT = 'support';
+    public const RESOLVED_USER = 'user';
+    public const RESOLVED_SESSION = 'session';
+    public const RESOLVED_HEADER_ID = 'header_id';
+    public const RESOLVED_HEADER_SLUG = 'header_slug';
+    public const RESOLVED_SUBDOMAIN = 'subdomain';
+
     public function setTenant(?Tenant $tenant): self
     {
         $this->tenant = $tenant;
@@ -92,6 +105,17 @@ class TenantContext
     public function isSupportMode(): bool
     {
         return $this->supportMode;
+    }
+
+    public function setResolvedBy(?string $resolvedBy): self
+    {
+        $this->resolvedBy = $resolvedBy;
+        return $this;
+    }
+
+    public function resolvedBy(): ?string
+    {
+        return $this->resolvedBy;
     }
 
     public function withoutTenant(callable $callback)
