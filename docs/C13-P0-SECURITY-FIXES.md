@@ -1,0 +1,77 @@
+# C13 — Correcções P0 de segurança (código local)
+
+Ramo: `feature/security-data-integrity`. Estado: **corrigido localmente, não publicado.**
+
+Origem: `agents/auditorias/C13-SECURITY-AUDIT.md` e `agents/ROADMAP-PRODUCTION.md`.
+
+Cada correcção tem um commit próprio, testes que reproduzem o cenário da auditoria e prova de que esses testes falham contra o código anterior e contra mutações da correcção.
+
+## 0. Salvaguarda da suite: SMS reais
+
+- **Achado durante esta fase:**
+  - O `.env` local tem uma chave httpSMS real.
+  - `phpunit.xml` não a substituía, por isso os testes que chegam ao `SmsService` herdavam a chave e podiam enviar SMS reais pela rede. Esses testes cobrem a recuperação por telefone, o pré-registo e os SMS de aprovação e de licença da consola do dono.
+  - Os testes registam no canal `null`, por isso não há forma de saber se isso aconteceu em execuções anteriores.
+- **Correcção:** `phpunit.xml` passa a forçar `HTTPSMS_KEY` e `HTTPSMS_API_KEY` vazias.
+- **Teste:** `tests/Feature/Security/TestSuiteSmsSafetyTest.php`, que falha se as credenciais voltarem a ficar visíveis na suite.
+
+## 1. Recuperação de palavra-passe por SMS (SEC-02, SEC-09, FUN-06)
+
+### Situação anterior
+- `PasswordResetLinkController@resetWithOtp`:
+  - não contava as tentativas falhadas;
+  - comparava o código com `!==`.
+- As rotas `POST /forgot-password` e `POST /forgot-password/verify-otp` não tinham limite.
+- **Efeito:** 40 códigos errados seguidos e o código certo ainda repunha a palavra-passe.
+- Um número não registado recebia "Não encontramos nenhum utilizador…", o que permitia enumerar contas.
+- A página e a mensagem mostravam o número de destino completo.
+- `'258' . ltrim($digits, '258')` retira os caracteres 2, 5 e 8 do início, e não o prefixo. Assim, `841112233` era procurado como `25841112233`: um utilizador gravado como `258841112233` não era encontrado quando escrevia `841112233`.
+
+### Alterações
+| Ficheiro | Alteração |
+|---|---|
+| `app/Support/Phone/MozambiquePhone.php` (novo) | Reduz ao número nacional (`8[2-7]` + 7 dígitos) a partir de `84…`, `258…`, `+258…`, `00258…`, com espaços ou traços; gera os formatos de pesquisa; mascara (`+258 84 *** **33`) |
+| `app/Http/Controllers/Auth/PasswordResetLinkController.php` | Limites, `hash_equals`, resposta neutra, número mascarado, invalidação do código, registo dos bloqueios sem dados pessoais |
+| `app/Providers/AppServiceProvider.php` | Limitadores com nome `password-reset-request` (5/min por IP) e `password-reset-verify` (10/min por IP). Têm nome porque o `throttle:N,M` simples partilha a mesma chave (domínio\|IP) entre todas as rotas |
+| `routes/auth.php` | `throttle:` nas duas rotas POST |
+
+### Limites
+| Limite | Valor | Chave |
+|---|---|---|
+| Pedidos de código por IP | 5/min | IP (também se aplica ao fluxo por e-mail) |
+| Submissões de código por IP | 10/min | IP |
+| Códigos enviados por número | 3 em 15 min | sha1 do número nacional |
+| Tentativas erradas por código | 5, e depois o código é anulado | entrada do código na cache |
+| Falhas por utilizador | 10 por hora, somando todos os códigos | id do utilizador |
+
+Os números não registados seguem o mesmo percurso: a mesma mensagem, o ecrã do código e o contador de tentativas na sessão. A resposta não revela se a conta existe.
+
+### Testes (`tests/Feature/Security/C13PasswordResetOtpTest.php`, 22 casos)
+- **Cenário da auditoria:** 40 erros e depois o código certo; a palavra-passe não muda.
+- **Limites:**
+  - 5 erros anulam o código;
+  - 4 erros e depois o código certo funciona (positivo);
+  - pedir códigos novos não dá tentativas ilimitadas (10 falhas por hora);
+  - no máximo 3 envios por número;
+  - 429 por IP nas duas rotas.
+- **Enumeração:** a mesma resposta para números registados e não registados; um número não registado não repõe nada; o número completo não aparece na página.
+- **Normalização:** 8 combinações de formato gravado e escrito (prefixos 82, 84, 85, 86, 87); o prefixo é retirado e não os caracteres; um número parecido não coincide.
+- **Isolamento:**
+  - o código de um utilizador (tenant A) não repõe outro utilizador (tenant B), mesmo com a sessão apontada para ele;
+  - a sessão expirada é recusada.
+
+### Prova de eficácia
+| Execução | Resultado |
+|---|---|
+| Testes novos contra o controlador anterior | 13 falham |
+| Mutação M6 (comparação sempre verdadeira) | 4 falham (na C13 sobrevivia: 0 falhas) |
+| Mutação: anulação depois de 5 erros desligada | 2 falham |
+| Suite completa (SQLite) | 722 passam, 4 ignorados |
+
+### Riscos residuais
+- **Fluxo por e-mail:** continua a usar o broker do Laravel, que responde "não encontramos utilizador" e por isso enumera e-mails. Agora tem o limite por IP; a resposta neutra fica para uma alteração separada, porque muda o comportamento visível.
+- **Código guardado em claro na cache do servidor**, como antes. Só é legível com acesso ao servidor.
+- **Bloqueio por terceiros:** alguém pode esgotar os 3 envios em 15 minutos para o número de outra pessoa (negação temporária). É aceite; o administrador do tenant pode repor a palavra-passe.
+- **Falha do envio de SMS:** com a resposta neutra, o utilizador não é avisado quando o fornecedor falha; o erro fica no log.
+- **Login:** o login por telefone (`LoginRequest`) tem uma lógica de formatos própria, que não usa `+258…`. Não foi alterado, para não mudar o login.
+- **Limites por IP:** são contornáveis com muitos IPs. Os limites por código e por utilizador continuam a aplicar-se.

@@ -26,12 +26,14 @@ Route::middleware('guest')->group(function () {
         ->name('password.request');
 
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:password-reset-request')
         ->name('password.email');
 
     Route::get('forgot-password/verify-otp', [PasswordResetLinkController::class, 'showOtpForm'])
         ->name('password.otp.verify');
 
     Route::post('forgot-password/verify-otp', [PasswordResetLinkController::class, 'resetWithOtp'])
+        ->middleware('throttle:password-reset-verify')
         ->name('password.otp.reset');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])

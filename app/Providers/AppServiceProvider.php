@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Services\TenantContext;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -35,6 +38,11 @@ class AppServiceProvider extends ServiceProvider
         \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing(
             [\App\Support\Auth\ApiTokenPolicy::class, 'accepts']
         );
+
+        // C13 (SEC-02/SEC-09): limites por IP na recuperação de palavra-passe. Limitadores com nome,
+        // porque o throttle:N,M simples partilha a mesma chave (domínio|IP) entre rotas.
+        RateLimiter::for('password-reset-request', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+        RateLimiter::for('password-reset-verify', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
         if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
