@@ -23,10 +23,22 @@ Rollback (ficheiros): --rollback <id> repõe as cópias guardadas no passo 4, ap
 o deploy criou e volta a verificar o sha256 de cada ficheiro e a saúde da aplicação.
 Rollback (base de dados): ver docs/C12-FINAL-REMEDIATION.md (restauro do dump; destrutivo).
 
+vendor/ e public/build/ (C12-B; não versionados, nunca enviados pelo --deploy):
+  --deploy-assets --assets vendor [--assets build] gera os artefactos a partir do commit (composer.lock
+  --no-dev; package-lock.json + vite build), empacota-os com manifesto sha256 por ficheiro, verifica-os no
+  servidor em vendor.new-<id> / build.new-<id>, arranca a aplicação contra o vendor em staging (sonda),
+  troca o vendor por rename (o anterior fica em vendor.prev-<id>), acrescenta os assets com hash e troca
+  build/manifest.json em último lugar; saúde + HTTP (incluindo cada asset do manifest). Qualquer falha
+  repõe automaticamente o estado anterior. Sem --allow-network nada é descarregado (Composer sem rede
+  sobre uma cópia do vendor/ local; npm ci --offline). Ver docs/C12B-VENDOR-BUILD-DEPLOY.md.
+
 Uso:
   python3 scripts/deploy/release_guard.py --target zbizplus --expect-site https://zbizplus.online --plan
   python3 scripts/deploy/release_guard.py --target zbizplus --expect-site https://zbizplus.online --deploy [--migrate]
   python3 scripts/deploy/release_guard.py --target zbizplus --expect-site https://zbizplus.online --rollback <id>
+  python3 scripts/deploy/release_guard.py --target zbizplus --expect-site https://zbizplus.online --plan --assets vendor --assets build
+  python3 scripts/deploy/release_guard.py --target zbizplus --expect-site https://zbizplus.online --deploy-assets --assets vendor [--assets build]
+  python3 scripts/deploy/release_guard.py --target zbizplus --expect-site https://zbizplus.online --rollback-assets <id>
 """
 from __future__ import annotations
 
@@ -69,6 +81,10 @@ $home = dirname($appBase);
 $relRoot = $home . '/zbiz_releases';
 function out(array $o): void { echo json_encode($o, JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE); }
 function inside(string $p, array $roots): bool { foreach ($roots as $r) { if (strpos($p, rtrim($r, '/') . '/') === 0) return true; } return false; }
+function rrm(string $p): void { if (is_link($p) || is_file($p)) { @unlink($p); return; } if (!is_dir($p)) return; foreach (scandir($p) as $e) { if ($e !== '.' && $e !== '..') rrm($p . '/' . $e); } @rmdir($p); }
+function release_id(array $cfg): string { $id = (string)($cfg['release_id'] ?? ''); if (!preg_match('/^[0-9]{8}-[0-9]{6}-[a-f0-9]{6}$/', $id)) { throw new RuntimeException('id inválido'); } return $id; }
+function seal(string $dir): void { foreach (glob($dir . '/*') ?: [] as $f) { @chmod($f, is_dir($f) ? 0700 : 0600); } }
+function put_atomic(string $src, string $dst): void { $tmp = $dst . '.zbiz-tmp'; if (!copy($src, $tmp) || !rename($tmp, $dst) || hash_file('sha256', $dst) !== hash_file('sha256', $src)) { @unlink($tmp); throw new RuntimeException('cópia falhou: ' . basename($dst)); } }
 """
 
 PHP_MANIFEST = PHP_HEAD + r"""
@@ -153,18 +169,8 @@ try {
 } catch (Throwable $e) { http_response_code(500); out(['ok' => false, 'error' => substr($e->getMessage(), 0, 300)]); }
 """
 
-PHP_HEALTH = PHP_HEAD + r"""
-try {
-  if (function_exists('opcache_reset')) { @opcache_reset(); }
-  require $appBase . '/vendor/autoload.php';
-  $app = require $appBase . '/bootstrap/app.php';
-  $app->usePublicPath(rtrim((string)$cfg['pub_base'], '/'));
-  $kernel = $app->make(\Illuminate\Contracts\Console\Kernel::class);
-  $kernel->bootstrap();
-  $o = ['ok' => true];
-  if (!empty($cfg['clear_caches'])) {
-    foreach (['config:clear', 'route:clear', 'view:clear', 'cache:clear'] as $c) { \Illuminate\Support\Facades\Artisan::call($c); }
-  }
+# Verificações partilhadas pela saúde da aplicação e pela sonda do vendor em staging.
+PHP_APP_CHECKS = r"""
   // Todas as classes de app/ carregam (falta de ficheiro ou erro de sintaxe → falha).
   $bad = [];
   $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($appBase . '/app', FilesystemIterator::SKIP_DOTS));
@@ -189,15 +195,257 @@ try {
     if (!class_exists($cls) || !method_exists($cls, $m)) $routeBad[] = $r->uri() . ' → ' . $a;
   }
   $o['routes'] = count($routes); $o['routes_failed'] = array_slice($routeBad, 0, 20);
+"""
+
+PHP_HEALTH = PHP_HEAD + r"""
+try {
+  if (function_exists('opcache_reset')) { @opcache_reset(); }
+  require $appBase . '/vendor/autoload.php';
+  $app = require $appBase . '/bootstrap/app.php';
+  $app->usePublicPath(rtrim((string)$cfg['pub_base'], '/'));
+  $kernel = $app->make(\Illuminate\Contracts\Console\Kernel::class);
+  $kernel->bootstrap();
+  $o = ['ok' => true];
+  if (!empty($cfg['clear_caches'])) {
+    foreach (['config:clear', 'route:clear', 'view:clear', 'cache:clear'] as $c) { \Illuminate\Support\Facades\Artisan::call($c); }
+  }
+""" + PHP_APP_CHECKS + r"""
   // Migrações pendentes.
   $migrator = app('migrator');
   $files = array_keys($migrator->getMigrationFiles([database_path('migrations')]));
   $ran = $migrator->getRepository()->getRan();
   $o['migrations_pending'] = array_values(array_diff($files, $ran));
   $o['db'] = \Illuminate\Support\Facades\DB::selectOne('select version() v')->v;
+  $o['public_hot'] = is_file(rtrim((string)$cfg['pub_base'], '/') . '/hot');
   $o['healthy'] = $bad === [] && $routeBad === [] && $o['migrations_pending'] === [];
   out($o);
 } catch (Throwable $e) { http_response_code(500); out(['ok' => false, 'healthy' => false, 'error' => get_class($e) . ': ' . substr($e->getMessage(), 0, 300)]); }
+"""
+
+# ------------------------------------------------------------------ vendor/ e public/build/
+#
+# Os artefactos são gerados localmente a partir do commit exportado (vendor: composer.lock, --no-dev;
+# build: package-lock.json, npm ci + vite build), empacotados com um manifesto sha256 por ficheiro,
+# enviados, verificados no servidor e só então activados:
+#   vendor → vendor.new-<id>; arranque da aplicação contra o vendor em staging (sonda); troca por
+#            rename (o anterior fica em vendor.prev-<id>); saúde; troca de volta automática se falhar.
+#   build  → build.new-<id>; os ficheiros com hash são acrescentados a build/ (os antigos ficam, para
+#            páginas já abertas); manifest.json é substituído em último lugar, por rename atómico.
+
+PHP_ASSET_INFO = PHP_HEAD + r"""
+try {
+  $pub = rtrim((string)$cfg['pub_base'], '/');
+  $f = static fn (string $p) => is_file($p) ? hash_file('sha256', $p) : null;
+  $exts = get_loaded_extensions(); sort($exts);
+  out(['ok' => true, 'php' => PHP_VERSION, 'extensions' => $exts, 'disk_free' => @disk_free_space($appBase),
+       'exec' => function_exists('exec'), 'phar' => class_exists('PharData'),
+       'vendor' => ['autoload' => is_file($appBase . '/vendor/autoload.php'), 'installed_sha' => $f($appBase . '/vendor/composer/installed.json'),
+                    'lock_sha' => $f($appBase . '/composer.lock'), 'prev' => array_map('basename', glob($appBase . '/vendor.prev-*', GLOB_ONLYDIR) ?: []),
+                    'staged' => array_map('basename', glob($appBase . '/vendor.new-*', GLOB_ONLYDIR) ?: [])],
+       'build' => ['manifest_sha' => $f($pub . '/build/manifest.json'), 'hot' => is_file($pub . '/hot'),
+                   'staged' => array_map('basename', glob($pub . '/build.new-*', GLOB_ONLYDIR) ?: [])]]);
+} catch (Throwable $e) { http_response_code(500); out(['ok' => false, 'error' => substr($e->getMessage(), 0, 300)]); }
+"""
+
+PHP_ASSET_STAGE = PHP_HEAD + r"""
+$dest = null;
+try {
+  $pub = rtrim((string)$cfg['pub_base'], '/');
+  $stage = rtrim((string)$cfg['stage_base'], '/');
+  $id = release_id($cfg);
+  $kind = (string)$cfg['kind'];
+  if (!in_array($kind, ['vendor', 'build'], true)) { throw new RuntimeException('tipo inválido'); }
+  $archive = (string)$cfg['archive'];
+  if (strpos($archive, '..') !== false || !inside($archive, [$appBase, $pub, $stage]) || !is_file($archive)) { throw new RuntimeException('pacote em falta'); }
+  if (hash_file('sha256', $archive) !== (string)$cfg['archive_sha256']) { @unlink($archive); throw new RuntimeException('sha256 do pacote diferente do enviado'); }
+  $free = @disk_free_space($appBase);
+  if ($free !== false && $free < (int)$cfg['needed_bytes']) { @unlink($archive); throw new RuntimeException('espaço em disco insuficiente'); }
+  $dir = $relRoot . '/' . $id;
+  if (!is_dir($dir) && !mkdir($dir, 0700, true)) { throw new RuntimeException('directório de release'); }
+  @chmod($relRoot, 0700);
+  $target = $kind === 'vendor' ? $appBase . '/vendor.new-' . $id : $pub . '/build.new-' . $id;
+  if (file_exists($target)) { throw new RuntimeException('staging já existe: ' . basename($target)); }
+  if (!mkdir($target, 0755)) { throw new RuntimeException('mkdir staging'); }
+  $dest = $target;
+  $rc = 1;
+  if (function_exists('exec')) { $o = []; exec('tar -xzf ' . escapeshellarg($archive) . ' -C ' . escapeshellarg($dest) . ' 2>&1', $o, $rc); }
+  if ($rc !== 0) { (new PharData($archive))->extractTo($dest, null, true); }
+  @unlink($archive);
+  $mf = $dest . '/.zbiz-manifest.json';
+  if (!is_file($mf) || hash_file('sha256', $mf) !== (string)$cfg['manifest_sha256']) { throw new RuntimeException('manifesto do pacote inválido'); }
+  $m = json_decode((string) file_get_contents($mf), true);
+  if (!is_array($m) || !is_array($m['files'] ?? null)) { throw new RuntimeException('manifesto do pacote ilegível'); }
+  rename($mf, $dir . '/' . $kind . '-manifest.json');
+  $bad = [];
+  foreach ($m['files'] as $rel => $sha) {
+    $rel = (string)$rel;
+    if ($rel === '' || $rel[0] === '/' || strpos($rel, '..') !== false) { throw new RuntimeException('caminho inválido no pacote'); }
+    $p = $dest . '/' . $rel;
+    if (strncmp((string)$sha, 'link:', 5) === 0) {
+      $t = substr((string)$sha, 5);
+      if ($t === '' || $t[0] === '/' || !is_link($p) || readlink($p) !== $t) { $bad[] = $rel; }
+    } elseif (is_link($p) || !is_file($p) || hash_file('sha256', $p) !== $sha) { $bad[] = $rel; }
+    if (count($bad) >= 20) break;
+  }
+  $count = 0;
+  $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dest, FilesystemIterator::SKIP_DOTS));
+  foreach ($it as $f) { $count++; }
+  if ($bad !== [] || $count !== count($m['files'])) {
+    throw new RuntimeException('verificação sha256 falhou (' . count($bad) . ' divergentes, ' . $count . '/' . count($m['files']) . ' ficheiros): ' . implode(', ', array_slice($bad, 0, 5)));
+  }
+  if ($kind === 'vendor') {
+    foreach (['composer.json', 'composer.lock'] as $c) {
+      if (!is_file($dest . '/__composer/' . $c)) { throw new RuntimeException('pacote sem ' . $c); }
+      rename($dest . '/__composer/' . $c, $dir . '/new-' . $c);
+    }
+    @rmdir($dest . '/__composer');
+    if (!is_file($dest . '/autoload.php')) { throw new RuntimeException('vendor sem autoload.php'); }
+  } elseif (!is_file($dest . '/manifest.json')) { throw new RuntimeException('build sem manifest.json'); }
+  file_put_contents($dir . '/' . $kind . '-stage.json', json_encode(['kind' => $kind, 'files' => $count, 'commit' => (string)$cfg['commit'], 'staged_at' => gmdate('c')], JSON_PRETTY_PRINT));
+  seal($dir);
+  out(['ok' => true, 'staged' => basename($dest), 'files' => $count]);
+} catch (Throwable $e) {
+  if ($dest !== null) { rrm($dest); }
+  http_response_code(500); out(['ok' => false, 'error' => substr($e->getMessage(), 0, 300)]);
+}
+"""
+
+# A sonda arranca a aplicação actual contra vendor.new-<id>, com caches de pacotes/serviços próprios
+# (nada do vendor nem das caches em uso é tocado). Um erro de plataforma do Composer (versão de PHP ou
+# extensão em falta) interrompe a resposta, que deixa de ser JSON: a troca é abortada.
+PHP_VENDOR_PROBE = PHP_HEAD + r"""
+try {
+  $id = release_id($cfg);
+  $vdir = $appBase . '/vendor.new-' . $id;
+  $dir = $relRoot . '/' . $id;
+  if (!is_file($vdir . '/autoload.php') || !is_file($dir . '/vendor-stage.json')) { throw new RuntimeException('vendor em staging em falta'); }
+  @unlink($dir . '/vendor-probe.json');
+  foreach (['COMPOSER_VENDOR_DIR' => $vdir, 'APP_PACKAGES_CACHE' => $dir . '/probe-packages.php', 'APP_SERVICES_CACHE' => $dir . '/probe-services.php'] as $k => $v) {
+    putenv("$k=$v"); $_ENV[$k] = $v; $_SERVER[$k] = $v;
+  }
+  @unlink($dir . '/probe-packages.php'); @unlink($dir . '/probe-services.php');
+  require $vdir . '/autoload.php';
+  $app = require $appBase . '/bootstrap/app.php';
+  $app->usePublicPath(rtrim((string)$cfg['pub_base'], '/'));
+  $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+  $o = ['ok' => true];
+""" + PHP_APP_CHECKS + r"""
+  $fw = (string) (new ReflectionClass(\Illuminate\Foundation\Application::class))->getFileName();
+  $o['framework_from_staging'] = strpos($fw, $vdir . '/') === 0;
+  $o['laravel'] = \Illuminate\Foundation\Application::VERSION;
+  $o['healthy'] = $bad === [] && $routeBad === [] && $o['framework_from_staging'] && is_file($dir . '/probe-packages.php');
+  file_put_contents($dir . '/vendor-probe.json', json_encode($o, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES));
+  seal($dir);
+  out($o);
+} catch (Throwable $e) { http_response_code(500); out(['ok' => false, 'healthy' => false, 'error' => get_class($e) . ': ' . substr($e->getMessage(), 0, 300)]); }
+"""
+
+PHP_VENDOR_SWAP = PHP_HEAD + r"""
+try {
+  $id = release_id($cfg);
+  $dir = $relRoot . '/' . $id;
+  $new = $appBase . '/vendor.new-' . $id; $cur = $appBase . '/vendor'; $prev = $appBase . '/vendor.prev-' . $id;
+  $probe = json_decode((string) @file_get_contents($dir . '/vendor-probe.json'), true);
+  if (!is_dir($new) || !is_array($probe) || empty($probe['healthy'])) { throw new RuntimeException('vendor em staging não verificado pela sonda'); }
+  if (file_exists($prev) || !is_dir($cur)) { throw new RuntimeException('estado de vendor inesperado'); }
+  $rec = ['kind' => 'vendor', 'swapped_at' => gmdate('c'), 'prev' => basename($prev), 'files' => [], 'rolled_back' => false];
+  foreach (['bootstrap/cache/packages.php', 'bootstrap/cache/services.php', 'composer.json', 'composer.lock'] as $rel) {
+    $p = $appBase . '/' . $rel; $e = ['path' => $rel, 'existed' => is_file($p)];
+    if ($e['existed']) {
+      $dst = $dir . '/prev-' . str_replace('/', '__', $rel);
+      if (!copy($p, $dst)) { throw new RuntimeException('cópia de segurança falhou: ' . $rel); }
+      $e['sha'] = hash_file('sha256', $p); $e['copy'] = basename($dst);
+    }
+    $rec['files'][] = $e;
+  }
+  file_put_contents($dir . '/vendor-swap.json', json_encode($rec, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES));
+  if (!rename($cur, $prev)) { throw new RuntimeException('rename vendor → vendor.prev falhou'); }
+  if (!rename($new, $cur)) { rename($prev, $cur); throw new RuntimeException('rename vendor.new → vendor falhou (vendor anterior reposto)'); }
+  $bc = $appBase . '/bootstrap/cache';
+  put_atomic($dir . '/probe-packages.php', $bc . '/packages.php');
+  if (is_file($dir . '/probe-services.php')) { put_atomic($dir . '/probe-services.php', $bc . '/services.php'); } else { @unlink($bc . '/services.php'); }
+  foreach (['composer.json', 'composer.lock'] as $c) { put_atomic($dir . '/new-' . $c, $appBase . '/' . $c); }
+  if (function_exists('opcache_reset')) { @opcache_reset(); }
+  seal($dir);
+  out(['ok' => true, 'prev' => basename($prev)]);
+} catch (Throwable $e) { http_response_code(500); out(['ok' => false, 'error' => substr($e->getMessage(), 0, 300)]); }
+"""
+
+PHP_BUILD_PUBLISH = PHP_HEAD + r"""
+try {
+  $id = release_id($cfg);
+  $pub = rtrim((string)$cfg['pub_base'], '/');
+  $dir = $relRoot . '/' . $id;
+  $new = $pub . '/build.new-' . $id; $cur = $pub . '/build';
+  if (is_file($pub . '/hot')) { throw new RuntimeException('public/hot existe no servidor (modo de desenvolvimento do Vite)'); }
+  if (!is_file($dir . '/build-stage.json') || !is_array(json_decode((string) @file_get_contents($new . '/manifest.json'), true))) { throw new RuntimeException('build em staging não verificado'); }
+  if (!is_dir($cur) && !mkdir($cur, 0755)) { throw new RuntimeException('mkdir build'); }
+  // Conflitos primeiro (nada é movido se um nome com hash tiver conteúdo diferente).
+  $plan = [];
+  $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($new, FilesystemIterator::SKIP_DOTS));
+  foreach ($it as $f) {
+    $rel = substr($f->getPathname(), strlen($new) + 1);
+    if ($rel === 'manifest.json') continue;
+    $dst = $cur . '/' . $rel;
+    if (is_file($dst)) {
+      if (hash_file('sha256', $dst) !== hash_file('sha256', $f->getPathname())) { throw new RuntimeException('conflito em build/' . $rel . ' (mesmo nome, conteúdo diferente)'); }
+      continue;
+    }
+    $plan[$rel] = $f->getPathname();
+  }
+  $rec = ['kind' => 'build', 'published_at' => gmdate('c'), 'added' => array_keys($plan), 'prev_manifest' => is_file($cur . '/manifest.json'), 'rolled_back' => false];
+  if ($rec['prev_manifest'] && !copy($cur . '/manifest.json', $dir . '/prev-build-manifest.json')) { throw new RuntimeException('cópia do manifest.json anterior falhou'); }
+  $rec['new_manifest_sha'] = hash_file('sha256', $new . '/manifest.json');
+  file_put_contents($dir . '/build-publish.json', json_encode($rec, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES));
+  foreach ($plan as $rel => $src) {
+    $dst = $cur . '/' . $rel;
+    if (!is_dir(dirname($dst)) && !mkdir(dirname($dst), 0755, true)) { throw new RuntimeException('mkdir ' . dirname($rel)); }
+    if (!rename($src, $dst)) { throw new RuntimeException('mover build/' . $rel); }
+  }
+  put_atomic($new . '/manifest.json', $cur . '/manifest.json');   // em último lugar
+  rrm($new);
+  seal($dir);
+  out(['ok' => true, 'added' => count($plan), 'manifest_sha' => $rec['new_manifest_sha']]);
+} catch (Throwable $e) { http_response_code(500); out(['ok' => false, 'error' => substr($e->getMessage(), 0, 300)]); }
+"""
+
+PHP_ASSET_ROLLBACK = PHP_HEAD + r"""
+try {
+  $id = release_id($cfg);
+  $pub = rtrim((string)$cfg['pub_base'], '/');
+  $dir = $relRoot . '/' . $id;
+  $res = ['vendor' => null, 'build' => null];
+  $vs = json_decode((string) @file_get_contents($dir . '/vendor-swap.json'), true);
+  if (is_array($vs) && empty($vs['rolled_back'])) {
+    $prev = $appBase . '/' . $vs['prev']; $cur = $appBase . '/vendor'; $failed = $appBase . '/vendor.failed-' . $id;
+    if (!preg_match('/^vendor\.prev-[0-9]{8}-[0-9]{6}-[a-f0-9]{6}$/', (string)$vs['prev']) || !is_dir($prev)) { throw new RuntimeException('vendor anterior em falta'); }
+    if (file_exists($failed)) { rrm($failed); }
+    if (!rename($cur, $failed)) { throw new RuntimeException('rename vendor → vendor.failed falhou'); }
+    if (!rename($prev, $cur)) { rename($failed, $cur); throw new RuntimeException('rename vendor.prev → vendor falhou (nada alterado)'); }
+    $mismatch = [];
+    foreach ($vs['files'] as $e) {
+      $p = $appBase . '/' . $e['path'];
+      if ($e['existed']) { put_atomic($dir . '/' . $e['copy'], $p); if (hash_file('sha256', $p) !== $e['sha']) $mismatch[] = $e['path']; }
+      else { @unlink($p); }
+    }
+    $vs['rolled_back'] = gmdate('c');
+    file_put_contents($dir . '/vendor-swap.json', json_encode($vs, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES));
+    $res['vendor'] = ['restored' => $vs['prev'], 'kept_failed' => basename($failed), 'mismatch' => $mismatch];
+  }
+  $bp = json_decode((string) @file_get_contents($dir . '/build-publish.json'), true);
+  if (is_array($bp) && empty($bp['rolled_back'])) {
+    $m = $pub . '/build/manifest.json';
+    if ($bp['prev_manifest']) { put_atomic($dir . '/prev-build-manifest.json', $m); } else { @unlink($m); }
+    $bp['rolled_back'] = gmdate('c');
+    file_put_contents($dir . '/build-publish.json', json_encode($bp, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES));
+    $res['build'] = ['manifest_restored' => (bool)$bp['prev_manifest'], 'assets_kept' => count($bp['added'])];
+  }
+  foreach (['vendor.new-' . $id => $appBase, 'build.new-' . $id => $pub] as $name => $base) { if (is_dir($base . '/' . $name)) { rrm($base . '/' . $name); $res['discarded'][] = $name; } }
+  if (function_exists('opcache_reset')) { @opcache_reset(); }
+  seal($dir);
+  $res['ok'] = ($res['vendor']['mismatch'] ?? []) === [];
+  out($res);
+} catch (Throwable $e) { http_response_code(500); out(['ok' => false, 'error' => substr($e->getMessage(), 0, 300)]); }
 """
 
 
@@ -260,10 +508,30 @@ def coverage_gaps(tracked: list[str], deploy_files: set[str]) -> list[str]:
     return sorted(gaps)
 
 
-def remote(d, php: str, payload: dict, timeout_note: str = "") -> dict:
+def remote(d, php: str, payload: dict, timeout_note: str = "", timeout: int = 120) -> dict:
+    """Executa um PHP de uso único no servidor (token aleatório; o script apaga-se a si próprio)."""
+    d.assert_safe_remote_targets()
     token = secrets.token_hex(24)
     payload = {**payload, "app_base": d.REMOTE_APP_BASE, "pub_base": d.REMOTE_PUBLIC_BASE}
-    resp = d._run_remote_php_action("__zbiz_rg_", php.replace("__TOKEN__", token), token, payload)
+    name = f"__zbiz_rg_{secrets.token_hex(8)}.php"
+    remote_php = f"{d._remote_stage_base()}/{name}"
+    client = d._get_transfer_client()
+    try:
+        with tempfile.TemporaryDirectory(prefix="zbiz-rg-") as tmp:
+            local_php = os.path.join(tmp, name)
+            with open(local_php, "w", encoding="utf-8") as f:
+                f.write(php.replace("__TOKEN__", token))
+            client.connect()
+            client.upload_files([(local_php, remote_php)])
+        resp = d._post_remote_json(d._remote_script_url(name), token, payload, timeout_s=timeout)
+    except RuntimeError as e:  # erro remoto, resposta não JSON (ex.: erro de plataforma do Composer) ou rede
+        raise Abort(f"Acção remota falhou{timeout_note}: {str(e)[:600]}") from None
+    finally:
+        try:
+            client.remove_files([remote_php])
+        except Exception:
+            pass
+        client.quit()
     if not isinstance(resp, dict) or not resp.get("ok", False):
         raise Abort(f"Acção remota falhou{timeout_note}: {json.dumps(resp, ensure_ascii=False)[:400]}")
     return resp
@@ -355,7 +623,7 @@ def do_plan_or_deploy(d, args) -> int:
         for f in diff[:40]:
             print(f"    {'NOVO ' if before.get(f) is None else 'ALT  '}{f}")
         if "composer.lock" in diff:
-            raise Abort("composer.lock difere do servidor: é necessário um deploy de vendor/ (bundle) controlado.")
+            raise Abort("composer.lock difere do servidor: primeiro --deploy-assets --assets vendor (vendor/ verificado e composer.lock).")
         if args.plan:
             health = remote(d, PHP_HEALTH, {})
             print(f"  saúde actual: healthy={health.get('healthy')} classes={health.get('classes_checked')} rotas={health.get('routes')} migrações pendentes={len(health.get('migrations_pending', []))}")
@@ -414,6 +682,268 @@ def do_rollback(d, args) -> int:
     return 0
 
 
+# ----------------------------------------------------------------------------- vendor/ e public/build/
+
+ASSET_KINDS = ("vendor", "build")
+# Paridade com o bundle do deploy.py: pastas estáticas do AdminLTE que os layouts não usam.
+VENDOR_PRUNE = ("almasaeed2010/adminlte/docs", "almasaeed2010/adminlte/pages",
+                "almasaeed2010/adminlte/plugins", "almasaeed2010/adminlte/build")
+
+
+def tree_manifest(root: str) -> tuple[dict[str, str], int]:
+    """{caminho relativo: sha256 | 'link:<alvo>'} de uma árvore e o total de bytes (função pura)."""
+    files: dict[str, str] = {}
+    total = 0
+    for cur, dirs, names in os.walk(root):
+        for name in list(dirs):
+            full = os.path.join(cur, name)
+            if os.path.islink(full):
+                dirs.remove(name)
+                names.append(name)
+        for name in names:
+            full = os.path.join(cur, name)
+            rel = os.path.relpath(full, root).replace(os.sep, "/")
+            if os.path.islink(full):
+                target = os.readlink(full)
+                inside_root = os.path.normpath(os.path.join(os.path.dirname(rel), target))
+                if os.path.isabs(target) or inside_root.startswith(".."):
+                    raise Abort(f"ligação simbólica para fora da árvore: {rel} → {target}")
+                files[rel] = "link:" + target
+            elif os.path.isfile(full):
+                files[rel] = sha256_file(full)
+                total += os.path.getsize(full)
+    return files, total
+
+
+def pack_tree(root: str, out_tgz: str, extras: dict[str, str] | None = None) -> dict:
+    """Empacota root (+ extras {arcname: caminho}) com .zbiz-manifest.json; devolve os sha256."""
+    import tarfile
+    files, total = tree_manifest(root)
+    for arc, path in (extras or {}).items():
+        files[arc] = sha256_file(path)
+        total += os.path.getsize(path)
+    manifest = json.dumps({"files": files}, sort_keys=True).encode("utf-8")
+    mpath = out_tgz + ".manifest.json"
+    with open(mpath, "wb") as f:
+        f.write(manifest)
+    with tarfile.open(out_tgz, "w:gz", format=tarfile.GNU_FORMAT) as tf:
+        for entry in sorted(os.listdir(root)):
+            tf.add(os.path.join(root, entry), arcname=entry)
+        for arc, path in (extras or {}).items():
+            tf.add(path, arcname=arc)
+        tf.add(mpath, arcname=".zbiz-manifest.json")
+    os.unlink(mpath)
+    return {"archive_sha256": sha256_file(out_tgz), "manifest_sha256": hashlib.sha256(manifest).hexdigest(),
+            "files": len(files), "bytes": total, "archive_bytes": os.path.getsize(out_tgz)}
+
+
+def verify_tree(root: str, files: dict[str, str]) -> list[str]:
+    """Espelho local da verificação feita no servidor: divergências (vazio = idêntico)."""
+    bad = [rel for rel, sha in files.items()
+           if (sha.startswith("link:") and (not os.path.islink(os.path.join(root, rel)) or os.readlink(os.path.join(root, rel)) != sha[5:]))
+           or (not sha.startswith("link:") and (os.path.islink(os.path.join(root, rel)) or not os.path.isfile(os.path.join(root, rel))
+                                               or sha256_file(os.path.join(root, rel)) != sha))]
+    present, _ = tree_manifest(root)
+    bad += sorted(set(present) - set(files))
+    return bad
+
+
+def build_vendor(d, workdir: str, allow_network: bool) -> str:
+    """vendor/ --no-dev a partir do composer.lock do commit exportado. Sem --allow-network o Composer
+    corre sem rede, sobre uma cópia do vendor/ local (nada é descarregado nem instalado no projecto)."""
+    src = os.path.join(REPO, "vendor")
+    dst = os.path.join(workdir, "vendor")
+    env = os.environ.copy()
+    if not allow_network:
+        if not os.path.isdir(src):
+            raise Abort("vendor/ local em falta e --allow-network não indicado.")
+        import shutil
+        shutil.copytree(src, dst, symlinks=True)
+        env["COMPOSER_DISABLE_NETWORK"] = "1"
+    cmd = [*d._find_composer_cmd(), "install", "--no-dev", "--optimize-autoloader", "--no-interaction",
+           "--no-scripts", "--prefer-dist", "--no-progress"]
+    res = subprocess.run(cmd, cwd=workdir, env=env, text=True, capture_output=True)
+    if res.returncode != 0 or not os.path.isfile(os.path.join(dst, "autoload.php")):
+        hint = "" if allow_network else " (sem rede: o vendor/ local não cobre o composer.lock do commit; --allow-network descarrega pacotes e exige autorização)"
+        raise Abort(f"composer install --no-dev falhou{hint}: {(res.stderr or res.stdout)[-600:]}")
+    with open(os.path.join(workdir, "composer.lock"), encoding="utf-8") as f:
+        lock = json.load(f)
+    with open(os.path.join(dst, "composer", "installed.json"), encoding="utf-8") as f:
+        installed = json.load(f)
+    got = {p["name"]: p["version"] for p in installed.get("packages", installed)}
+    want = {p["name"]: p["version"] for p in lock["packages"]}
+    if got != want or installed.get("dev", True) is not False:
+        raise Abort(f"vendor/ não corresponde ao composer.lock --no-dev (diferenças: {sorted(set(got.items()) ^ set(want.items()))[:6]})")
+    import shutil
+    for rel in VENDOR_PRUNE:
+        shutil.rmtree(os.path.join(dst, rel), ignore_errors=True)
+    return dst
+
+
+def build_frontend(workdir: str, allow_network: bool) -> str:
+    """public/build a partir do package-lock.json do commit: npm ci (offline por omissão) + vite build."""
+    ci = ["npm", "ci", "--no-audit", "--no-fund"] + ([] if allow_network else ["--offline"])
+    for cmd in (ci, ["npm", "run", "build"]):
+        res = subprocess.run(cmd, cwd=workdir, text=True, capture_output=True)
+        if res.returncode != 0:
+            hint = "" if allow_network else " (offline: a cache do npm não tem todos os pacotes; --allow-network exige autorização)"
+            raise Abort(f"{' '.join(cmd)} falhou{hint}: {(res.stderr or res.stdout)[-600:]}")
+    out = os.path.join(workdir, "public", "build")
+    check_build_dir(out)
+    if os.path.exists(os.path.join(workdir, "public", "hot")):
+        raise Abort("public/hot gerado no build (servidor de desenvolvimento do Vite)")
+    return out
+
+
+def check_build_dir(out: str) -> dict:
+    mpath = os.path.join(out, "manifest.json")
+    if not os.path.isfile(mpath):
+        raise Abort("build sem manifest.json")
+    with open(mpath, encoding="utf-8") as f:
+        manifest = json.load(f)
+    missing = [e["file"] for e in manifest.values() if not os.path.isfile(os.path.join(out, e["file"]))]
+    missing += [c for e in manifest.values() for c in e.get("css", []) if not os.path.isfile(os.path.join(out, c))]
+    if missing:
+        raise Abort(f"manifest.json refere ficheiros em falta: {missing[:5]}")
+    return manifest
+
+
+def upload_path(d, release_id: str, kind: str) -> str:
+    # SFTP: fora da raiz web. FTPS com chroot: só a raiz de staging é acessível (nome aleatório, apagado já a seguir).
+    if getattr(d, "DEPLOY_PROTOCOL", "sftp") == "ftps":
+        return f"{d._remote_stage_base()}/.zbiz_assets_{secrets.token_hex(12)}.tar.gz"
+    return f"{d.REMOTE_APP_BASE}/storage/app/zbiz_assets_{release_id}_{kind}.tar.gz"
+
+
+def build_http_checks(site: str, manifest: dict, build_dir: str) -> list[str]:
+    failures = []
+    names = sorted({e["file"] for e in manifest.values()} | {c for e in manifest.values() for c in e.get("css", [])})
+    for name in names:
+        url = site.rstrip("/") + "/build/" + name
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "zbiz-release-guard"}), timeout=30) as r:
+                body = r.read()
+                if r.status != 200 or hashlib.sha256(body).hexdigest() != sha256_file(os.path.join(build_dir, name)):
+                    failures.append(f"/build/{name} → {r.status} (conteúdo diferente)")
+        except urllib.error.HTTPError as e:
+            failures.append(f"/build/{name} → {e.code}")
+    return failures
+
+
+def asset_rollback(d, release_id: str) -> dict:
+    res = remote(d, PHP_ASSET_ROLLBACK, {"release_id": release_id}, timeout=300)
+    print(f"  rollback de assets: vendor={res.get('vendor')} build={res.get('build')} descartados={res.get('discarded', [])}")
+    return res
+
+
+def do_assets(d, args) -> int:
+    kinds = [k for k in ASSET_KINDS if k in (args.assets or [])]
+    if not kinds:
+        raise Abort("--assets vendor e/ou --assets build")
+    with tempfile.TemporaryDirectory(prefix="zbiz-assets-") as workdir:
+        step(f"1. Fonte limpa ({args.commit})")
+        sha = export_commit(args.commit, workdir)
+        lock_sha = sha256_file(os.path.join(workdir, "composer.lock"))
+        print(f"  commit {sha[:12]} · composer.lock {lock_sha[:12]}")
+
+        step("2. Estado remoto")
+        info = remote(d, PHP_ASSET_INFO, {})
+        v, b = info["vendor"], info["build"]
+        print(f"  PHP {info['php']} · disco livre {int(info.get('disk_free') or 0) // (1 << 20)} MiB · exec={info['exec']} phar={info['phar']}")
+        print(f"  vendor: autoload={v['autoload']} lock {'IGUAL' if v['lock_sha'] == lock_sha else 'DIFERENTE'} do commit · anteriores {v['prev']} · em staging {v['staged']}")
+        local_build = os.path.join(REPO, "public", "build", "manifest.json")
+        print(f"  build: manifest remoto {str(b['manifest_sha'])[:12]} · build local (informativo) {sha256_file(local_build)[:12] if os.path.isfile(local_build) else '—'} · hot={b['hot']} · em staging {b['staged']}")
+        if b["hot"]:
+            raise Abort("public/hot existe no servidor")
+        if v["staged"] or b["staged"]:
+            raise Abort("há staging anterior por concluir no servidor; usar --rollback-assets <id> para o descartar")
+        if args.plan:
+            print("\n  (plano: nada foi gerado nem enviado; --deploy-assets gera os artefactos a partir do commit)")
+            return 0
+
+        release_id = time.strftime("%Y%m%d-%H%M%S", time.gmtime()) + "-" + sha[:6]
+        built: dict[str, str] = {}
+        if "vendor" in kinds:
+            step(f"3a. vendor/ --no-dev a partir do composer.lock ({'com rede' if args.allow_network else 'sem rede'})")
+            built["vendor"] = build_vendor(d, workdir, args.allow_network)
+        if "build" in kinds:
+            step(f"3b. public/build a partir do package-lock.json ({'com rede' if args.allow_network else 'offline'})")
+            built["build"] = build_frontend(workdir, args.allow_network)
+        manifest = check_build_dir(built["build"]) if "build" in built else None
+
+        swapped = False
+        try:
+            for kind in kinds:
+                step(f"4. {kind}: pacote, envio e verificação sha256 no servidor")
+                tgz = os.path.join(workdir, f"zbiz-{kind}.tar.gz")
+                extras = {"__composer/composer.json": os.path.join(workdir, "composer.json"),
+                          "__composer/composer.lock": os.path.join(workdir, "composer.lock")} if kind == "vendor" else None
+                meta = pack_tree(built[kind], tgz, extras)
+                print(f"  {meta['files']} ficheiros · {meta['bytes'] // (1 << 20)} MiB · pacote {meta['archive_bytes'] // (1 << 20)} MiB · sha256 {meta['archive_sha256'][:16]}…")
+                dest = upload_path(d, release_id, kind)
+                client = d._get_transfer_client()
+                try:
+                    client.connect()
+                    client.upload_files([(tgz, dest)])
+                finally:
+                    client.quit()
+                st = remote(d, PHP_ASSET_STAGE, {"release_id": release_id, "kind": kind, "archive": dest, "commit": sha,
+                                                 "stage_base": d._remote_stage_base(), "archive_sha256": meta["archive_sha256"],
+                                                 "manifest_sha256": meta["manifest_sha256"],
+                                                 "needed_bytes": 2 * meta["bytes"] + meta["archive_bytes"]}, timeout=600)
+                print(f"  staging {st['staged']}: {st['files']} ficheiros verificados")
+
+            if "vendor" in kinds:
+                step("5a. Sonda: a aplicação arranca com o vendor em staging")
+                pr = remote(d, PHP_VENDOR_PROBE, {"release_id": release_id}, " (sonda do vendor)", timeout=300)
+                print(f"  Laravel {pr.get('laravel')} · classes {pr.get('classes_checked')} (falhas {len(pr.get('classes_failed', []))}) · rotas {pr.get('routes')} (falhas {len(pr.get('routes_failed', []))})")
+                if not pr.get("healthy"):
+                    raise Abort("sonda do vendor falhou: " + json.dumps(pr, ensure_ascii=False)[:600])
+                step("5b. Troca de vendor/ (o anterior fica em vendor.prev-" + release_id + ")")
+                remote(d, PHP_VENDOR_SWAP, {"release_id": release_id})
+                swapped = True
+            if "build" in kinds:
+                step("5c. Publicação do build (assets acrescentados; manifest.json em último lugar)")
+                bp = remote(d, PHP_BUILD_PUBLISH, {"release_id": release_id}, timeout=300)
+                swapped = True
+                print(f"  {bp['added']} ficheiros novos · manifest {bp['manifest_sha'][:12]}")
+
+            step("6. Saúde da aplicação e verificações HTTP")
+            health = remote(d, PHP_HEALTH, {"clear_caches": True})
+            failures = [] if health.get("healthy") else ["saúde: " + json.dumps(health, ensure_ascii=False)[:400]]
+            failures += http_checks(d.SITE_URL)
+            if manifest is not None:
+                failures += build_http_checks(d.SITE_URL, manifest, built["build"])
+            if failures:
+                raise Abort("; ".join(failures))
+            print(f"  OK · classes {health.get('classes_checked')} · rotas {health.get('routes')} · pendentes {health.get('migrations_pending')}")
+        except Abort as e:
+            print(f"\nFALHA: {e}\n== Reposição automática (release {release_id})", file=sys.stderr)
+            try:
+                asset_rollback(d, release_id)
+                if swapped:
+                    h = remote(d, PHP_HEALTH, {"clear_caches": True})
+                    print(f"  saúde após reposição: healthy={h.get('healthy')} · HTTP: {http_checks(d.SITE_URL) or 'OK'}", file=sys.stderr)
+            except Abort as e2:
+                print(f"  REPOSIÇÃO FALHOU: {e2} — repor manualmente (ver docs/C12B-VENDOR-BUILD-DEPLOY.md)", file=sys.stderr)
+            raise
+        print(f"\nASSETS VERIFICADOS · commit {sha[:12]} · release {release_id} · {', '.join(kinds)}"
+              f"\n  rollback: --rollback-assets {release_id}")
+    return 0
+
+
+def do_rollback_assets(d, args) -> int:
+    step(f"Rollback de assets da release {args.rollback_assets}")
+    res = asset_rollback(d, args.rollback_assets)
+    health = remote(d, PHP_HEALTH, {"clear_caches": True})
+    failures = http_checks(d.SITE_URL)
+    print(f"  saúde: healthy={health.get('healthy')} · HTTP: {failures or 'OK'}")
+    if failures or not health.get("healthy") or not res.get("ok"):
+        return 2
+    print("ROLLBACK DE ASSETS VERIFICADO")
+    return 0
+
+
 def self_test() -> int:
     """Testes offline das regras que decidem abortar (não contacta o servidor)."""
     tracked = ["app/Models/A.php", "app/Support/B.php", "routes/web.php", "config/app.php",
@@ -423,6 +953,48 @@ def self_test() -> int:
     assert coverage_gaps(tracked, full - {"app/Support/B.php"}) == ["app/Support/B.php"], "app/Support em falta deve abortar"
     assert coverage_gaps(tracked, full - {"resources/views/a.blade.php"}) == ["resources/views/a.blade.php"]
     assert coverage_gaps(tracked, full - {"database/migrations/x.php"}) == ["database/migrations/x.php"]
+
+    # Pacote de assets: manifesto sha256 por ficheiro, ligações simbólicas, adulteração e ficheiros a mais.
+    import tarfile
+    with tempfile.TemporaryDirectory(prefix="zbiz-rg-selftest-") as tmp:
+        src = os.path.join(tmp, "src"); os.makedirs(os.path.join(src, "pkg", "bin")); os.makedirs(os.path.join(src, "bin"))
+        with open(os.path.join(src, "autoload.php"), "w") as f: f.write("<?php return 1;")
+        with open(os.path.join(src, "pkg", "bin", "tool"), "w") as f: f.write("#!/bin/sh\n")
+        os.symlink("../pkg/bin/tool", os.path.join(src, "bin", "tool"))
+        extra = os.path.join(tmp, "composer.lock"); open(extra, "w").write("{}")
+        meta = pack_tree(src, os.path.join(tmp, "a.tgz"), {"__composer/composer.lock": extra})
+        assert meta["files"] == 4, meta
+        out = os.path.join(tmp, "out"); os.makedirs(out)
+        with tarfile.open(os.path.join(tmp, "a.tgz")) as tf:
+            tf.extractall(out, filter="tar")
+        with open(os.path.join(out, ".zbiz-manifest.json"), "rb") as f:
+            raw = f.read()
+        assert hashlib.sha256(raw).hexdigest() == meta["manifest_sha256"], "sha256 do manifesto"
+        files = json.loads(raw)["files"]
+        os.unlink(os.path.join(out, ".zbiz-manifest.json"))
+        assert files["bin/tool"] == "link:../pkg/bin/tool"
+        assert verify_tree(out, files) == [], "pacote íntegro"
+        with open(os.path.join(out, "autoload.php"), "a") as f: f.write("//x")
+        assert verify_tree(out, files) == ["autoload.php"], "adulteração detectada"
+        open(os.path.join(out, "extra.php"), "w").write("")
+        assert "extra.php" in verify_tree(out, files), "ficheiro a mais detectado"
+        os.symlink("/etc/passwd", os.path.join(src, "evil"))
+        try:
+            tree_manifest(src)
+            raise AssertionError("ligação absoluta devia abortar")
+        except Abort:
+            pass
+        # build: manifest.json que refere um ficheiro em falta aborta
+        bd = os.path.join(tmp, "build"); os.makedirs(os.path.join(bd, "assets"))
+        open(os.path.join(bd, "assets", "app-1.css"), "w").write("a{}")
+        json.dump({"r/app.css": {"file": "assets/app-1.css"}, "r/app.js": {"file": "assets/app-2.js"}}, open(os.path.join(bd, "manifest.json"), "w"))
+        try:
+            check_build_dir(bd)
+            raise AssertionError("ficheiro de build em falta devia abortar")
+        except Abort:
+            pass
+    for php in (PHP_ASSET_INFO, PHP_ASSET_STAGE, PHP_VENDOR_PROBE, PHP_VENDOR_SWAP, PHP_BUILD_PUBLISH, PHP_ASSET_ROLLBACK, PHP_HEALTH):
+        assert php.count("__TOKEN__") == 1 and "hash_equals" in php
     print("self-test OK")
     return 0
 
@@ -437,6 +1009,10 @@ def main() -> int:
     g.add_argument("--deploy", action="store_true")
     g.add_argument("--rollback")
     g.add_argument("--self-test", action="store_true")
+    g.add_argument("--deploy-assets", action="store_true", help="gerar e activar vendor/ e/ou public/build a partir do commit")
+    g.add_argument("--rollback-assets", metavar="ID", help="repor vendor/ e/ou o manifest do build de uma release de assets")
+    ap.add_argument("--assets", action="append", choices=ASSET_KINDS, help="vendor e/ou build (com --plan ou --deploy-assets)")
+    ap.add_argument("--allow-network", action="store_true", help="permitir downloads do Composer/npm (exige autorização)")
     ap.add_argument("--migrate", action="store_true")
     ap.add_argument("--keep", action="append", help="ficheiro a manter como está no servidor (repetível)")
     ap.add_argument("--overlay", action="append", help="enviar a versão da árvore de trabalho deste ficheiro (repetível)")
@@ -448,6 +1024,10 @@ def main() -> int:
     try:
         d = load_deploy_module(args.target)
         check_identity(d, args.target, args.expect_site)
+        if args.rollback_assets:
+            return do_rollback_assets(d, args)
+        if args.deploy_assets or (args.plan and args.assets):
+            return do_assets(d, args)
         return do_rollback(d, args) if args.rollback else do_plan_or_deploy(d, args)
     except Abort as e:
         print(f"\nABORTADO: {e}", file=sys.stderr)
