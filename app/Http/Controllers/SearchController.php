@@ -65,8 +65,7 @@ class SearchController extends Controller
 
         // Buscar Produtos
         if (($type === 'all' || $type === 'products') && $this->userCan('view_products')) {
-            $products = Product::where('name', 'LIKE', "%{$query}%")
-                ->orWhere('description', 'LIKE', "%{$query}%")
+            $products = Product::where(fn ($q) => $q->where('name', 'LIKE', "%{$query}%")->orWhere('description', 'LIKE', "%{$query}%"))
                 ->with('category')
                 ->where('is_active', true)
                 ->limit(20)
@@ -208,9 +207,10 @@ class SearchController extends Controller
 
         // Buscar Categorias
         if (($type === 'all' || $type === 'categories') && $this->userCan('manage_categories')) {
-            $categories = Category::where('name', 'LIKE', "%{$query}%")
-                ->orWhere('description', 'LIKE', "%{$query}%")
-                ->where('status', 'active')
+            // categories não tem coluna status (o SQLite tratava "status" como texto e não falhava;
+            // o MySQL/MariaDB dava 500). Agrupa-se o OR para o filtro de activo valer para os dois.
+            $categories = Category::where(fn ($q) => $q->where('name', 'LIKE', "%{$query}%")->orWhere('description', 'LIKE', "%{$query}%"))
+                ->where('is_active', true)
                 ->limit(10)
                 ->get()
                 ->map(function ($category) {

@@ -115,4 +115,15 @@ class C13WebSearchPermissionTest extends TestCase
 
         $this->assertNotContains($this->productB->id, collect($products)->pluck('id')->all());
     }
+
+    public function test_inactive_products_and_categories_are_not_listed(): void
+    {
+        Product::withoutGlobalScopes()->whereKey($this->productA->id)->update(['is_active' => false]);
+        Category::withoutGlobalScopes()->where('name', 'Alfa Categoria')->update(['is_active' => false]);
+
+        $sections = $this->sectionsFor($this->adminA());
+
+        $this->assertNotContains('products', $sections);
+        $this->assertNotContains('categories', $sections);
+    }
 }

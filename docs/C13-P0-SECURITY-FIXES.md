@@ -228,8 +228,19 @@ Cada bloco de script tem agora uma função local `escapeHtml()` (`& < > " '`), 
 
 **Contra o controlador anterior:** 3 falham.
 
-### Resultado final da suite
+### Defeito anterior revelado em MariaDB: `/search` dava 500
+- A secção de categorias filtrava por `categories.status`, e essa coluna não existe (a tabela tem `is_active`).
+- O SQLite trata `"status"` desconhecido como texto literal e não falha, por isso a suite em SQLite não o via.
+- Em MySQL/MariaDB a consulta dá erro. Como, com o stub, a secção corria para todos, a pesquisa global com `type=all` dava **500 para qualquer utilizador**.
+- **Correcção:** filtrar por `is_active` e agrupar o `OR` (nome/descrição), para que o filtro de activo se aplique às duas condições. A secção de produtos tinha o mesmo problema de precedência e mostrava produtos inactivos encontrados pelo nome.
+- **Teste:** produtos e categorias inactivos não aparecem.
+- **Prova:** com a versão anterior, em MariaDB, 3 dos 7 testes falham.
+
+**Nota:** a suite em SQLite não detecta colunas inexistentes escritas como identificadores entre aspas. Isto reforça correr a suite também em MariaDB (P1-1, CI).
+
+## Resultado final
+
 | Motor | Resultado |
 |---|---|
-| SQLite | 782 passam, 4 ignorados (dependem de MariaDB) |
-| MariaDB 10.11 | ver o relatório desta fase |
+| SQLite | 783 passam, 4 ignorados (dependem de MariaDB) |
+| MariaDB 10.11 (modo Percona, base descartável) | 787 passam |
