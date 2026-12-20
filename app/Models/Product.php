@@ -218,8 +218,8 @@ class Product extends Model
         if ($this->isPhysical()) {
             if ($type === 'out') {
                 // S9 (P4): sem stock negativo, salvo se a empresa o permitir.
-                \App\Support\Inventory\StockAvailability::assertCanRemove($this, $quantity);
-                $this->decrement('stock_quantity', $quantity);
+                // C12: redução atómica condicional (segura também entre pedidos concorrentes).
+                \App\Support\Inventory\StockAvailability::removeFromProduct($this, $quantity);
             } else {
                 $this->increment('stock_quantity', $quantity);
             }

@@ -263,8 +263,7 @@ class DebtController extends Controller
             ]);
 
             if ($product->type === 'product') {
-                \App\Support\Inventory\StockAvailability::assertCanRemove($product, (int) $productData['quantity']);
-                $product->decrement('stock_quantity', $productData['quantity']);
+                \App\Support\Inventory\StockAvailability::removeFromProduct($product, (int) $productData['quantity']);
 
                 StockMovement::create([
                     'tenant_id' => $tenantId,
@@ -700,8 +699,7 @@ class DebtController extends Controller
                 ]);
 
                 if ($product->type === 'product') {
-                    \App\Support\Inventory\StockAvailability::assertCanRemove($product, (int) $productData['quantity']);
-                    $product->decrement('stock_quantity', $productData['quantity']);
+                    \App\Support\Inventory\StockAvailability::removeFromProduct($product, (int) $productData['quantity']);
 
                     StockMovement::create([
                         'product_id' => $product->id,

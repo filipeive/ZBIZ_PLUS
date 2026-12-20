@@ -73,34 +73,32 @@ class StockMovementController extends Controller
 
         $movementDate = $request->filled('movement_date') ? $request->movement_date : now()->toDateString();
 
-        // S9 (P4): uma saída manual não deixa o stock negativo (salvo permissão da empresa).
-        if ($request->movement_type === 'out' && ($outProduct = Product::find($request->product_id))) {
-            try {
-                \App\Support\Inventory\StockAvailability::assertCanRemove($outProduct, (int) $request->quantity);
-            } catch (\App\Exceptions\InsufficientStockException $e) {
-                return back()->withInput()->withErrors(['quantity' => $e->getMessage()]);
-            }
-        }
-
-        StockMovement::create([
-            'tenant_id' => current_tenant_id(),
-            'branch_id' => current_branch_id(),
-            'product_id' => $request->product_id,
-            'user_id' => auth()->id(),
-            'movement_type' => $request->movement_type,
-            'quantity' => $request->quantity,
-            'reason' => $request->reason,
-            'movement_date' => $movementDate,
-        ]);
-
-        // Ajustar existências do produto se físico
+        // S9 (P4) / C12: uma saída manual não deixa o stock negativo (salvo permissão da empresa).
+        // A redução é atómica e acontece antes do registo do movimento, na mesma transacção.
         $product = Product::find($request->product_id);
-        if ($product && $product->isPhysical()) {
-            if ($request->movement_type === 'in') {
-                $product->increment('stock_quantity', $request->quantity);
-            } elseif ($request->movement_type === 'out') {
-                $product->decrement('stock_quantity', $request->quantity);
-            }
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($request, $product, $movementDate) {
+                if ($product && $product->isPhysical()) {
+                    if ($request->movement_type === 'in') {
+                        $product->increment('stock_quantity', $request->quantity);
+                    } elseif ($request->movement_type === 'out') {
+                        \App\Support\Inventory\StockAvailability::removeFromProduct($product, (int) $request->quantity);
+                    }
+                }
+
+                StockMovement::create([
+                    'tenant_id' => current_tenant_id(),
+                    'branch_id' => current_branch_id(),
+                    'product_id' => $request->product_id,
+                    'user_id' => auth()->id(),
+                    'movement_type' => $request->movement_type,
+                    'quantity' => $request->quantity,
+                    'reason' => $request->reason,
+                    'movement_date' => $movementDate,
+                ]);
+            });
+        } catch (\App\Exceptions\InsufficientStockException $e) {
+            return back()->withInput()->withErrors(['quantity' => $e->getMessage()]);
         }
 
         return redirect()->route('stock-movements.index')

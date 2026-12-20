@@ -242,8 +242,7 @@ class Order extends Model
             
             // Se for um produto (e não um serviço), baixe o estoque
             if ($orderItem->product && $orderItem->product->type === 'product') {
-                \App\Support\Inventory\StockAvailability::assertCanRemove($orderItem->product, (int) $orderItem->quantity);
-                $orderItem->product->decrement('stock_quantity', $orderItem->quantity);
+                \App\Support\Inventory\StockAvailability::removeFromProduct($orderItem->product, (int) $orderItem->quantity);
             }
         }
         

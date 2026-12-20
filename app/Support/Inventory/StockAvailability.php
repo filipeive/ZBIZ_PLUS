@@ -43,6 +43,59 @@ final class StockAvailability
         }
     }
 
+    /**
+     * C12: retira stock do produto de forma atómica. Com o stock negativo desactivado, a redução é um
+     * único UPDATE condicional (`stock_quantity >= ?`): seguro mesmo fora de transacção e entre pedidos
+     * concorrentes (o bloqueio de assertCanRemove só vale dentro de uma transacção).
+     * Actualiza o atributo em memória sem marcar o modelo como alterado.
+     */
+    public static function removeFromProduct(Product $product, int $quantity): void
+    {
+        if ($quantity <= 0) {
+            return;
+        }
+        $enforce = self::isPhysical($product) && !self::negativeAllowed($product->tenant_id);
+        $query = Product::withoutGlobalScopes()->whereKey($product->id);
+        if ($enforce) {
+            $query->where('stock_quantity', '>=', $quantity);
+        }
+        $affected = $query->decrement('stock_quantity', $quantity);
+
+        $current = Product::withoutGlobalScopes()->whereKey($product->id)->value('stock_quantity');
+        if ($enforce && $affected === 0) {
+            throw new InsufficientStockException((string) $product->name, (int) $current, $quantity);
+        }
+        if ($current !== null) {
+            $product->stock_quantity = $current;
+            $product->syncOriginalAttribute('stock_quantity');
+        }
+    }
+
+    /**
+     * C12: retira stock da filial de forma atómica (mesmas regras de removeFromProduct).
+     */
+    public static function removeFromBranch(ProductBranch $row, Product $product, int $quantity): void
+    {
+        if ($quantity <= 0) {
+            return;
+        }
+        $enforce = self::isPhysical($product) && !self::negativeAllowed($product->tenant_id);
+        $query = ProductBranch::withoutGlobalScopes()->whereKey($row->getKey());
+        if ($enforce) {
+            $query->where('stock_quantity', '>=', $quantity);
+        }
+        $affected = $query->decrement('stock_quantity', $quantity);
+
+        $current = ProductBranch::withoutGlobalScopes()->whereKey($row->getKey())->value('stock_quantity');
+        if ($enforce && $affected === 0) {
+            throw new InsufficientStockException((string) $product->name, (int) $current, $quantity);
+        }
+        if ($current !== null) {
+            $row->stock_quantity = $current;
+            $row->syncOriginalAttribute('stock_quantity');
+        }
+    }
+
     public static function negativeAllowed(?int $tenantId): bool
     {
         if ((bool) config('inventory.allow_negative_stock', false)) {

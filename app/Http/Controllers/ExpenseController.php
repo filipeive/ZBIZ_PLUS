@@ -416,7 +416,8 @@ class ExpenseController extends Controller
                 if ($oldProductId) {
                     $oldProduct = Product::find($oldProductId);
                     if ($oldProduct) {
-                        $oldProduct->decrement('stock_quantity', $oldQuantity);
+                        // C12: reverter a entrada da compra não pode deixar o stock negativo.
+                        \App\Support\Inventory\StockAvailability::removeFromProduct($oldProduct, (int) $oldQuantity);
                         StockMovement::where('reference_id', $expense->id)
                             ->where('movement_type', 'in')
                             ->delete();
@@ -544,19 +545,31 @@ class ExpenseController extends Controller
     {
         // $this->authorize('delete', $expense);
 
-        if ($expense->product_id) {
-            $product = Product::find($expense->product_id);
-            $quantity = $expense->quantity ?? 1;
-            if ($product) {
-                $product->decrement('stock_quantity', $quantity);
-                StockMovement::where('reference_id', $expense->id)
-                    ->where('movement_type', 'in')
-                    ->delete();
-            }
-        }
+        // C12: reverter a entrada da compra não pode deixar o stock negativo; tudo ou nada.
+        try {
+            DB::transaction(function () use ($expense) {
+                if ($expense->product_id) {
+                    $product = Product::find($expense->product_id);
+                    $quantity = $expense->quantity ?? 1;
+                    if ($product) {
+                        \App\Support\Inventory\StockAvailability::removeFromProduct($product, (int) $quantity);
+                        StockMovement::where('reference_id', $expense->id)
+                            ->where('movement_type', 'in')
+                            ->delete();
+                    }
+                }
 
-        $this->financialService->removeTransactionsForReference(Expense::class, $expense->id);
-        $expense->delete();
+                $this->financialService->removeTransactionsForReference(Expense::class, $expense->id);
+                $expense->delete();
+            });
+        } catch (\App\Exceptions\InsufficientStockException $e) {
+            $message = 'Não é possível excluir a compra: ' . $e->getMessage();
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $message], 422);
+            }
+
+            return redirect()->back()->with('error', $message);
+        }
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
