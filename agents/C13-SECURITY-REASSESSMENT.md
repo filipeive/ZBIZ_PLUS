@@ -11,6 +11,21 @@ Data: 2026-12-20.
 - `agents/ROADMAP-PRODUCTION.md`;
 - `docs/C13-P0-SECURITY-FIXES.md` (detalhe técnico de cada correcção).
 
+## Actualização — fecho técnico (2026-12-20, depois de `732e0e8`)
+O texto original abaixo mantém-se. Mudanças desde então:
+
+| ID | Antes | Agora | Evidência |
+|---|---|---|---|
+| SEC-18 | OPEN (decisão) | **VERIFIED LOCALLY** | `732e0e8`: a API pública só aceita slug, subdomínio ou utilizador autenticado; 11 testes, 5 falham contra o código anterior; mutação da reposição detectada; SQLite 813 passam / 4 ignorados, MariaDB 817 passam |
+| SEC-14 | FIXED LOCALLY (sem browser) | **VERIFIED LOCALLY** (browser real) | Chrome 153 sem cabeça, 4 páginas, 3 payloads: 0 execuções com as vistas corrigidas e execução detectada com as vistas anteriores (`docs/C13-P0-SECURITY-FIXES.md` §8) |
+| SEC-03 | VERIFIED LOCALLY | VERIFIED LOCALLY, com confirmação em browser do toast "… adicionado!" com nome malicioso | idem |
+| SEC-19 | OPEN (decisão) | **OPEN, política recomendada** (opção B: paridade com a web) | `agents/C13-SEC19-API-LICENSING-COMPATIBILITY.md` |
+| `TRUSTED_PROXIES` | NOT VERIFIED | NOT VERIFIED; hipótese provável de IP real (Apache directo, sem CDN) | `agents/PILOT-OPERATIONS-PLAN.md` §9 |
+
+- A §9 (riscos que exigem validação em browser) fica cumprida localmente para SEC-14 e para o toast de SEC-03.
+- A validação no servidor (P0-11) continua pendente até à publicação.
+- **Classificação:** continua READY FOR INTERNAL TESTING até à publicação e aos pré-requisitos operacionais; ver `agents/FINAL-PILOT-READINESS.md`.
+
 ## Legenda
 | Estado | Significado |
 |---|---|

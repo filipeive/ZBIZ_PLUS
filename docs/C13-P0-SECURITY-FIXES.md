@@ -313,3 +313,86 @@ Cada bloco de script tem agora uma função local `escapeHtml()` (`& < > " '`), 
 - **Proxy no servidor:** se o servidor estiver atrás de um proxy ou CDN com `TRUSTED_PROXIES` vazio, todos os visitantes partilham o IP do proxy e o limite torna-se global. O valor no servidor não foi consultado; verificar antes da publicação.
 - **Limite de categorias:** `categories/active` devolve todas as categorias activas do tenant, sem limite (volume pequeno e limitado pelo throttle).
 - **Servidor:** a correcção existe só localmente; o servidor continua com a versão vulnerável.
+
+## 7. Enumeração de empresas na API pública (SEC-18)
+
+### Situação anterior (depois do SEC-01)
+- O `IdentifyTenant` resolve o tenant de um visitante pelo cabeçalho `X-Tenant-ID`, que é o ID numérico sequencial.
+- Um visitante podia percorrer `X-Tenant-ID = 1, 2, 3, …` nas três rotas `api/v1/public/*` e obter:
+  - o nome, o slug, o tipo e a moeda de todas as empresas activas;
+  - os seus produtos em promoção;
+  - as suas categorias activas.
+- O ritmo era de 30 pedidos/min por IP, sem limite total.
+- Não há rota de listagem de empresas: o vector é só a enumeração pelo ID.
+
+### Consumidores e compatibilidade
+- Nenhuma chamada às rotas públicas nem uso de `X-Tenant-ID` em `resources/`, `desktop/` ou `mobile/`. O desktop e o mobile carregam a interface web.
+- Os únicos usos de `X-Tenant-ID` estão nos testes.
+- **O slug já é público:** é também o subdomínio (`RegisterController`, `CreateClientTenant`). Em caso de colisão recebe um sufixo aleatório (`TenantControlCenterController`), por isso não é sequencial.
+- **Incompatibilidade:** um cliente externo desconhecido que identificasse a empresa por `X-Tenant-ID` passa a receber 404 em `business/info` e listas vazias em `featured`/`active`. Tem de passar a usar `X-Tenant-Slug` ou o subdomínio.
+- **Inalterado:** o `IdentifyTenant` continua a aceitar `X-Tenant-ID` no resto da aplicação (super admin, integrações).
+
+### Alterações
+| Ficheiro | Alteração |
+|---|---|
+| `app/Services/TenantContext.php` | Regista como o tenant foi resolvido: `user`, `support`, `session`, `header_id`, `header_slug`, `subdomain` |
+| `app/Http/Middleware/IdentifyTenant.php` | Marca a origem em cada caminho de resolução; repõe-na a `null` no início de cada pedido |
+| `app/Support/PublicApi/PublicTenant.php` | Só aceita o utilizador autenticado, o slug, o subdomínio, o suporte ou a sessão do super admin. O `header_id` recebe a mesma resposta que uma empresa inexistente |
+| `tests/Feature/Security/C13PublicApiExposureTest.php` | Os testes do SEC-01 identificam a empresa pelo slug |
+
+### Testes (`tests/Feature/Security/C13PublicTenantEnumerationTest.php`, 11 casos)
+- **Negativos:**
+  - percorrer o intervalo de IDs não devolve nenhuma empresa;
+  - o ID de uma empresa activa recebe a resposta exacta de uma inexistente;
+  - o ID não expõe produtos nem categorias;
+  - o ID com um slug ao lado continua recusado;
+  - um número no cabeçalho do slug não é tratado como ID;
+  - o super admin também não usa o ID na API pública.
+- **Positivos:**
+  - slug;
+  - subdomínio;
+  - utilizador autenticado;
+  - o `X-Tenant-ID` continua a resolver o tenant no resto da aplicação;
+  - a origem é reposta entre pedidos.
+
+### Prova de eficácia
+| Execução | Resultado |
+|---|---|
+| Testes contra o `PublicTenant` anterior (SQLite e MariaDB) | 5 de 11 falham (os 5 negativos que dependem da regra) |
+| Mutação: sem reposição da origem por pedido | 1 falha |
+| Suite completa SQLite | 813 passam, 4 ignorados |
+| Suite completa MariaDB 10.11 (descartável) | 817 passam |
+
+A primeira execução em MariaDB falhou por causa do próprio teste. O ciclo começava em 1 e, como o auto-incremento não volta a 1 entre testes, passava os 30 pedidos e recebia 429. O ciclo passou a cobrir o intervalo real de IDs.
+
+### Riscos residuais
+- **Slug por dicionário:** um visitante pode adivinhar slugs a partir de nomes de empresas conhecidas. É inerente a uma montra pública por slug ou subdomínio, e fica limitado a 30 pedidos/min por IP.
+- **Existência:** uma empresa activa responde 200 e uma inexistente 404.
+
+## 8. Validação em browser real (SEC-14, SEC-03)
+
+**Ambiente:**
+- Google Chrome 153 sem cabeça, conduzido pelo DevTools Protocol com o WebSocket nativo do Node 22. Nada foi instalado.
+- Servidor PHP próprio em `127.0.0.1:8099`, sobre uma base SQLite descartável na pasta temporária da sessão, com sessão em cookie e SMS e e-mail desligados.
+- A base de desenvolvimento e o servidor `:8000` do utilizador não foram usados.
+
+**Dados:**
+- três produtos com os nomes `<img src=x onerror="…;alert(1)">`, `<svg onload="…">` e `Arroz</td><script>…</script>`;
+- uma encomenda guardada com o primeiro nome como item, para testar a renderização inicial de `orders/edit`;
+- cada payload incrementa `window.__xss`.
+
+**Procedimento:**
+1. Login real pelo formulário.
+2. Em cada página, adicionar os 3 produtos pela própria função da página: clique no botão em vendas; `addItemToCart()`/`addProduct()` nas outras.
+3. Verificar a execução (`window.__xss`, diálogos `alert`), os elementos injectados no DOM e o texto literal no carrinho.
+4. Guardar uma captura de ecrã de cada página.
+
+| Página | Vistas corrigidas | Vistas anteriores ao `ecec98f` (controlo) |
+|---|---|---|
+| `sales/create` (inclui o toast "… adicionado!", SEC-03) | 0 execuções, 0 elementos injectados, 3/3 nomes como texto | 3 execuções, `<img>`/`<svg>`/`<script>` injectados |
+| `orders/create` | 0 / 0 / 3 de 3 | 1 execução, injectados |
+| `orders/1/edit` (renderização inicial + adições) | 0 / 0 / 3 de 3 | 3 execuções, injectados |
+| `debts/create` | 0 / 0 / 3 de 3 | 6 execuções, injectados |
+
+- Depois do controlo, as vistas foram repostas e conferidas por sha256 (4/4 iguais).
+- **Estado:** SEC-14 passa a VERIFIED LOCALLY (browser real). A validação no servidor (P0-11) continua pendente até à publicação.

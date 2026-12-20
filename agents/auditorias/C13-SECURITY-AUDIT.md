@@ -39,12 +39,12 @@ O estado no servidor publicado (`c28ad5b` + alterações do dono) **não mudou**
 ### Achados novos durante a remediação
 | ID | Severidade | Descrição | Estado local | Servidor |
 |---|---|---|---|---|
-| SEC-14 | High | XSS armazenado: nomes de produtos lidos de `data-name`/`@json` e escritos em `innerHTML` nos carrinhos de venda, encomenda e dívida (`orders/create:258`, `orders/edit:192`, `debts/create:370`, `sales/partials/create-scripts:576,832`) | FIXED LOCALLY (`ecec98f`): `escapeHtml()` + guarda estática; validação em browser NOT VERIFIED | OPEN |
+| SEC-14 | High | XSS armazenado: nomes de produtos lidos de `data-name`/`@json` e escritos em `innerHTML` nos carrinhos de venda, encomenda e dívida (`orders/create:258`, `orders/edit:192`, `debts/create:370`, `sales/partials/create-scripts:576,832`) | FIXED LOCALLY (`ecec98f`): `escapeHtml()` + guarda estática. **Actualização (fecho, 2026-12-20): VERIFIED LOCALLY em Chrome real** (4 páginas; controlo negativo detectado; `docs/C13-P0-SECURITY-FIXES.md` §8) | OPEN |
 | SEC-15 | Medium | Pesquisa web: `SearchController::userCan()`/`userCanAny()` devolviam sempre `true`; qualquer utilizador via vendas, dívidas, utilizadores e categorias do tenant | VERIFIED LOCALLY (`38e3233`, `43f3d9c`) | OPEN |
 | SEC-16 | Low | IDOR: `PATCH /api/v1/notifications/{id}/read` não verificava o dono (`Notification` não tem âmbito de tenant) | VERIFIED LOCALLY (`086f13d`) | OPEN |
 | SEC-17 | Medium (operacional) | A suite herdava a chave real do httpSMS do `.env` local (o `phpunit.xml` não a anulava); testes podiam enviar SMS reais | FIXED LOCALLY (`fc61a91`); envios passados NOT VERIFIED; rotação da chave OPEN (decisão do dono) | n/a |
-| SEC-18 | Low | API pública: `X-Tenant-ID` sequencial permite listar nome, slug, tipo e moeda das empresas activas | OPEN (decisão: só slug/subdomínio ou adesão a montra pública) | OPEN |
-| SEC-19 | Medium | API v1: os grupos de produtos, categorias, movimentos, vendas, relatórios e utilizadores não verificam o módulo do plano, e a API não tem `CheckSubscriptionStatus` | OPEN (decisão: muda regras de licença dos clientes API) | OPEN |
+| SEC-18 | Low | API pública: `X-Tenant-ID` sequencial permite listar nome, slug, tipo e moeda das empresas activas | OPEN (decisão: só slug/subdomínio ou adesão a montra pública). **Actualização (fecho, 2026-12-20): VERIFIED LOCALLY (`732e0e8`)**: só slug, subdomínio ou utilizador | OPEN |
+| SEC-19 | Medium | API v1: os grupos de produtos, categorias, movimentos, vendas, relatórios e utilizadores não verificam o módulo do plano, e a API não tem `CheckSubscriptionStatus` | OPEN (decisão: muda regras de licença dos clientes API). **Actualização (fecho, 2026-12-20):** auditoria de compatibilidade feita; recomendada a opção B (paridade com a web), a aguardar aprovação (`agents/C13-SEC19-API-LICENSING-COMPATIBILITY.md`) | OPEN |
 | SEC-20 | Low | Recuperação por e-mail: o broker do Laravel revela se o e-mail existe (já com limite por IP) | OPEN | OPEN |
 
 **Defeitos funcionais corrigidos pelo caminho** (ver C13-FUNCTIONAL-AUDIT, FUN-08 a FUN-10):
