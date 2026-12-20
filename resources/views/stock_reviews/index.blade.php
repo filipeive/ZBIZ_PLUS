@@ -42,7 +42,7 @@
         <x-ui.empty-state icon="fa-solid fa-circle-check" title="Sem revisões de stock" description="Não há vendas offline com divergência de stock neste filtro." />
     @else
         <div class="overflow-x-auto rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-            <table class="min-w-full text-sm">
+            <table class="w-full text-sm">
                 <thead class="bg-slate-50 dark:bg-slate-800/50 text-left text-xs uppercase tracking-wide text-slate-500">
                     <tr>
                         <th class="px-4 py-3">#</th>
@@ -87,7 +87,7 @@
                                 <span class="inline-flex px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">Regularizada</span>
                             @endif
                         </td>
-                        <td class="px-4 py-3 min-w-[18rem]">
+                        <td class="px-4 py-3 w-72">
                             @if($review->isPending())
                                 @if($canResolve)
                                     <form method="POST" action="{{ route('stock-reviews.resolve', $review) }}" class="space-y-2">

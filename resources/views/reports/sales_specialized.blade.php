@@ -125,7 +125,7 @@
 
     {{-- C12-B: vendas offline registadas sem stock suficiente (pending_stock_review) --}}
     @if(isset($stockReviewSummary) && ($stockReviewSummary['pending']['count'] + $stockReviewSummary['resolved']['count']) > 0)
-        <div class="rounded-3xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200" data-stock-review-summary>
+        <div class="rounded-3xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300" data-stock-review-summary>
             <div class="font-bold"><i class="fa-solid fa-triangle-exclamation"></i> Vendas offline sem stock suficiente neste período</div>
             <div class="mt-1">
                 Pendentes de regularização: <strong>{{ $stockReviewSummary['pending']['count'] }}</strong>

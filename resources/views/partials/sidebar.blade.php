@@ -228,7 +228,7 @@
                                 <i class="fa-solid fa-triangle-exclamation w-4 text-center {{ $pendingStockReviews > 0 ? 'text-amber-400' : '' }}"></i>
                                 <span>Revisões de Stock</span>
                                 @if($pendingStockReviews > 0)
-                                    <span class="ml-auto inline-flex min-w-[1.25rem] justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white" title="Vendas offline com divergência de stock por regularizar">{{ $pendingStockReviews }}</span>
+                                    <span class="ml-auto inline-flex h-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white" title="Vendas offline com divergência de stock por regularizar">{{ $pendingStockReviews }}</span>
                                 @endif
                             </a>
                             @endif
