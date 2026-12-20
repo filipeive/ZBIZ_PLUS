@@ -294,3 +294,38 @@ Mantidos por não serem dados S9:
 - O ambiente hospedado está consistente e os pontos do C12 estão corrigidos e, na sua maioria, comprovados no motor real.
 - **Não está pronto para produção comercial geral** enquanto o motor estiver em fim de vida sem plano de migração e a regra das vendas offline não estiver decidida.
 - Pode servir para um piloto controlado com uma empresa, com backups e o rollback acima.
+
+---
+
+## Adenda C12-B (vendas offline sem stock, vendor/build, motor da base de dados)
+
+Decisão do dono: aceitar a venda offline e marcá-la para revisão (`pending_stock_review`).
+
+| Commit | Conteúdo |
+|---|---|
+| `9539132` | `pending_stock_review`: registo, revisão, regularização auditada, interface, relatórios e testes |
+| `84c86e0` | Prova de concorrência com processos paralelos (opt-in, `tests/Concurrency`) |
+| `588b615` | Views do C12-B só com classes que existem no CSS publicado |
+| `77575eb` | Deploy verificado de `vendor/` e `public/build/` |
+| `4f9116f` | Plano de migração do motor; backup compatível com MariaDB |
+
+**Testes**
+
+| Ambiente | Resultado |
+|---|---|
+| SQLite | 698 passados, 4 ignorados (exclusivos de MySQL) |
+| MariaDB 10.11, modo Percona 5.7 | 702/702 |
+| MariaDB 10.11, modo nativo | 702/702 |
+| Concorrência real (MariaDB) | 3/3, estável em 3 execuções |
+
+Cenários de concorrência:
+- 8 vendas de 10 unidades com stock 50: 8 vendas, 50 unidades descontadas, 30 em revisão, stock 0, 8 transacções;
+- a mesma venda offline enviada 6 vezes em simultâneo: 1 venda, 1 movimento, 1 revisão, 1 transacção;
+- 5 regularizações simultâneas: um 200 e quatro 409, 2 movimentos, 1 auditoria.
+
+**Pendentes desta adenda:**
+- Não está no servidor: falta a migração `2026_12_23_100000` e os ficheiros.
+- MySQL 8.4 não testado.
+- `npm ci` não executado (exige autorização).
+
+Ver `docs/C12B-VENDOR-BUILD-DEPLOY.md` e `docs/C12B-DB-ENGINE-MIGRATION-PLAN.md`.

@@ -8,6 +8,24 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Unreleased]
 
+### Added (C12-B: vendas offline sem stock, `pending_stock_review`)
+- Uma venda POS offline sem stock suficiente, com o stock negativo desactivado, é **sempre registada e sincronizada**:
+  - desconta-se só o stock existente (nunca abaixo de zero);
+  - a falta fica numa revisão de stock (`stock_reviews`, venda com `stock_review_status = pending`).
+- Regularização só por quem tem `adjust_stock`, com motivo obrigatório. Duas opções:
+  - "registar entrada em falta": movimentos de entrada e saída novos;
+  - "aceitar divergência": sem movimento.
+- A venda, os itens e os movimentos originais nunca mudam; tudo é auditado.
+- Idempotente perante sincronizações repetidas e concorrentes: sem movimentos nem transacções duplicados.
+- Interface: página "Revisões de Stock" com contador na barra lateral, aviso na venda, filtro `?stock_review=` na lista de vendas e resumo à parte no relatório de vendas.
+- Uma venda com revisão pendente não pode ser eliminada. O POS online continua a recusar vendas sem stock.
+- Deploy: `release_guard.py --deploy-assets` para `vendor/` e `public/build/`, com staging verificado por sha256, sonda de arranque, troca atómica e reposição automática. Ver `docs/C12B-VENDOR-BUILD-DEPLOY.md`.
+- Plano de migração do Percona 5.7: `docs/C12B-DB-ENGINE-MIGRATION-PLAN.md`.
+
+### Fixed (C12-B)
+- Backup do `release_guard` compatível com o `mysqldump` do MariaDB (`--set-gtid-purged` condicional).
+- Uma falha remota no `release_guard` passa a abortar de forma controlada, em vez de terminar com um traceback.
+
 ### Fixed (C12: correcção final; detalhe em `docs/C12-FINAL-REMEDIATION.md`)
 - Stock: as saídas são um `UPDATE` condicional atómico (`stock_quantity >= ?`). Sem stock negativo também entre pedidos concorrentes, salvo permissão da empresa ou `INVENTORY_ALLOW_NEGATIVE_STOCK`. Abrange vendas, pedidos, dívidas, saídas manuais e reversões de compras.
 - Definições: interruptor "stock negativo" por empresa, auditado. Sem recurso à empresa 1 nem a definições globais sem contexto. Os erros já não mostram detalhes internos.
