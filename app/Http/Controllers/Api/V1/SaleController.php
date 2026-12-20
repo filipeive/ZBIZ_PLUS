@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Api\V1\Concerns\BoundedPagination;
 use App\Http\Controllers\Controller;
 use App\Models\Debt;
 use App\Models\DebtPayment;
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\DB;
 
 class SaleController extends Controller
 {
+    use BoundedPagination;
+
     /** Meios de pagamento aceites pela API (inalterado). */
     private const PAYMENT_METHODS = ['cash', 'mpesa', 'emola', 'visa', 'transfer', 'credit'];
 
@@ -41,7 +44,7 @@ class SaleController extends Controller
             $query->where('payment_method', $request->payment_method);
         }
 
-        $sales = $query->orderBy('created_at', 'desc')->paginate($request->get('per_page', 20));
+        $sales = $query->orderBy('created_at', 'desc')->paginate($this->perPage($request));
 
         return response()->json($sales);
     }

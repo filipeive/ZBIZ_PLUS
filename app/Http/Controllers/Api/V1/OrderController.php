@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Api\V1\Concerns\BoundedPagination;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Sale;
@@ -10,6 +11,8 @@ use Illuminate\Http\JsonResponse;
 
 class OrderController extends Controller
 {
+    use BoundedPagination;
+
     private function tenantId(Request $request): ?int
     {
         return $request->user()?->tenant_id;
@@ -18,16 +21,16 @@ class OrderController extends Controller
     public function index(Request $request): JsonResponse
     {
         $orders = Order::where('tenant_id', $this->tenantId($request))
-            ->with(['user', 'orderItems.product', 'customer'])
+            ->with(['user', 'items.product', 'customer'])
             ->orderBy('created_at', 'desc')
-            ->paginate($request->get('per_page', 20));
+            ->paginate($this->perPage($request));
 
         return response()->json($orders);
     }
 
     public function show(Request $request, Order $order): JsonResponse
     {
-        return response()->json(['data' => $order->load(['user', 'orderItems.product', 'customer'])]);
+        return response()->json(['data' => $order->load(['user', 'items.product', 'customer'])]);
     }
 
     public function store(Request $request): JsonResponse

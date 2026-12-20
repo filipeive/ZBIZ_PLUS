@@ -23,7 +23,7 @@ class EnsurePlanFeature
 
         $message = 'O seu pacote atual não inclui este módulo. Atualize o plano para continuar.';
 
-        if ($request->expectsJson()) {
+        if ($request->expectsJson() || $request->is('api/*')) {
             return response()->json([
                 'success' => false,
                 'error' => 'feature_not_in_plan',

@@ -65,7 +65,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // ==========================================
         // DASHBOARD API
         // ==========================================
-        Route::prefix('dashboard')->name('dashboard.')->group(function () {
+        // C13 SEC-04: as leituras da API exigem a mesma permissão (e módulo do plano) que a web.
+        Route::prefix('dashboard')->name('dashboard.')->middleware('permission:view_dashboard')->group(function () {
             Route::get('/metrics', [DashboardController::class, 'metrics'])->name('metrics');
             Route::get('/counters', [DashboardController::class, 'counters'])->name('counters');
             Route::get('/charts', [DashboardController::class, 'charts'])->name('charts');
@@ -156,8 +157,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // ==========================================
         Route::prefix('orders')->name('orders.')->group(function () {
             // View orders
-            Route::get('/', [OrderController::class, 'index'])->name('index');
-            Route::get('/{order}', [OrderController::class, 'show'])->name('show');
+            Route::middleware('permission:view_orders')->group(function () {
+                Route::get('/', [OrderController::class, 'index'])->name('index');
+                Route::get('/{order}', [OrderController::class, 'show'])->name('show');
+            });
             
             // Create orders
             Route::middleware('permission:create_orders')->group(function () {
@@ -184,11 +187,13 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // ==========================================
         // DEBTS API
         // ==========================================
-        Route::prefix('debts')->name('debts.')->group(function () {
+        Route::prefix('debts')->name('debts.')->middleware('feature:debts')->group(function () {
             // View debts
-            Route::get('/', [DebtController::class, 'index'])->name('index');
-            Route::get('/{debt}', [DebtController::class, 'show'])->name('show');
-            Route::get('/overdue/list', [DebtController::class, 'overdueDebts'])->name('overdue');
+            Route::middleware('permission:view_debts')->group(function () {
+                Route::get('/', [DebtController::class, 'index'])->name('index');
+                Route::get('/{debt}', [DebtController::class, 'show'])->name('show');
+                Route::get('/overdue/list', [DebtController::class, 'overdueDebts'])->name('overdue');
+            });
             
             // Create debts
             Route::middleware('permission:create_debts')->group(function () {
@@ -219,8 +224,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // ==========================================
         Route::prefix('expenses')->name('expenses.')->group(function () {
             // View expenses
-            Route::get('/', [ExpenseController::class, 'index'])->name('index');
-            Route::get('/{expense}', [ExpenseController::class, 'show'])->name('show');
+            Route::middleware('permission:view_expenses')->group(function () {
+                Route::get('/', [ExpenseController::class, 'index'])->name('index');
+                Route::get('/{expense}', [ExpenseController::class, 'show'])->name('show');
+            });
             
             // Create expenses
             Route::middleware('permission:create_expenses')->group(function () {
@@ -301,10 +308,14 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // SEARCH API
         // ==========================================
         Route::prefix('search')->name('search.')->group(function () {
+            // A pesquisa global filtra cada secção pela permissão correspondente (SearchController).
             Route::get('/global/{term}', [App\Http\Controllers\Api\V1\SearchController::class, 'global'])->name('global');
-            Route::get('/products/{term}', [ProductController::class, 'search'])->name('products');
-            Route::get('/customers/{term}', [DebtController::class, 'searchCustomers'])->name('customers');
-            Route::get('/employees/{term}', [DebtController::class, 'searchEmployees'])->name('employees');
+            Route::get('/products/{term}', [ProductController::class, 'search'])
+                ->middleware(['feature:stock_basic', 'permission:view_products'])->name('products');
+            Route::middleware(['feature:debts', 'permission:view_debts|create_debts'])->group(function () {
+                Route::get('/customers/{term}', [DebtController::class, 'searchCustomers'])->name('customers');
+                Route::get('/employees/{term}', [DebtController::class, 'searchEmployees'])->name('employees');
+            });
         });
     });
     

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Api\V1\Concerns\BoundedPagination;
 use App\Http\Controllers\Controller;
 use App\Models\StockMovement;
 use Illuminate\Http\Request;
@@ -9,6 +10,8 @@ use Illuminate\Http\JsonResponse;
 
 class StockMovementController extends Controller
 {
+    use BoundedPagination;
+
     private function tenantId(Request $request): ?int
     {
         return $request->user()?->tenant_id;
@@ -19,7 +22,7 @@ class StockMovementController extends Controller
         $movements = StockMovement::where('tenant_id', $this->tenantId($request))
             ->with(['product', 'user'])
             ->orderBy('created_at', 'desc')
-            ->paginate($request->get('per_page', 20));
+            ->paginate($this->perPage($request));
 
         return response()->json($movements);
     }

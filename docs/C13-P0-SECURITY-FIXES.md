@@ -144,3 +144,63 @@ Cada bloco de script tem agora uma função local `escapeHtml()` (`& < > " '`), 
 ### Riscos residuais
 - **A guarda estática cobre o padrão `>${…}`.** Interpolações em atributos (`title="${…}"`) ou HTML montado por concatenação (`'<td>' + nome`) não são detectadas; uma revisão manual não encontrou casos com texto do utilizador.
 - **Sem CSP** (P2-8).
+
+## 4. Autorização na API v1 (SEC-04)
+
+### Situação anterior
+- 24 das 85 rotas autenticadas de `api/v1` não tinham `permission:`. Nenhuma rota da API verificava o módulo do plano.
+- **Na auditoria:** um operador de caixa sem `view_expenses` era recusado em `/expenses` (web), mas obtinha todas as despesas com `GET /api/v1/expenses?per_page=100000`.
+- `per_page` não tinha limite em 6 controladores.
+
+### As 24 rotas e o que passa a ser exigido
+| Rotas | Antes | Depois |
+|---|---|---|
+| `dashboard/metrics`, `counters`, `charts` | só sessão | `view_dashboard` (como a web) |
+| `debts` (index, `{debt}`, `overdue/list`) | só sessão | `feature:debts` + `view_debts`; o grupo de dívidas inteiro exige `feature:debts` (como os 23 endpoints web de dívidas) |
+| `expenses` (index, `{expense}`) | só sessão | `view_expenses` |
+| `orders` (index, `{order}`) | só sessão | `view_orders` |
+| `search/products/{term}` | só sessão | `feature:stock_basic` + `view_products` (como a web) |
+| `search/customers/{term}`, `search/employees/{term}` | só sessão | `feature:debts` (como a web) + `view_debts\|create_debts` |
+| `search/global/{term}` | só sessão | cada secção exige a sua permissão: produtos `view_products`, clientes `view_customers`, vendas `view_sales` |
+| `auth/*` (6) | só sessão | inalterado: operam só sobre a própria conta (perfil limitado a nome, e-mail e telefone; tokens da própria conta, C11.6) |
+| `notifications/*` (4) | só sessão | sem permissão (são do próprio utilizador); `{notification}/read` passa a verificar o dono |
+
+### Outras alterações
+| Ficheiro | Alteração |
+|---|---|
+| `app/Http/Controllers/Api/V1/Concerns/BoundedPagination.php` (novo) | `per_page` entre 1 e 100, aplicado a Expense, Sale, Debt, StockMovement, Product e Order (o mesmo limite que o `UserController` já usava) |
+| `Api/V1/NotificationController@markAsRead` | **Verificação do dono:** `Notification` não tem âmbito de tenant e qualquer utilizador autenticado marcava notificações de outros, de qualquer tenant (IDOR). **Defeito anterior:** `read_at` não está em `$fillable`, por isso `update()` não gravava nada; passa a `forceFill`, que grava `read_at` e `read` |
+| `Api/V1/DebtController@index`, `OrderController@index/show` | **Defeito anterior:** carregavam as relações inexistentes `debtItems` e `orderItems`, o que dava 500 sempre que havia dados. Passam a `items` |
+| `CheckPermissions`, `EnsurePlanFeature` | Em `api/*`, a recusa é sempre 403 JSON (antes, sem `Accept: application/json`, redirecionavam) |
+
+### Testes (`tests/Feature/Security/C13ApiAuthorizationTest.php`, 37 casos)
+- **Cenário da auditoria:** caixa sem `view_expenses`, recusado na web e na API (lista com `per_page=100000` e detalhe).
+- **Matriz de 13 rotas:**
+  - um papel sem permissões recebe 403 com a permissão em falta indicada;
+  - o gestor com permissão recebe 200.
+- **Módulo do plano:**
+  - num tenant com plano Starter, as rotas de dívidas e as duas pesquisas recebem 403 `feature_not_in_plan`;
+  - as encomendas continuam a funcionar;
+  - com o plano Pro, as dívidas funcionam.
+- **Isolamento:**
+  - os registos do tenant B dão 404 no detalhe e não aparecem nas listas;
+  - não é possível marcar a notificação de outro utilizador; a própria fica marcada.
+- **Pesquisa global:** um papel sem permissões não recebe nenhuma secção; o gestor recebe produtos.
+- **`per_page=100000`:** devolve 100 em 6 endpoints.
+- **Recusa em JSON** sem cabeçalho `Accept`.
+- **Guarda de paridade:** qualquer rota `api/v1` autenticada sem `permission:` falha o teste, salvo se constar da lista justificada `SELF_SERVICE_ROUTES`.
+
+### Prova de eficácia
+| Execução | Resultado |
+|---|---|
+| `routes/api.php` anterior | 17 falham |
+| Sem a verificação do dono da notificação | 1 falha |
+| `per_page` sem limite | 1 falha |
+| M7 da C13 (só o filtro manual de tenant removido em `Api/V1/ExpenseController@index`) | 0 falham, o que é **esperado**: o `TenantScope` continua a filtrar. A sobrevivência da M7 na C13 vinha desta redundância, não de falta de isolamento |
+| M7 + `TenantScope` sem filtro | 1 falha |
+| Suite completa (SQLite) | 776 passam, 4 ignorados |
+
+### Riscos residuais
+- **Módulos do plano no resto da API:** os grupos de produtos, categorias e movimentos (`stock_basic`), vendas (`sales`), relatórios (`reports_advanced`) e utilizadores (`salaries`) continuam sem `feature:`. A API também não tem o `CheckSubscriptionStatus` da web. Aplicá-los muda as regras de licenciamento para os clientes da API (desktop/mobile), por isso fica para decisão do dono.
+- **Pesquisas de clientes e funcionários na web:** `debts/search/customers` e `debts/search/employees` exigem só o módulo, sem permissão. Na API exigem agora `view_debts|create_debts`.
+- **A API pública** (`api/v1/public/*`, SEC-01) não faz parte desta correcção.

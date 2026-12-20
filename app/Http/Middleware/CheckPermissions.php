@@ -61,7 +61,7 @@ class CheckPermissions
                     'method' => $request->method(),
                 ]);
 
-                if ($request->ajax() || $request->expectsJson()) {
+                if ($request->ajax() || $request->expectsJson() || $request->is('api/*')) {
                     return response()->json([
                         'success' => false,
                         'message' => 'Você não tem permissão para executar esta ação.',

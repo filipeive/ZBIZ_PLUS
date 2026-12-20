@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Api\V1\Concerns\BoundedPagination;
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
 use Illuminate\Http\Request;
@@ -9,6 +10,8 @@ use Illuminate\Http\JsonResponse;
 
 class ExpenseController extends Controller
 {
+    use BoundedPagination;
+
     private function tenantId(Request $request): ?int
     {
         return $request->user()?->tenant_id;
@@ -26,7 +29,7 @@ class ExpenseController extends Controller
             $query->where('expense_date', '<=', $request->to);
         }
 
-        $expenses = $query->orderBy('expense_date', 'desc')->paginate($request->get('per_page', 20));
+        $expenses = $query->orderBy('expense_date', 'desc')->paginate($this->perPage($request));
 
         return response()->json($expenses);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Helpers\PermissionHelper;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Sale;
@@ -25,7 +26,8 @@ class SearchController extends Controller
         $tenantId = $this->tenantId($request);
         $limit = 5;
 
-        $products = Product::where('tenant_id', $tenantId)
+        // C13 SEC-04: cada secção só aparece a quem tem a permissão de leitura correspondente.
+        $products = !PermissionHelper::userCan('view_products') ? collect() : Product::where('tenant_id', $tenantId)
             ->where('is_active', true)
             ->where(function ($q) use ($term) {
                 $q->where('name', 'like', "%{$term}%")
@@ -36,7 +38,7 @@ class SearchController extends Controller
             ->get(['id', 'name', 'sku', 'selling_price', 'stock_quantity', 'type'])
             ->map(fn($p) => array_merge($p->toArray(), ['entity_type' => 'product']));
 
-        $customers = Customer::where('tenant_id', $tenantId)
+        $customers = !PermissionHelper::userCan('view_customers') ? collect() : Customer::where('tenant_id', $tenantId)
             ->where(function ($q) use ($term) {
                 $q->where('name', 'like', "%{$term}%")
                   ->orWhere('phone', 'like', "%{$term}%");
@@ -45,7 +47,7 @@ class SearchController extends Controller
             ->get(['id', 'name', 'phone', 'email'])
             ->map(fn($c) => array_merge($c->toArray(), ['entity_type' => 'customer']));
 
-        $sales = Sale::where('tenant_id', $tenantId)
+        $sales = !PermissionHelper::userCan('view_sales') ? collect() : Sale::where('tenant_id', $tenantId)
             ->where(function ($q) use ($term) {
                 $q->where('customer_name', 'like', "%{$term}%")
                   ->orWhere('notes', 'like', "%{$term}%");

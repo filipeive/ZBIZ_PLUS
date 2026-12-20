@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Api\V1\Concerns\BoundedPagination;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Category;
@@ -10,6 +11,8 @@ use Illuminate\Http\JsonResponse;
 
 class ProductController extends Controller
 {
+    use BoundedPagination;
+
     private function tenantId(Request $request): ?int
     {
         return $request->user()?->tenant_id;
@@ -43,7 +46,7 @@ class ProductController extends Controller
             $query->where('is_active', true);
         }
 
-        $products = $query->orderBy('name')->paginate($request->get('per_page', 20));
+        $products = $query->orderBy('name')->paginate($this->perPage($request));
 
         return response()->json($products);
     }

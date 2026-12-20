@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Debts\RegisterDebtPaymentAction;
+use App\Http\Controllers\Api\V1\Concerns\BoundedPagination;
 use App\Http\Controllers\Controller;
 use App\Models\Debt;
 use App\Models\DebtItem;
@@ -16,6 +17,8 @@ use Illuminate\Validation\ValidationException;
 
 class DebtController extends Controller
 {
+    use BoundedPagination;
+
     private function tenantId(Request $request): ?int
     {
         return $request->user()?->tenant_id;
@@ -24,9 +27,9 @@ class DebtController extends Controller
     public function index(Request $request): JsonResponse
     {
         $debts = Debt::where('tenant_id', $this->tenantId($request))
-            ->with(['customer', 'debtItems', 'payments'])
+            ->with(['customer', 'items', 'payments'])
             ->orderBy('created_at', 'desc')
-            ->paginate($request->get('per_page', 20));
+            ->paginate($this->perPage($request));
 
         return response()->json($debts);
     }

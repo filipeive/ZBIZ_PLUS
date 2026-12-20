@@ -20,7 +20,12 @@ class NotificationController extends Controller
 
     public function markAsRead(Request $request, Notification $notification): JsonResponse
     {
-        $notification->update(['read_at' => now()]);
+        // C13: Notification não tem âmbito de tenant; sem esta verificação qualquer utilizador
+        // autenticado marcava notificações de outros utilizadores (de qualquer tenant).
+        abort_unless((int) $notification->user_id === (int) $request->user()?->id, 404);
+
+        // read_at não está em $fillable: update() não gravava nada e o endpoint era um no-op.
+        $notification->forceFill(['read_at' => now(), 'read' => true])->save();
         return response()->json(['message' => 'Notificação marcada como lida.']);
     }
 
