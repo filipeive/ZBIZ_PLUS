@@ -144,7 +144,7 @@ P1 foi corrigido no `deploy.py`, que é local e gitignored: o grupo cobre agora 
 Backup prévio ao segundo deploy: `/home2/fil59537/zbiz_s9_backups/20261219-220133/` (dump com sha256 `c7adaed7…fb0e`, restauro testado; tarball com sha256 `74b9a669…bd3`).
 
 Pendente:
-- **N1 (assinatura de `license_meta`):** a geração das chaves no servidor e a sua escrita no `.env` remoto não foram autorizadas nesta sessão. O `license_meta` continua sem assinatura.
+- **N1 (assinatura de `license_meta`): FECHADO em 2026-12-20.** As chaves ECDSA P-256 foram geradas no próprio servidor (a privada nunca saiu de lá) e acrescentadas ao `.env` remoto, com backup prévio em `.env.bak-s9-20261220-033627`. O kid é `lm-20261220-138e15` e as caches foram reconstruídas. A chave pública ficou como valor por omissão em `config/license.php` para as instalações locais. Verificação de ponta a ponta: um `license_meta` real do ingest hospedado é aceite localmente; com o conteúdo alterado ou outra empresa é recusado.
 - **`AdminController` (ficheiro preservado):** 7 respostas ainda incluem `$e->getMessage()`, visíveis a admins com `manage_settings`. Também não tem a opção de interface para `allow_negative_stock`. Proposta: usar `PublicError::message($e)` nessas 7 linhas e acrescentar o campo à validação de `updateSettings`.
 - **MySQL 8.0:** sem servidor disponível (não há Docker nem binário). O motor de produção, o Percona 5.7.44, está validado.
 - **Dados de teste da S9 no servidor:** contas desactivadas e licença revogada. A remoção aguarda autorização.
