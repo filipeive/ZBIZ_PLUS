@@ -127,7 +127,10 @@ try {
   file_put_contents($cnf, "[client]\nuser=\"{$c['username']}\"\npassword=\"" . addcslashes((string)$c['password'], "\"\\") . "\"\nhost=\"{$c['host']}\"\nport={$c['port']}\n");
   chmod($cnf, 0600);
   $dump = $dir . '/db.sql.gz';
-  $cmd = 'mysqldump --defaults-extra-file=' . escapeshellarg($cnf) . ' --single-transaction --quick --routines --triggers --no-tablespaces --hex-blob --default-character-set=utf8mb4 --set-gtid-purged=OFF ' . escapeshellarg($c['database']) . ' 2>' . escapeshellarg($dir . '/dump.err') . ' | gzip -9 > ' . escapeshellarg($dump) . '; echo ${PIPESTATUS[0]}';
+  // --set-gtid-purged só existe no mysqldump do MySQL/Percona; o do MariaDB recusa-o (rc 7).
+  $h = []; exec('mysqldump --help 2>/dev/null | grep -c -- --set-gtid-purged', $h);
+  $gtid = ((int)($h[0] ?? 0)) > 0 ? ' --set-gtid-purged=OFF' : '';
+  $cmd = 'mysqldump --defaults-extra-file=' . escapeshellarg($cnf) . ' --single-transaction --quick --routines --triggers --no-tablespaces --hex-blob --default-character-set=utf8mb4' . $gtid . ' ' . escapeshellarg($c['database']) . ' 2>' . escapeshellarg($dir . '/dump.err') . ' | gzip -9 > ' . escapeshellarg($dump) . '; echo ${PIPESTATUS[0]}';
   $r = []; exec('bash -c ' . escapeshellarg($cmd), $r);
   @unlink($cnf);
   $rc = $r[0] ?? '?';
