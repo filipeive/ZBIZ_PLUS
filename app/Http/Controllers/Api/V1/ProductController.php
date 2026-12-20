@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Api\V1\Concerns\BoundedPagination;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\PublicApi\PublicProductResource;
+use App\Support\PublicApi\PublicTenant;
 use App\Models\Product;
 use App\Models\Category;
 use Illuminate\Http\Request;
@@ -186,16 +188,24 @@ class ProductController extends Controller
         return response()->json(['message' => 'Produtos atualizados.']);
     }
 
+    /**
+     * C13 SEC-01: endpoint público. Antes serializava o Product completo (preço de custo, stock,
+     * fornecedor, códigos internos) e a categoria completa; agora só PublicProductResource.
+     */
     public function featured(Request $request): JsonResponse
     {
-        $tenantId = $request->header('X-Tenant-ID');
-        $products = Product::where('tenant_id', $tenantId)
+        $tenant = PublicTenant::current();
+        if (!$tenant) {
+            return response()->json(['data' => []]);
+        }
+
+        $products = Product::where('tenant_id', $tenant->id)
             ->where('is_active', true)
             ->where('is_on_promotion', true)
             ->with('category')
             ->limit(10)
             ->get();
 
-        return response()->json(['data' => $products]);
+        return response()->json(['data' => PublicProductResource::collection($products)->resolve($request)]);
     }
 }

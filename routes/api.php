@@ -322,7 +322,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     // ==========================================
     // PUBLIC READ-ONLY ENDPOINTS (NO AUTH)
     // ==========================================
-    Route::prefix('public')->name('public.')->group(function () {
+    // C13 SEC-01: limite por IP partilhado pelos três endpoints (o tenant identifica-se por cabeçalho,
+    // por isso qualquer um serve para enumerar); respostas com campos explícitos (app/Http/Resources/PublicApi).
+    Route::prefix('public')->name('public.')->middleware('throttle:public-api')->group(function () {
         Route::get('/products/featured', [ProductController::class, 'featured'])->name('products.featured');
         Route::get('/categories/active', [CategoryController::class, 'active'])->name('categories.active');
         Route::get('/business/info', [App\Http\Controllers\Api\V1\BusinessController::class, 'businessInfo'])->name('business.info');

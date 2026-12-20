@@ -44,6 +44,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('password-reset-request', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
         RateLimiter::for('password-reset-verify', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
+        // C13 SEC-01: api/v1/public/* sem sessão. O IP é o da ligação: TRUSTED_PROXIES vazio
+        // por omissão, por isso X-Forwarded-For não altera a chave.
+        RateLimiter::for('public-api', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
+
         if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }

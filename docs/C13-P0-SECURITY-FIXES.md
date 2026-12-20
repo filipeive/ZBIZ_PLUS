@@ -244,3 +244,72 @@ Cada bloco de script tem agora uma função local `escapeHtml()` (`& < > " '`), 
 |---|---|
 | SQLite | 783 passam, 4 ignorados (dependem de MariaDB) |
 | MariaDB 10.11 (modo Percona, base descartável) | 787 passam |
+
+## 6. API pública `api/v1/public/*` (SEC-01)
+
+### Inventário antes da correcção
+| Método e URI | Controlador | Devolvia | Dados sensíveis | Autenticação | Limite |
+|---|---|---|---|---|---|
+| `GET api/v1/public/business/info` | `Api\V1\BusinessController@businessInfo` | Campos de `Tenant` | Telefone, e-mail e morada de qualquer empresa, incluindo pendentes, suspensas, canceladas e expiradas | nenhuma | nenhum |
+| `GET api/v1/public/products/featured` | `Api\V1\ProductController@featured` | Modelo `Product` completo + `category` completa (`with('category')`) | `purchase_price`, `stock_quantity`, `min_stock_level`, `supplier_id`, `sku`, `barcode`, `tenant_id`, `linked_product_id`, `original_name`, impostos; `tenant_id`/`branch_id` da categoria | nenhuma | nenhum |
+| `GET api/v1/public/categories/active` | `Api\V1\CategoryController@active` | Modelo `Category` completo | `tenant_id`, `branch_id`, datas | nenhuma | nenhum |
+
+**Comum às três rotas:**
+- **Identificação do tenant:** `X-Tenant-ID` (sequencial, enumerável) ou `X-Tenant-Slug`, lidos directamente pelos controladores.
+  - O `businessInfo` ignorava o utilizador autenticado, por isso o utilizador do tenant B obtinha os contactos do tenant A.
+  - No `active`, o cabeçalho tinha prioridade sobre o utilizador.
+- **Sem paginação, filtros por parâmetro nem cache de respostas.** O 404 tinha uma mensagem fixa e não expunha dados.
+- **IP do cliente:** `TRUSTED_PROXIES` está vazio por omissão (`bootstrap/app.php:15-20`), por isso `X-Forwarded-For` não é considerado e `$request->ip()` é o endereço da ligação.
+- **Consumidores:** não se encontrou nenhum no repositório (vistas, `desktop/`, `mobile/`).
+
+### Alterações
+| Ficheiro | Alteração |
+|---|---|
+| `app/Support/PublicApi/PublicTenant.php` (novo) | O tenant é o que o `IdentifyTenant` resolveu (utilizador autenticado ou, para visitantes, `X-Tenant-ID`/`X-Tenant-Slug`/subdomínio). Só é público com estado `active` ou `trial` e licença não suspensa |
+| `app/Http/Resources/PublicApi/*` (novos) | `PublicBusinessResource` (`name`, `slug`, `business_type`, `currency`); `PublicProductResource` (lista fechada de 12 campos, com a categoria aninhada pela mesma regra); `PublicCategoryResource` (`id`, `name`, `description`, `color`, `icon`) |
+| `Api\V1\BusinessController`, `ProductController@featured`, `CategoryController@active` | Passam a usar `PublicTenant` e os Resources. A estrutura mantém-se: objecto sem invólucro em `business/info`, `{data: [...]}` nos outros dois, 404 com a mesma mensagem e lista vazia quando o tenant não é público |
+| `routes/api.php`, `AppServiceProvider` | Limitador `public-api`: 30 pedidos/min por IP, partilhado pelas três rotas (qualquer uma serve para enumerar tenants) |
+
+**Campos retirados por segurança** (alteração do contrato):
+- de `business/info`: `phone`, `email`, `address`;
+- de `featured` e `active`: todos os campos internos listados acima.
+
+### Testes (`tests/Feature/Security/C13PublicApiExposureTest.php`, 19 casos)
+- **Exposição:**
+  - o produto tem exactamente os 12 campos públicos e nenhum dos 13 privados;
+  - os valores secretos (custo 37.77, stock 4321, nome do fornecedor, SKU, código de barras) não aparecem na resposta em bruto;
+  - a categoria aninhada só tem campos públicos;
+  - a empresa não expõe telefone, e-mail, morada nem NUIT;
+  - os campos públicos continuam presentes (nome, preço promocional, slug).
+- **Isolamento:**
+  - um utilizador do tenant B com `X-Tenant-ID` do A recebe sempre o B, nos três endpoints;
+  - o visitante só recebe produtos do tenant pedido;
+  - os parâmetros `?tenant_id=`/`?tenant=` não escolhem o tenant;
+  - os estados pendente, suspensa, cancelada e expirada, e a licença suspensa, não são públicos;
+  - um tenant inexistente e um não público recebem respostas idênticas.
+- **Limites:**
+  - 30 pedidos passam e o 31.º recebe 429;
+  - o limite é partilhado pelas três rotas;
+  - é por IP: outro IP passa, e mudar `X-Forwarded-For` não o reinicia;
+  - uma guarda estática falha se alguma rota `api/v1/public/*` ficar sem `throttle:public-api`.
+
+### Prova de eficácia
+| Execução | Resultado |
+|---|---|
+| Testes contra a versão vulnerável | 15 de 19 falham |
+| Mutação: sem limite | 4 falham |
+| Mutação: estado do tenant não verificado | 5 falham |
+| Mutação: produto devolvido completo | 2 falham |
+| Testes de segurança e multi-tenancy (SQLite) | 460 passam, 1 ignorado |
+| Suite completa SQLite | 802 passam, 4 ignorados (dependem de MariaDB) |
+| Suite completa MariaDB 10.11 (descartável, modo Percona) | 806 passam |
+
+### Riscos residuais e decisões pendentes
+- **Enumeração por ID:**
+  - `X-Tenant-ID` continua a aceitar IDs sequenciais, por isso um visitante pode listar o nome, o slug, o tipo e a moeda de todas as empresas activas, a 30 por minuto por IP;
+  - fechar isto exige uma decisão de produto: só slug/subdomínio ou adesão explícita a uma montra pública por empresa (flag nova);
+  - não foi feito, para preservar a compatibilidade.
+- **Existência de empresas:** uma empresa activa responde 200 e uma inexistente 404; é inerente a uma montra pública.
+- **Proxy no servidor:** se o servidor estiver atrás de um proxy ou CDN com `TRUSTED_PROXIES` vazio, todos os visitantes partilham o IP do proxy e o limite torna-se global. O valor no servidor não foi consultado; verificar antes da publicação.
+- **Limite de categorias:** `categories/active` devolve todas as categorias activas do tenant, sem limite (volume pequeno e limitado pelo throttle).
+- **Servidor:** a correcção existe só localmente; o servidor continua com a versão vulnerável.

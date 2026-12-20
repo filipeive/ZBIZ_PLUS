@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\PublicApi\PublicCategoryResource;
+use App\Support\PublicApi\PublicTenant;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -71,10 +73,19 @@ class CategoryController extends Controller
         return response()->json(['message' => 'Estado alterado.', 'is_active' => $category->is_active]);
     }
 
+    /**
+     * C13 SEC-01: endpoint público. O tenant vem do IdentifyTenant (antes o cabeçalho tinha
+     * prioridade sobre o utilizador autenticado) e só saem os campos de PublicCategoryResource.
+     */
     public function active(Request $request): JsonResponse
     {
-        $tenantId = $request->header('X-Tenant-ID') ?? $request->user()?->tenant_id;
-        $categories = Category::where('tenant_id', $tenantId)->where('is_active', true)->orderBy('name')->get();
-        return response()->json(['data' => $categories]);
+        $tenant = PublicTenant::current();
+        if (!$tenant) {
+            return response()->json(['data' => []]);
+        }
+
+        $categories = Category::where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('name')->get();
+
+        return response()->json(['data' => PublicCategoryResource::collection($categories)->resolve($request)]);
     }
 }
