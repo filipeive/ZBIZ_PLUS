@@ -8,6 +8,13 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Unreleased]
 
+### Fixed (C12: correcção final; detalhe em `docs/C12-FINAL-REMEDIATION.md`)
+- Stock: as saídas são um `UPDATE` condicional atómico (`stock_quantity >= ?`). Sem stock negativo também entre pedidos concorrentes, salvo permissão da empresa ou `INVENTORY_ALLOW_NEGATIVE_STOCK`. Abrange vendas, pedidos, dívidas, saídas manuais e reversões de compras.
+- Definições: interruptor "stock negativo" por empresa, auditado. Sem recurso à empresa 1 nem a definições globais sem contexto. Os erros já não mostram detalhes internos.
+- Base de dados: removido o `ON UPDATE CURRENT_TIMESTAMP` implícito (Percona/MySQL 5.7) de `cash_shifts.opened_at` e `temporary_passwords.expires_at`.
+- PDF no alojamento ("Cannot resolve public path"), pesquisa de produtos nas vendas, relatório de lucros e perdas da API, relatório de despesas e insights corrigidos. As páginas sem vista redireccionam.
+- Deploy: `scripts/deploy/release_guard.py` com fonte limpa, cobertura, backup, sha256 antes e depois, verificação da aplicação e HTTP, e rollback testado.
+
 ### Security (C11 — correcção dos achados C10; detalhe em `docs/C11-SECURITY-REMEDIATION.md`)
 - C11.1 (F03): sem palavra-passe por omissão do super admin. `zbiz:super-admin:create` e `zbiz:super-admin:reset-password` exigem palavra-passe forte explícita; o seeder nunca repõe nem imprime palavras-passe; seeders de demonstração bloqueados fora de local/testing.
 - C11.2 (F01): política central de definições sensíveis. Chaves normalizadas independentemente da colação, credenciais de integração só pelo endpoint dedicado, payloads aninhados e variantes recusados, auditoria sem valores.
