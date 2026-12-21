@@ -194,10 +194,13 @@ class OrderController extends Controller
                         'items'
                     );
                     $items[$index]['unit_price'] = (float) $resolved['price'];
+                    $items[$index]['_overridden'] = $resolved['overridden'];
+                    $items[$index]['_authorized'] = $resolved['authorized'];
+                    $items[$index]['_reason'] = $item['price_override_reason'] ?? null;
                 }
             }
 
-            $order = DB::transaction(function () use ($request, $items) {
+            $order = DB::transaction(function () use ($request, $items, $pricing, $user) {
                 // Validar valor estimado com soma dos itens
                 $calculatedTotal = array_sum(array_map(function ($item) {
                     return $item['quantity'] * $item['unit_price'];
@@ -257,6 +260,25 @@ class OrderController extends Controller
                         'unit_price' => $item['unit_price'],
                         'total_price' => $totalPrice
                     ]);
+
+                    // 2.4: persistir a auditoria do override de preço (motivo incluído).
+                    if (!empty($item['_overridden'])) {
+                        $pricing->audit([
+                            'tenant_id'        => $tenantId,
+                            'branch_id'        => $branchId,
+                            'source_type'      => \App\Models\SaleAdjustmentAudit::SOURCE_ORDER,
+                            'source_id'        => $order->id,
+                            'product_id'       => $item['product_id'] ?? null,
+                            'user_id'          => $user?->id,
+                            'type'             => \App\Models\SaleAdjustmentAudit::TYPE_PRICE_OVERRIDE,
+                            'channel'          => 'manual',
+                            'quantity'         => SalePricingService::quantity($item['quantity']),
+                            'authorized_value' => $item['_authorized'],
+                            'applied_value'    => $item['unit_price'],
+                            'amount'           => SalePricingService::sub(SalePricingService::money($item['unit_price']), $item['_authorized']),
+                            'reason'           => $item['_reason'],
+                        ]);
+                    }
                 }
 
                 Log::info('Order items created', ['count' => count($items)]);

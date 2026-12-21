@@ -131,6 +131,8 @@ class QuotationController extends Controller
         foreach ($validated['items'] as $index => $itemData) {
             $qtyDec = SalePricingService::quantity($itemData['quantity']);
             $unitPrice = SalePricingService::money($itemData['unit_price']);
+            $authorized = $unitPrice;
+            $overridden = false;
 
             if (!empty($itemData['product_id'])) {
                 $product = Product::where('tenant_id', $tenant->id)->find($itemData['product_id']);
@@ -148,6 +150,8 @@ class QuotationController extends Controller
                     "items.{$index}.price_override_reason"
                 );
                 $unitPrice = $resolved['price'];
+                $authorized = $resolved['authorized'];
+                $overridden = $resolved['overridden'];
             }
 
             $discountDec = SalePricingService::money($itemData['discount'] ?? 0);
@@ -164,11 +168,15 @@ class QuotationController extends Controller
                 'data'       => $itemData,
                 'unit_price' => $unitPrice,
                 'discount'   => $discountDec,
+                'authorized' => $authorized,
+                'overridden' => $overridden,
+                'qty_dec'    => $qtyDec,
+                'reason'     => $itemData['price_override_reason'] ?? null,
             ];
         }
 
         try {
-            $quotation = DB::transaction(function () use ($validated, $tenant, $request, $resolvedItems) {
+            $quotation = DB::transaction(function () use ($validated, $tenant, $request, $resolvedItems, $pricing, $user) {
                 $quotationNumber = Quotation::generateNextNumber($tenant->id);
 
                 $quotation = Quotation::create([
@@ -206,6 +214,25 @@ class QuotationController extends Controller
                         'tax_rate'        => (float)($validated['tax_rate'] ?? 16.0),
                         'is_tax_exempt'   => !empty($itemData['is_exempt']),
                     ]);
+
+                    // 2.4: persistir a auditoria do override de preço (motivo incluído).
+                    if ($resolved['overridden']) {
+                        $pricing->audit([
+                            'tenant_id'        => $tenant->id,
+                            'branch_id'        => $quotation->branch_id,
+                            'source_type'      => \App\Models\SaleAdjustmentAudit::SOURCE_QUOTATION,
+                            'source_id'        => $quotation->id,
+                            'product_id'       => $itemData['product_id'] ?? null,
+                            'user_id'          => $user?->id,
+                            'type'             => \App\Models\SaleAdjustmentAudit::TYPE_PRICE_OVERRIDE,
+                            'channel'          => 'manual',
+                            'quantity'         => $resolved['qty_dec'],
+                            'authorized_value' => $resolved['authorized'],
+                            'applied_value'    => $resolved['unit_price'],
+                            'amount'           => SalePricingService::sub($resolved['unit_price'], $resolved['authorized']),
+                            'reason'           => $resolved['reason'],
+                        ]);
+                    }
                 }
 
                 $quotation->calculateTotals();

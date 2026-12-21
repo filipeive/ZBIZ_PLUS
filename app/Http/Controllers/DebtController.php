@@ -245,6 +245,9 @@ class DebtController extends Controller
                 'products'
             );
             $products[$i]['unit_price'] = (float) $resolved['price'];
+            $products[$i]['_overridden'] = $resolved['overridden'];
+            $products[$i]['_authorized'] = $resolved['authorized'];
+            $products[$i]['_reason'] = $p['price_override_reason'] ?? null;
         }
 
         $totalAmount = 0;
@@ -288,6 +291,25 @@ class DebtController extends Controller
                 'unit_price' => $productData['unit_price'],
                 'total_price' => $productData['quantity'] * $productData['unit_price'],
             ]);
+
+            // 2.4: persistir a auditoria do override de preço (motivo incluído).
+            if (!empty($productData['_overridden'])) {
+                $pricing->audit([
+                    'tenant_id'        => $tenantId,
+                    'branch_id'        => $branchId,
+                    'source_type'      => \App\Models\SaleAdjustmentAudit::SOURCE_DEBT,
+                    'source_id'        => $debt->id,
+                    'product_id'       => $product->id,
+                    'user_id'          => auth()->id(),
+                    'type'             => \App\Models\SaleAdjustmentAudit::TYPE_PRICE_OVERRIDE,
+                    'channel'          => 'manual',
+                    'quantity'         => SalePricingService::quantity($productData['quantity']),
+                    'authorized_value' => $productData['_authorized'],
+                    'applied_value'    => $productData['unit_price'],
+                    'amount'           => SalePricingService::sub(SalePricingService::money($productData['unit_price']), $productData['_authorized']),
+                    'reason'           => $productData['_reason'],
+                ]);
+            }
 
             if ($product->type === 'product') {
                 \App\Support\Inventory\StockAvailability::removeFromProduct($product, (float) $productData['quantity']);
@@ -709,7 +731,13 @@ class DebtController extends Controller
                     'products'
                 );
                 $products[$i]['unit_price'] = (float) $resolved['price'];
+                $products[$i]['_overridden'] = $resolved['overridden'];
+                $products[$i]['_authorized'] = $resolved['authorized'];
+                $products[$i]['_reason'] = $p['price_override_reason'] ?? null;
             }
+
+            $auditTenantId = current_tenant_id() ?? auth()->user()?->tenant_id;
+            $auditBranchId = current_branch_id() ?? auth()->user()?->branch_id;
 
             DB::beginTransaction();
 
@@ -746,6 +774,25 @@ class DebtController extends Controller
                     'unit_price' => $productData['unit_price'],
                     'total_price' => $productData['quantity'] * $productData['unit_price'],
                 ]);
+
+                // 2.4: persistir a auditoria do override de preço (motivo incluído).
+                if (!empty($productData['_overridden'])) {
+                    $pricing->audit([
+                        'tenant_id'        => $auditTenantId,
+                        'branch_id'        => $auditBranchId,
+                        'source_type'      => \App\Models\SaleAdjustmentAudit::SOURCE_DEBT,
+                        'source_id'        => $debt->id,
+                        'product_id'       => $product->id,
+                        'user_id'          => auth()->id(),
+                        'type'             => \App\Models\SaleAdjustmentAudit::TYPE_PRICE_OVERRIDE,
+                        'channel'          => 'manual',
+                        'quantity'         => SalePricingService::quantity($productData['quantity']),
+                        'authorized_value' => $productData['_authorized'],
+                        'applied_value'    => $productData['unit_price'],
+                        'amount'           => SalePricingService::sub(SalePricingService::money($productData['unit_price']), $productData['_authorized']),
+                        'reason'           => $productData['_reason'],
+                    ]);
+                }
 
                 if ($product->type === 'product') {
                     \App\Support\Inventory\StockAvailability::removeFromProduct($product, (float) $productData['quantity']);
