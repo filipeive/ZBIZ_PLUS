@@ -10,6 +10,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -80,6 +81,10 @@ class BackupService
      */
     public function adoptLegacyFiles(): void
     {
+        if (!Schema::hasTable('backup_records')) {
+            return;
+        }
+
         $dir = $this->directory();
         if (!File::isDirectory($dir)) {
             return;
@@ -144,6 +149,10 @@ class BackupService
     /** @return Collection<int, BackupRecord> */
     public function visibleTo(User $user): Collection
     {
+        if (!Schema::hasTable('backup_records')) {
+            return collect();
+        }
+
         $this->adoptLegacyFiles();
 
         $query = BackupRecord::query()->latest('id');
