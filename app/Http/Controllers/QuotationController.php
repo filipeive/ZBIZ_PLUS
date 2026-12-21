@@ -10,12 +10,14 @@ use App\Models\Quotation;
 use App\Models\QuotationItem;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Services\Sales\SalePricingService;
 use App\Services\SmsService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class QuotationController extends Controller
@@ -113,11 +115,60 @@ class QuotationController extends Controller
             'items.*.quantity'     => 'required|numeric|min:0.01',
             'items.*.unit_price'   => 'required|numeric|min:0',
             'items.*.discount'     => 'nullable|numeric|min:0',
+            'items.*.price_override_reason' => 'nullable|string|max:255',
             'items.*.is_exempt'    => 'nullable|boolean',
         ]);
 
+        $user = auth()->user();
+        $pricing = app(SalePricingService::class);
+
+        // 2.4.5: o servidor é a autoridade de preço/desconto também nas cotações.
+        // Linhas com produto passam pelo preço autorizado (promoção incluída); um preço
+        // diferente exige a permissão override_price + motivo; descontos exigem apply_discount
+        // e nunca excedem a linha. Linhas de texto livre (sem produto) não têm preço autorizável.
+        // Resolvido ANTES da transacção para o ValidationException propagar como erro de formulário.
+        $resolvedItems = [];
+        foreach ($validated['items'] as $index => $itemData) {
+            $qtyDec = SalePricingService::quantity($itemData['quantity']);
+            $unitPrice = SalePricingService::money($itemData['unit_price']);
+
+            if (!empty($itemData['product_id'])) {
+                $product = Product::where('tenant_id', $tenant->id)->find($itemData['product_id']);
+                if (!$product) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.product_id" => 'Produto inválido para esta empresa.',
+                    ]);
+                }
+                $resolved = $pricing->resolveUnitPrice(
+                    $product,
+                    $itemData['unit_price'] ?? null,
+                    $user,
+                    "items.{$index}.unit_price",
+                    $itemData['price_override_reason'] ?? null,
+                    "items.{$index}.price_override_reason"
+                );
+                $unitPrice = $resolved['price'];
+            }
+
+            $discountDec = SalePricingService::money($itemData['discount'] ?? 0);
+            if (SalePricingService::compare($discountDec, '0') !== 0) {
+                $pricing->assertCanDiscount($user, $tenant, true, "items.{$index}.discount");
+                $pricing->assertLineDiscount(
+                    SalePricingService::lineGross($unitPrice, $qtyDec),
+                    $discountDec,
+                    "items.{$index}.discount"
+                );
+            }
+
+            $resolvedItems[] = [
+                'data'       => $itemData,
+                'unit_price' => $unitPrice,
+                'discount'   => $discountDec,
+            ];
+        }
+
         try {
-            $quotation = DB::transaction(function () use ($validated, $tenant, $request) {
+            $quotation = DB::transaction(function () use ($validated, $tenant, $request, $resolvedItems) {
                 $quotationNumber = Quotation::generateNextNumber($tenant->id);
 
                 $quotation = Quotation::create([
@@ -142,15 +193,16 @@ class QuotationController extends Controller
                     'terms_conditions'     => $validated['terms_conditions'] ?? null,
                 ]);
 
-                foreach ($validated['items'] as $itemData) {
+                foreach ($resolvedItems as $resolved) {
+                    $itemData = $resolved['data'];
                     $quotation->items()->create([
                         'tenant_id'       => $tenant->id,
                         'product_id'      => $itemData['product_id'] ?? null,
                         'item_name'       => $itemData['item_name'],
                         'description'     => $itemData['description'] ?? null,
                         'quantity'        => (float)$itemData['quantity'],
-                        'unit_price'      => (float)$itemData['unit_price'],
-                        'discount_amount' => (float)($itemData['discount'] ?? 0),
+                        'unit_price'      => (float)$resolved['unit_price'],
+                        'discount_amount' => (float)$resolved['discount'],
                         'tax_rate'        => (float)($validated['tax_rate'] ?? 16.0),
                         'is_tax_exempt'   => !empty($itemData['is_exempt']),
                     ]);

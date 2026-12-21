@@ -78,7 +78,8 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 - POS online, POS offline, API v1 e venda manual: o servidor calcula o preço autorizado (preço efectivo, promoção incluída). Preço diferente exige `override_price` e motivo obrigatório, e fica em `sale_adjustment_audits`.
 - Descontos exigem `apply_discount`, nunca excedem a linha nem o subtotal, sem tecto percentual arbitrário, e ficam auditados. Descontos pós-venda (web e API) com as mesmas regras.
 - Detalhe: `docs/POS-PRECOS-E-DESCONTOS.md`.
-- Em falta: cotações, encomendas e vendas a crédito (`DebtController`) ainda aceitam preço do cliente; API v1 resolve o tenant por `user->tenant_id`; desconto pós-venda via API não sincroniza o razão financeiro (já não sincronizava).
+- **Cotações (2026-12-21):** `QuotationController::store` passou a ser autoridade de preço/desconto como o POS — linhas com produto usam o preço autorizado (promoção incluída), um preço diferente exige `override_price` + motivo, descontos exigem `apply_discount` e não excedem a linha; linhas de texto livre (sem produto) mantêm o preço introduzido. Aceitação: `tests/Feature/Sales/QuotationPricingAuthorizationTest.php`.
+- Em falta: **encomendas** (`OrderController`) e **vendas a crédito** (`DebtController`) ainda aceitam preço do cliente; API v1 resolve o tenant por `user->tenant_id`; desconto pós-venda via API não sincroniza o razão financeiro (já não sincronizava). A persistência do motivo/auditoria do override nas cotações precisaria de colunas próprias (migração) e fica para esse lote.
 
 ### 2.4.1 Pagamento insuficiente aceite em silêncio — IMPLEMENTED (ramo `feature/security-data-integrity`, C3) · P0
 - POS, offline, venda manual e API v1 validam o valor pago contra o total do servidor (422 se insuficiente; entrada a crédito ≤ total). Passagem de/para crédito pela edição/API recusada. API v1 passa a lançar recebimentos e dívidas. Ver `docs/PAGAMENTOS-E-RAZAO-FINANCEIRO.md`.
