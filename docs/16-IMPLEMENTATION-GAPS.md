@@ -69,8 +69,10 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 - **Aceitação:** `tests/Feature/Core/MultiBranchStockTest.php` — dupla baixa na saída, simétrico na entrada, e filial com linha própria não afectada.
 - **Fora de âmbito (decisão D, lote próprio):** o modelo "filial nova começa a zero / alocação explícita" é uma mudança de modelo maior (quebra tenants de uma filial, exige backfill e reconciliação com 2.2) e fica planeado à parte, não foi feito aqui.
 
-### 2.2 Dois caminhos de baixa de stock — NEEDS IMPROVEMENT · P1 · **requer aprovação**
-- `Product::updateStock()` não actualiza `product_branches`. Usado por cotações, pedidos, vendas manuais e API.
+### 2.2 Dois caminhos de baixa de stock — IMPLEMENTED (ramo `feature/security-data-integrity`, 2026-12-21) · P1
+- Antes: `Product::updateStock()` (vendas, cotações, pedidos, API) mexia só no stock global e nunca em `product_branches`, pelo que o stock por filial divergia a cada movimento; só `StockManagerService::adjustStock` (2.1) era consciente da filial.
+- Correcção: `updateStock()` passou a manter o global **e** a linha de filial numa transacção, com a semântica 2.1 (filial sem linha herda o global; a 1.ª operação cria a linha a partir do global de ANTES do movimento, sem dupla baixa). Mantêm-se intactas as garantias C12 do stock global: redução atómica condicional (segura entre pedidos concorrentes), `withoutGlobalScopes` e a mesma `InsufficientStockException`; o movimento de stock só é criado após o sucesso da baixa/entrada.
+- Aceitação: `tests/Feature/Core/UpdateStockBranchConsistencyTest.php` (filial nova sem dupla baixa, filial existente, entrada); `tests/Feature/Security/C12SettingsAndStockTest.php` e `MultiBranchStockTest.php` continuam verdes.
 
 ### 2.3 Quantidades fraccionadas truncadas — NEEDS IMPROVEMENT · P1 · **requer aprovação**
 - Validação aceita 0,01; stock e colunas são inteiros.

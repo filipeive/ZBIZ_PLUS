@@ -205,7 +205,7 @@ class Product extends Model
      */
     public function updateStock(int $quantity, string $type = 'out', ?int $userId = null, string $reason = 'Ajuste', ?int $referenceId = null): void
     {
-        // Se este produto tem um produto vinculado, o stock deve ser reduzido do vinculado
+        // Se este produto tem um produto vinculado, o stock é reduzido do vinculado.
         if ($this->linked_product_id) {
             $targetProduct = $this->linkedProduct;
             if ($targetProduct) {
@@ -214,29 +214,71 @@ class Product extends Model
             }
         }
 
-        // Caso contrário, atualiza o próprio stock (se for do tipo produto físico)
-        if ($this->isPhysical()) {
+        if (! $this->isPhysical()) {
+            return;
+        }
+
+        // 2.2: este caminho (vendas, cotações, pedidos, API) mexia SÓ no stock global e nunca
+        // em `product_branches`, pelo que o stock por filial divergia a cada movimento. Passa a
+        // manter o global E a linha de filial de forma consistente, mantendo intactas as
+        // garantias C12 do stock global: redução atómica condicional (segura entre pedidos
+        // concorrentes), `withoutGlobalScopes`, e a mesma `InsufficientStockException`. A
+        // semântica 2.1 mantém-se: uma filial sem linha herda o global, e a primeira operação
+        // cria a linha a partir do global de ANTES do movimento (sem dupla baixa). Tudo numa
+        // transacção, para que uma falha na filial não deixe o global já alterado.
+        $branchId = current_branch_id() ?? auth()->user()?->branch_id ?? $this->branch_id;
+        $tenantId = $this->tenant_id ?? current_tenant_id() ?? auth()->user()?->tenant_id;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($quantity, $type, $userId, $reason, $referenceId, $branchId, $tenantId) {
+            // Stock global de ANTES do ajuste (semente da linha de filial nova).
+            $globalBefore = (int) (self::withoutGlobalScopes()->whereKey($this->id)->value('stock_quantity') ?? $this->stock_quantity);
+
+            // --- Stock global (inalterado face à versão provada em C12) ---
             if ($type === 'out') {
-                // S9 (P4): sem stock negativo, salvo se a empresa o permitir.
-                // C12: redução atómica condicional (segura também entre pedidos concorrentes).
                 \App\Support\Inventory\StockAvailability::removeFromProduct($this, $quantity);
             } else {
-                $this->increment('stock_quantity', $quantity);
+                self::withoutGlobalScopes()->whereKey($this->id)->increment('stock_quantity', $quantity);
+                $this->stock_quantity = $globalBefore + $quantity;
+                $this->syncOriginalAttribute('stock_quantity');
             }
 
-            // Registrar movimentação de stock
+            // --- Linha de filial (2.2) ---
+            if ($branchId) {
+                $pb = \App\Models\ProductBranch::withoutGlobalScopes()
+                    ->where('product_id', $this->id)
+                    ->where('branch_id', $branchId)
+                    ->first();
+
+                if (! $pb) {
+                    $pb = \App\Models\ProductBranch::withoutGlobalScopes()->create([
+                        'tenant_id'       => $tenantId,
+                        'product_id'      => $this->id,
+                        'branch_id'       => $branchId,
+                        'stock_quantity'  => $globalBefore,
+                        'min_stock_level' => $this->min_stock_level ?? 5,
+                    ]);
+                }
+
+                if ($type === 'out') {
+                    \App\Support\Inventory\StockAvailability::removeFromBranch($pb, $this, $quantity);
+                } else {
+                    \App\Models\ProductBranch::withoutGlobalScopes()->whereKey($pb->getKey())->increment('stock_quantity', $quantity);
+                }
+            }
+
+            // --- Movimento de stock (uma vez, só após o sucesso da baixa/entrada) ---
             StockMovement::create([
-                'tenant_id' => $this->tenant_id ?? current_tenant_id() ?? auth()->user()?->tenant_id,
-                'branch_id' => current_branch_id() ?? auth()->user()?->branch_id ?? $this->branch_id,
-                'product_id' => $this->id,
-                'user_id' => $userId ?? auth()->id(),
+                'tenant_id'     => $tenantId,
+                'branch_id'     => $branchId,
+                'product_id'    => $this->id,
+                'user_id'       => $userId ?? auth()->id(),
                 'movement_type' => $type,
-                'quantity' => $quantity,
-                'reason' => $reason,
-                'reference_id' => $referenceId,
+                'quantity'      => $quantity,
+                'reason'        => $reason,
+                'reference_id'  => $referenceId,
                 'movement_date' => now()->toDateString(),
             ]);
-        }
+        });
     }
     // Accessor para exibir o nome com marcação de exclusão
     public function getNameAttribute($value)
