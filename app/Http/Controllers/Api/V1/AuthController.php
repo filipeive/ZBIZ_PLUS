@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -175,24 +178,55 @@ class AuthController extends Controller
     }
 
     /**
-     * Forgot password — sends reset link.
+     * Forgot password — envia mesmo o link de redefinição.
+     *
+     * 1.9 (R-list): antes devolvia "sucesso" sem fazer nada (fluxo simulado). Agora usa o
+     * broker Laravel, o mesmo do ramo de e-mail do fluxo web. A resposta é sempre neutra,
+     * para não revelar se o e-mail existe (sem enumeração de contas); o rate limiting está
+     * na rota (`throttle:5,1`).
      */
     public function forgotPassword(Request $request): JsonResponse
     {
         $request->validate(['email' => 'required|email']);
-        return response()->json(['message' => 'Se o email existir, receberá instruções de redefinição.']);
+
+        Password::sendResetLink($request->only('email'));
+
+        return response()->json([
+            'message' => 'Se o email existir, receberá instruções de redefinição.',
+        ]);
     }
 
     /**
-     * Reset password.
+     * Reset password — redefine mesmo a senha a partir do token.
+     *
+     * 1.9 (R-list): antes validava e devolvia "sucesso" sem redefinir nada. Agora usa o
+     * broker Laravel: valida o token, grava a nova senha e regenera o `remember_token`.
+     * A mudança de senha dispara a revogação dos tokens de API no modelo `User`
+     * (`ApiTokenPolicy::revokeAll`), invalidando sessões de API anteriores.
      */
     public function resetPassword(Request $request): JsonResponse
     {
         $request->validate([
             'token'    => 'required',
             'email'    => 'required|email',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
+
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password) {
+                $user->forceFill([
+                    'password'       => Hash::make($password),
+                    'remember_token' => Str::random(60),
+                ])->save();
+            }
+        );
+
+        if ($status !== Password::PASSWORD_RESET) {
+            return response()->json([
+                'message' => 'Não foi possível redefinir a senha. O token é inválido ou expirou.',
+            ], 422);
+        }
 
         return response()->json(['message' => 'Senha redefinida com sucesso.']);
     }
