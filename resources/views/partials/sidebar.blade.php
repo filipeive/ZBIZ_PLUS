@@ -23,7 +23,7 @@
 
                     <!-- Sector / Role Pill -->
                     @if($isOwnerConsole)
-                        <span class="ml-2 flex-shrink-0 text-[9px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full border {{ $theme['badge'] }} flex items-center gap-1" title="Gestão SaaS">
+                        <span class="ml-2 flex-shrink-0 text-[9px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full border {{ $theme['badge'] }} flex items-center gap-1" title="{{ __('nav.tooltips.saas_management') }}">
                             <i class="fa-solid fa-building-shield"></i>
                         </span>
                     @else
@@ -39,54 +39,54 @@
                 <nav class="p-4 space-y-5 text-xs font-medium">
                     @if($isOwnerConsole)
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Painel do Dono (SaaS)</div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.owner_saas') }}</div>
                         <div class="space-y-1">
                             <a href="{{ route('owner.tenants.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('owner.tenants.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-building-shield w-4 text-center {{ request()->routeIs('owner.tenants.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Tenants &amp; Clientes</span>
+                                <span>{{ __('nav.items.tenants_clients') }}</span>
                             </a>
                             <a href="{{ route('owner.cms.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('owner.cms.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-wand-magic-sparkles w-4 text-center {{ request()->routeIs('owner.cms.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>CMS Página Inicial</span>
+                                <span>{{ __('nav.items.home_cms') }}</span>
                             </a>
                             <a href="{{ route('license.activate') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('license.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-key w-4 text-center {{ request()->routeIs('license.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Validar / Ativar Licença</span>
+                                <span>{{ __('nav.items.license_activate') }}</span>
                             </a>
                         </div>
                     </div>
 
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Administração Global</div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.admin_global') }}</div>
                         <div class="space-y-1">
                             <a href="{{ route('users.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('users.index') || request()->routeIs('users.show') || request()->routeIs('users.edit') || request()->routeIs('users.create') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-users-gear w-4 text-center {{ request()->routeIs('users.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Todos os Utilizadores</span>
+                                <span>{{ __('nav.items.all_users') }}</span>
                             </a>
                             <a href="{{ route('users.activity') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('users.activity') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-clock-rotate-left w-4 text-center {{ request()->routeIs('users.activity') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Auditoria & Atividades</span>
+                                <span>{{ __('nav.items.audit_activities') }}</span>
                             </a>
                             <a href="{{ route('admin.settings') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.settings*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-sliders w-4 text-center {{ request()->routeIs('admin.settings*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Definições do Sistema</span>
+                                <span>{{ __('nav.items.system_settings') }}</span>
                             </a>
                         </div>
                     </div>
 
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Conta</div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.account') }}</div>
                         <div class="space-y-1">
                             <a href="{{ route('profile.edit') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('profile.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-user-gear w-4 text-center {{ request()->routeIs('profile.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Perfil do Owner</span>
+                                <span>{{ __('nav.items.owner_profile') }}</span>
                             </a>
                         </div>
                     </div>
@@ -95,12 +95,12 @@
                     <!-- Visão Geral -->
                     @if(App\Helpers\PermissionHelper::userCan('view_dashboard'))
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Visão Geral</div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.overview') }}</div>
                         <div class="space-y-1">
                             <a href="{{ route('dashboard.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('dashboard*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-chart-pie w-4 text-center {{ request()->routeIs('dashboard*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Painel Principal</span>
+                                <span>{{ __('nav.items.dashboard') }}</span>
                             </a>
                         </div>
                     </div>
@@ -116,15 +116,15 @@
                     @endphp
                     @if($canPos || $canSales || $canOrders || $canDebts || $canCustomers)
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Vendas & Comercial</div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.sales_commercial') }}</div>
                         <div class="space-y-1">
                             @if($canPos)
                             <a href="{{ route('pos.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('pos.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-cash-register w-4 text-center {{ request()->routeIs('pos.*') ? $theme['text_accent'] : 'text-emerald-400' }}"></i>
                                 <span class="flex items-center justify-between flex-1">
-                                    <span>Frente de Caixa (POS)</span>
-                                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold uppercase tracking-wider">Rápido</span>
+                                    <span>{{ __('nav.items.pos') }}</span>
+                                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold uppercase tracking-wider">{{ __('nav.items.pos_badge') }}</span>
                                 </span>
                             </a>
                             @endif
@@ -133,7 +133,7 @@
                             <a href="{{ route('sales.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('sales.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-receipt w-4 text-center {{ request()->routeIs('sales.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Vendas & Faturação</span>
+                                <span>{{ __('nav.items.sales_billing') }}</span>
                             </a>
                             @endif
 
@@ -141,7 +141,7 @@
                             <a href="{{ route('quotations.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('quotations.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-file-signature w-4 text-center {{ request()->routeIs('quotations.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Cotações & Propostas</span>
+                                <span>{{ __('nav.items.quotations') }}</span>
                             </a>
                             @endif
 
@@ -149,7 +149,7 @@
                             <a href="{{ route('debts.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('debts.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-hand-holding-dollar w-4 text-center {{ request()->routeIs('debts.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Contas a Receber</span>
+                                <span>{{ __('nav.items.receivables') }}</span>
                             </a>
                             @endif
 
@@ -157,7 +157,7 @@
                             <a href="{{ route('orders.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('orders.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-clipboard-list w-4 text-center {{ request()->routeIs('orders.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Pedidos & Encomendas</span>
+                                <span>{{ __('nav.items.orders') }}</span>
                             </a>
                             @endif
 
@@ -165,7 +165,7 @@
                             <a href="{{ route('customers.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('customers.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-users w-4 text-center {{ request()->routeIs('customers.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Clientes</span>
+                                <span>{{ __('nav.items.customers') }}</span>
                             </a>
                             @endif
                         </div>
@@ -174,11 +174,11 @@
 
                     @if($tenant?->business_type === 'restaurant')
                         <div>
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Restaurante</div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.restaurant') }}</div>
                             <div class="space-y-1">
                                 <a href="{{ route('restaurant.tables.index') }}" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl transition {{ request()->routeIs('restaurant.tables.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                     <i class="fa-solid fa-chair w-4 text-center {{ request()->routeIs('restaurant.tables.*') ? $theme['text_accent'] : '' }}"></i>
-                                    <span>Mesas & Sala</span>
+                                    <span>{{ __('nav.items.tables_room') }}</span>
                                 </a>
                             </div>
                         </div>
@@ -193,13 +193,13 @@
                     @endphp
                     @if($canProducts || $canCategories || $canStockMovements || $canSuppliers)
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Catálogo & Stock</div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.catalog_stock') }}</div>
                         <div class="space-y-1">
                             @if($canProducts)
                             <a href="{{ route('products.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('products.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-box-open w-4 text-center {{ request()->routeIs('products.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>{{ $theme['catalog_title'] ?? 'Artigos & Produtos' }}</span>
+                                <span>{{ $theme['catalog_title'] ?? __('nav.items.catalog_items') }}</span>
                             </a>
                             @endif
 
@@ -207,7 +207,7 @@
                             <a href="{{ route('categories.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('categories.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-tags w-4 text-center {{ request()->routeIs('categories.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Categorias</span>
+                                <span>{{ __('nav.items.categories') }}</span>
                             </a>
                             @endif
 
@@ -215,7 +215,7 @@
                             <a href="{{ route('stock-movements.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('stock-movements.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-boxes-stacked w-4 text-center {{ request()->routeIs('stock-movements.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Movimentos de Stock</span>
+                                <span>{{ __('nav.items.stock_movements') }}</span>
                             </a>
                             @endif
 
@@ -226,9 +226,9 @@
                             <a href="{{ route('stock-reviews.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('stock-reviews.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-triangle-exclamation w-4 text-center {{ $pendingStockReviews > 0 ? 'text-amber-400' : '' }}"></i>
-                                <span>Revisões de Stock</span>
+                                <span>{{ __('nav.items.stock_reviews') }}</span>
                                 @if($pendingStockReviews > 0)
-                                    <span class="ml-auto inline-flex h-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white" title="Vendas offline com divergência de stock por regularizar">{{ $pendingStockReviews }}</span>
+                                    <span class="ml-auto inline-flex h-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white" title="{{ __('nav.tooltips.pending_stock_reviews') }}">{{ $pendingStockReviews }}</span>
                                 @endif
                             </a>
                             @endif
@@ -237,7 +237,7 @@
                             <a href="{{ route('suppliers.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('suppliers.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-truck w-4 text-center {{ request()->routeIs('suppliers.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Fornecedores</span>
+                                <span>{{ __('nav.items.suppliers') }}</span>
                             </a>
                             @endif
                         </div>
@@ -253,13 +253,13 @@
                     @endphp
                     @if($canFinances || $canExpenses || $canShifts || $canReports)
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Financeiro & Caixa</div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.finance_cash') }}</div>
                         <div class="space-y-1">
                             @if($canFinances)
                             <a href="{{ route('finances.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('finances.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-scale-balanced w-4 text-center {{ request()->routeIs('finances.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Livro-Razão & Contas</span>
+                                <span>{{ __('nav.items.ledger_accounts') }}</span>
                             </a>
                             @endif
 
@@ -267,7 +267,7 @@
                             <a href="{{ route('expenses.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('expenses.*') || request()->routeIs('expense-categories.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-money-bill-transfer w-4 text-center {{ request()->routeIs('expenses.*') || request()->routeIs('expense-categories.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Despesas & Gastos</span>
+                                <span>{{ __('nav.items.expenses') }}</span>
                             </a>
                             @endif
 
@@ -275,7 +275,7 @@
                             <a href="{{ route('cash-shifts.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('cash-shifts.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-cash-register w-4 text-center {{ request()->routeIs('cash-shifts.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Turnos de Caixa (Fecho Z)</span>
+                                <span>{{ __('nav.items.cash_shifts') }}</span>
                             </a>
                             @endif
 
@@ -283,13 +283,13 @@
                             <a href="{{ route('reports.tax-iva') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('reports.tax-iva*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-file-invoice-dollar w-4 text-center {{ request()->routeIs('reports.tax-iva*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Apuramento de IVA (AT)</span>
+                                <span>{{ __('nav.items.vat_return') }}</span>
                             </a>
 
                             <a href="{{ route('reports.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('reports.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-file-waveform w-4 text-center {{ request()->routeIs('reports.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Relatórios & DRE</span>
+                                <span>{{ __('nav.items.reports') }}</span>
                             </a>
                             @endif
                         </div>
@@ -304,14 +304,14 @@
                     @endphp
                     @if($canManageUsers || $canManageSettings || $isSuper)
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Administração & Equipa</div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.admin_team') }}</div>
                         <div class="space-y-1">
                             {{-- Em modo suporte a consola do dono está bloqueada até sair do suporte. --}}
                             @if($isSuper && !session('is_support_mode'))
                             <a href="{{ route('owner.tenants.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('owner.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-building-shield w-4 text-center {{ request()->routeIs('owner.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Control Center SaaS</span>
+                                <span>{{ __('nav.items.saas_control_center') }}</span>
                             </a>
                             @endif
 
@@ -319,14 +319,14 @@
                             <a href="{{ route('users.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('users.*') && !request()->routeIs('users.activity') && !request()->routeIs('users.payroll') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-users-gear w-4 text-center {{ request()->routeIs('users.*') && !request()->routeIs('users.activity') && !request()->routeIs('users.payroll') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Colaboradores & Acessos</span>
+                                <span>{{ __('nav.items.staff_access') }}</span>
                             </a>
 
                             @if(tenant_has_feature('salaries'))
                             <a href="{{ route('users.payroll') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('users.payroll') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-money-check-dollar w-4 text-center {{ request()->routeIs('users.payroll') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Folha de Salários</span>
+                                <span>{{ __('nav.items.payroll') }}</span>
                             </a>
                             @endif
                             @endif
@@ -335,7 +335,7 @@
                             <a href="{{ route('branches.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('branches.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-store w-4 text-center {{ request()->routeIs('branches.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Filiais & Lojas</span>
+                                <span>{{ __('nav.items.branches') }}</span>
                             </a>
                             @endif
 
@@ -343,7 +343,7 @@
                             <a href="{{ route('document-templates.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('document-templates.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-file-invoice w-4 text-center {{ request()->routeIs('document-templates.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Modelos de Documentos</span>
+                                <span>{{ __('nav.items.document_templates') }}</span>
                             </a>
                             @endif
 
@@ -351,7 +351,7 @@
                             <a href="{{ route('users.activity') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('users.activity') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-clock-rotate-left w-4 text-center {{ request()->routeIs('users.activity') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Auditoria & Atividade</span>
+                                <span>{{ __('nav.items.audit_activity') }}</span>
                             </a>
                             @endif
 
@@ -359,14 +359,14 @@
                             <a href="{{ route('admin.settings') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('admin.settings*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-gears w-4 text-center {{ request()->routeIs('admin.settings*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Configurações do Sistema</span>
+                                <span>{{ __('nav.items.system_config') }}</span>
                             </a>
                             @endif
 
                             <a href="{{ route('profile.edit') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('profile.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-user-gear w-4 text-center {{ request()->routeIs('profile.*') ? $theme['text_accent'] : '' }}"></i>
-                                <span>Perfil da Empresa & Conta</span>
+                                <span>{{ __('nav.items.company_profile') }}</span>
                             </a>
                         </div>
                     </div>
@@ -382,7 +382,7 @@
                 @if(!$isOwnerConsole && $branch)
                 <div class="px-4 py-2 border-b border-slate-800/40 flex items-center gap-2">
                     <i class="fa-solid fa-store text-[9px] {{ $theme['text_accent'] }}"></i>
-                    <span class="text-[10px] text-slate-400 font-medium truncate">{{ $branch?->name ?? 'Loja Principal' }}</span>
+                    <span class="text-[10px] text-slate-400 font-medium truncate">{{ $branch?->name ?? __('nav.items.main_branch') }}</span>
                 </div>
                 @endif
                 <!-- User row -->
@@ -392,15 +392,15 @@
                             {{ strtoupper(substr(auth()->user()?->name ?? 'U', 0, 2)) }}
                         </div>
                         <div class="min-w-0 text-left">
-                            <div class="text-[11px] font-bold text-white truncate max-w-[110px]">{{ auth()->user()?->name ?? 'Utilizador' }}</div>
-                            <div class="text-[9px] text-slate-500 truncate">{{ auth()->user()?->role?->name ?? 'Utilizador' }}</div>
+                            <div class="text-[11px] font-bold text-white truncate max-w-[110px]">{{ auth()->user()?->name ?? __('nav.user.fallback') }}</div>
+                            <div class="text-[9px] text-slate-500 truncate">{{ auth()->user()?->role?->name ?? __('nav.user.fallback') }}</div>
                         </div>
                         <i class="fa-solid fa-chevron-up text-[8px] text-white transition" :class="userMenuOpen ? 'rotate-0' : 'rotate-180'"></i>
                     </button>
 
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button type="submit" class="w-8 h-8 rounded-lg hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 flex items-center justify-center transition" title="Terminar Sessão">
+                        <button type="submit" class="w-8 h-8 rounded-lg hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 flex items-center justify-center transition" title="{{ __('nav.user.logout') }}">
                             <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
                         </button>
                     </form>
@@ -409,19 +409,19 @@
                 <div x-show="userMenuOpen" @click.away="userMenuOpen = false" x-cloak
                      class="mx-3 mb-3 bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-xl">
                     <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 px-3.5 py-2.5 text-xs text-slate-300 hover:bg-slate-700 hover:text-white transition">
-                        <i class="fa-solid fa-user-gear w-4 text-center text-slate-400"></i> Perfil & Conta
+                        <i class="fa-solid fa-user-gear w-4 text-center text-slate-400"></i> {{ __('nav.user.profile_account') }}
                     </a>
 
                     @if(!$isOwnerConsole && (auth()->user()->isAdmin() || auth()->user()->isSuperAdmin() || auth()->user()->isManager()))
                     <a href="{{ route('admin.settings') }}" class="flex items-center gap-2.5 px-3.5 py-2.5 text-xs text-slate-300 hover:bg-slate-700 hover:text-white transition border-t border-slate-700/50">
-                        <i class="fa-solid fa-sliders w-4 text-center text-slate-400"></i> Definições
+                        <i class="fa-solid fa-sliders w-4 text-center text-slate-400"></i> {{ __('nav.user.settings') }}
                     </a>
                     @endif
                     <div class="border-t border-slate-700/50">
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs text-rose-400 hover:bg-rose-500/10 transition">
-                                <i class="fa-solid fa-power-off w-4 text-center"></i> Terminar Sessão
+                                <i class="fa-solid fa-power-off w-4 text-center"></i> {{ __('nav.user.logout') }}
                             </button>
                         </form>
                     </div>

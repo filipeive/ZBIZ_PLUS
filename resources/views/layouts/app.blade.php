@@ -87,7 +87,7 @@
         <div class="flex items-center gap-2.5" style="color: #0f172a !important;">
             <span class="w-2.5 h-2.5 rounded-full animate-ping flex-shrink-0" style="background-color: #0f172a !important;"></span>
             <i class="fa-solid fa-headset text-sm" style="color: #0f172a !important;"></i>
-            <span style="color: #0f172a !important;"><strong style="color: #0f172a !important;">MODO SUPORTE TÉCNICO ATIVO:</strong> A operar na empresa <span class="underline font-black" style="color: #0f172a !important;">{{ $tenant?->name ?? 'Cliente' }}</span> (Filial: {{ $branch?->name ?? 'Sede' }}).</span>
+            <span style="color: #0f172a !important;"><strong style="color: #0f172a !important;">{{ __('layout.support.active') }}</strong> {{ __('layout.support.operating_on') }} <span class="underline font-black" style="color: #0f172a !important;">{{ $tenant?->name ?? __('layout.support.client') }}</span> ({{ __('layout.support.branch') }}: {{ $branch?->name ?? __('layout.support.main_branch') }}).</span>
         </div>
         <form method="POST" action="{{ route('owner.tenants.leave-impersonate') }}" class="inline">
             @csrf
@@ -95,7 +95,7 @@
                     style="background-color: #0f172a !important; color: #fde047 !important; border: 1px solid rgba(15, 23, 42, 0.4) !important;"
                     class="px-3.5 py-1.5 rounded-xl text-xs font-black hover:opacity-90 active:scale-95 transition flex items-center gap-1.5 shadow-md cursor-pointer">
                 <i class="fa-solid fa-right-from-bracket" style="color: #fde047 !important;"></i>
-                <span style="color: #fde047 !important;">Sair do Suporte &amp; Voltar ao Owner</span>
+                <span style="color: #fde047 !important;">{{ __('layout.support.leave') }}</span>
             </button>
         </form>
     </div>
@@ -135,18 +135,18 @@
                                 <i class="fa-solid fa-lock animate-pulse"></i>
                             </div>
                             <div>
-                                <strong class="font-black text-white text-xs sm:text-sm block">Acesso Operacional Expirado / Suspenso</strong>
-                                <span class="text-xs text-slate-400">A licença desta empresa expirou. O sistema está em modo de somente-leitura e novas vendas ou alterações estão bloqueadas.</span>
+                                <strong class="font-black text-white text-xs sm:text-sm block">{{ __('layout.license.expired_title') }}</strong>
+                                <span class="text-xs text-slate-400">{{ __('layout.license.expired_desc') }}</span>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 flex-shrink-0 w-full sm:w-auto">
                             <a href="{{ route('license.activate') }}" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs text-center transition shadow-md shadow-rose-900/30 flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-key"></i>
-                                <span>Activar Licença</span>
+                                <span>{{ __('layout.license.activate') }}</span>
                             </a>
                             <a href="https://wa.me/258862134230?text={{ rawurlencode('Olá Fdsmultiservices, a licença da empresa ' . ($tenant?->name ?? '') . ' expirou e pretendo efetuar o pagamento/renovação.') }}" target="_blank" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold text-xs text-center transition flex items-center justify-center gap-1.5">
                                 <i class="fa-brands fa-whatsapp text-emerald-400 text-sm"></i>
-                                <span>Suporte</span>
+                                <span>{{ __('layout.support_short') }}</span>
                             </a>
                         </div>
                     </div>
@@ -159,19 +159,19 @@
                             </div>
                             <div>
                                 <strong class="font-black text-white text-xs sm:text-sm block">
-                                    Atenção: A sua licença expira em {{ $licenseDaysRemaining }} {{ $licenseDaysRemaining === 1 ? 'dia' : 'dias' }} ({{ $tenant->license_expires_at->format('d/m/Y') }})
+                                    {{ __('layout.license.expiring_title', ['days' => $licenseDaysRemaining, 'unit' => trans_choice('layout.license.day', $licenseDaysRemaining), 'date' => $tenant->license_expires_at->format('d/m/Y')]) }}
                                 </strong>
-                                <span class="text-xs text-slate-400">Renove com antecedência para garantir a continuidade ininterrupta das vendas e emissão de talões.</span>
+                                <span class="text-xs text-slate-400">{{ __('layout.license.expiring_desc') }}</span>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 flex-shrink-0 w-full sm:w-auto">
                             <a href="https://wa.me/258862134230?text={{ rawurlencode('Olá Fdsmultiservices, pretendo renovar antecipadamente a licença da empresa ' . ($tenant?->name ?? '') . ' que expira em ' . $licenseDaysRemaining . ' dias.') }}" target="_blank" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs text-center transition shadow-md shadow-amber-900/30 flex items-center justify-center gap-1.5">
                                 <i class="fa-brands fa-whatsapp text-sm"></i>
-                                <span>Renovar no WhatsApp</span>
+                                <span>{{ __('layout.license.renew_whatsapp') }}</span>
                             </a>
                             <a href="{{ route('license.activate') }}" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs text-center transition flex items-center justify-center gap-1.5">
                                 <i class="fa-solid fa-key"></i>
-                                <span>Inserir Chave</span>
+                                <span>{{ __('layout.license.enter_key') }}</span>
                             </a>
                         </div>
                     </div>
@@ -184,14 +184,14 @@
                             </div>
                             <div>
                                 <strong class="font-bold text-white text-xs sm:text-sm block">
-                                    Aviso de Renovação: Licença ativa por mais {{ $licenseDaysRemaining }} dias (até {{ $tenant->license_expires_at->format('d/m/Y') }})
+                                    {{ __('layout.license.renew_notice', ['days' => $licenseDaysRemaining, 'date' => $tenant->license_expires_at->format('d/m/Y')]) }}
                                 </strong>
-                                <span class="text-xs text-slate-400">Contacte a equipa da Fdsmultiservices para emitir a renovação programada.</span>
+                                <span class="text-xs text-slate-400">{{ __('layout.license.renew_notice_desc') }}</span>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 flex-shrink-0 w-full sm:w-auto">
                             <a href="https://wa.me/258862134230?text={{ rawurlencode('Olá Fdsmultiservices, a licença da empresa ' . ($tenant?->name ?? '') . ' expira em ' . $tenant->license_expires_at->format('d/m/Y') . ' e gostaria de agendar a renovação.') }}" target="_blank" class="px-4 py-2 rounded-xl bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-300 border border-yellow-500/40 text-xs font-bold transition flex items-center gap-1.5">
-                                <i class="fa-brands fa-whatsapp"></i> Contactar Suporte
+                                <i class="fa-brands fa-whatsapp"></i> {{ __('layout.license.contact_support') }}
                             </a>
                         </div>
                     </div>
@@ -205,20 +205,20 @@
                 <footer class="mt-12 pt-6 pb-6 border-t border-slate-200/70 dark:border-slate-800/80 text-[11px] text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
                         <span class="font-bold text-slate-700 dark:text-slate-300">ZBIZ+</span>
-                        <span class="hidden sm:inline">· Enterprise Cloud & POS Suite</span>
+                        <span class="hidden sm:inline">· {{ __('layout.footer.tagline') }}</span>
                         <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-mono text-[10px] font-bold">v1.0.22</span>
                     </div>
 
                     <div class="flex flex-wrap items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
-                        <span class="hover:text-emerald-500 transition cursor-default" title="Desenvolvido por Fdsmultiservices">
-                            <i class="fa-solid fa-code text-[10px] text-emerald-500 mr-1"></i>Desenvolvido por <strong>Fdsmultiservices</strong>
+                        <span class="hover:text-emerald-500 transition cursor-default" title="{{ __('layout.footer.developed_by') }} Fdsmultiservices">
+                            <i class="fa-solid fa-code text-[10px] text-emerald-500 mr-1"></i>{{ __('layout.footer.developed_by') }} <strong>Fdsmultiservices</strong>
                         </span>
                         <span class="text-slate-300 dark:text-slate-700 hidden sm:inline">·</span>
-                        <a href="https://wa.me/258862134230" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-500 transition flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold" title="WhatsApp Suporte">
+                        <a href="https://wa.me/258862134230" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-500 transition flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold" title="{{ __('layout.footer.whatsapp_support') }}">
                             <i class="fa-brands fa-whatsapp text-xs"></i> (+258) 86 213 4230
                         </a>
                         <span class="text-slate-300 dark:text-slate-700 hidden sm:inline">·</span>
-                        <a href="mailto:fdsmultiservices@gmail.com" class="hover:text-emerald-500 transition flex items-center gap-1" title="Email de Suporte">
+                        <a href="mailto:fdsmultiservices@gmail.com" class="hover:text-emerald-500 transition flex items-center gap-1" title="{{ __('layout.footer.email_support') }}">
                             <i class="fa-solid fa-envelope text-[10px]"></i> fdsmultiservices@gmail.com
                         </a>
                     </div>
@@ -235,18 +235,18 @@
             <a href="{{ route('owner.tenants.index') }}" 
                class="flex flex-col items-center justify-center gap-1 py-1 px-2.5 rounded-xl transition {{ request()->routeIs('owner.tenants*') ? 'text-emerald-400 font-bold' : 'hover:text-slate-200' }}">
                 <i class="fa-solid fa-building-user text-lg"></i>
-                <span class="text-[10px]">Empresas</span>
+                <span class="text-[10px]">{{ __('layout.mobile.companies') }}</span>
             </a>
 
             <a href="{{ route('license.activate') }}" 
                class="flex flex-col items-center justify-center gap-1 py-1 px-2.5 rounded-xl transition {{ request()->routeIs('license*') ? 'text-emerald-400 font-bold' : 'hover:text-slate-200' }}">
                 <i class="fa-solid fa-key text-lg"></i>
-                <span class="text-[10px]">Licenças</span>
+                <span class="text-[10px]">{{ __('layout.mobile.licenses') }}</span>
             </a>
 
             <a href="{{ route('owner.tenants.index', ['status' => 'pending']) }}" 
                class="flex flex-col items-center justify-center -mt-5 bg-gradient-to-tr from-emerald-600 to-teal-500 text-white w-14 h-14 rounded-full shadow-lg shadow-emerald-500/40 border-4 border-slate-950 active:scale-95 transition-transform"
-               title="Pré-Registos & Empresas">
+               title="{{ __('layout.mobile.preregistrations_title') }}">
                 <i class="fa-solid fa-plus text-xl"></i>
                 <span class="text-[8px] font-black uppercase tracking-wider mt-0.5">SaaS</span>
             </a>
@@ -254,31 +254,31 @@
             <a href="{{ route('owner.cms.index') }}" 
                class="flex flex-col items-center justify-center gap-1 py-1 px-2.5 rounded-xl transition {{ request()->routeIs('owner.cms.*') ? 'text-emerald-400 font-bold' : 'hover:text-slate-200' }}">
                 <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
-                <span class="text-[10px]">CMS Site</span>
+                <span class="text-[10px]">{{ __('layout.mobile.cms_site') }}</span>
             </a>
 
             <a href="{{ route('users.index') }}" 
                class="flex flex-col items-center justify-center gap-1 py-1 px-2.5 rounded-xl transition {{ request()->routeIs('users.*') ? 'text-emerald-400 font-bold' : 'hover:text-slate-200' }}">
                 <i class="fa-solid fa-users-gear text-lg"></i>
-                <span class="text-[10px]">Contas</span>
+                <span class="text-[10px]">{{ __('layout.mobile.accounts') }}</span>
             </a>
         @else
             <a href="{{ route('dashboard.index') }}" 
                class="flex flex-col items-center justify-center gap-1 py-1 px-2.5 rounded-xl transition {{ request()->routeIs('dashboard*') ? 'text-emerald-400 font-bold' : 'hover:text-slate-200' }}">
                 <i class="fa-solid fa-chart-pie text-lg"></i>
-                <span class="text-[10px]">Início</span>
+                <span class="text-[10px]">{{ __('layout.mobile.home') }}</span>
             </a>
 
             <a href="{{ route('products.index') }}" 
                class="flex flex-col items-center justify-center gap-1 py-1 px-2.5 rounded-xl transition {{ request()->routeIs('products*') ? 'text-emerald-400 font-bold' : 'hover:text-slate-200' }}">
                 <i class="fa-solid fa-boxes-stacked text-lg"></i>
-                <span class="text-[10px]">Stock</span>
+                <span class="text-[10px]">{{ __('layout.mobile.stock') }}</span>
             </a>
 
             <!-- Botão Central de Ação Rápida: Ponto de Venda (PDV) -->
             <a href="{{ route('pos.index') }}" 
                class="flex flex-col items-center justify-center -mt-5 bg-gradient-to-tr from-emerald-600 to-teal-500 text-white w-14 h-14 rounded-full shadow-lg shadow-emerald-500/40 border-4 border-slate-950 active:scale-95 transition-transform"
-               title="Abrir PDV / Caixa">
+               title="{{ __('layout.mobile.open_pos_title') }}">
                 <i class="fa-solid fa-cash-register text-xl"></i>
                 <span class="text-[8px] font-black uppercase tracking-wider mt-0.5">PDV</span>
             </a>
@@ -286,16 +286,16 @@
             <a href="{{ route('sales.index') }}" 
                class="flex flex-col items-center justify-center gap-1 py-1 px-2.5 rounded-xl transition {{ request()->routeIs('sales*') ? 'text-emerald-400 font-bold' : 'hover:text-slate-200' }}">
                 <i class="fa-solid fa-file-invoice-dollar text-lg"></i>
-                <span class="text-[10px]">Vendas</span>
+                <span class="text-[10px]">{{ __('layout.mobile.sales') }}</span>
             </a>
         @endif
 
         <button @click="sidebarOpen = !sidebarOpen" 
                 type="button" 
                 class="flex flex-col items-center justify-center gap-1 py-1 px-2.5 rounded-xl transition hover:text-slate-200 cursor-pointer"
-                title="Abrir Menu Lateral">
+                title="{{ __('layout.mobile.open_menu_title') }}">
             <i class="fa-solid fa-bars-staggered text-lg"></i>
-            <span class="text-[10px]">Menu</span>
+            <span class="text-[10px]">{{ __('layout.mobile.menu') }}</span>
         </button>
     </nav>
 
