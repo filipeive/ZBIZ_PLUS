@@ -71,6 +71,12 @@ class StockManagerService
                 \App\Support\Inventory\StockAvailability::assertCanRemove($product, $quantity, $branchId, true);
             }
 
+            // 2.1: guardar o stock global ANTES do ajuste. Uma filial sem linha ainda herda
+            // o global (getStock/assertCanRemove fazem fallback), por isso uma nova linha de
+            // filial tem de partir do global de ANTES deste movimento e ser ajustada UMA só
+            // vez. Antes copiava-se o global JÁ decrementado e voltava-se a decrementar (dupla baixa).
+            $globalStockBeforeAdjust = (int) $product->stock_quantity;
+
             // Atualizar stock global do produto
             if ($type === 'out') {
                 $product->decrement('stock_quantity', $quantity);
@@ -91,7 +97,7 @@ class StockManagerService
                         'tenant_id'       => $tenantId,
                         'product_id'      => $productId,
                         'branch_id'       => $branchId,
-                        'stock_quantity'  => $product->stock_quantity,
+                        'stock_quantity'  => $globalStockBeforeAdjust,
                         'min_stock_level' => $product->min_stock_level ?? 5,
                     ]);
                 }

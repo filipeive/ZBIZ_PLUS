@@ -61,9 +61,12 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 
 ## 2. Integridade de dados
 
-### 2.1 Dupla baixa de stock na primeira venda de uma filial — NEEDS IMPROVEMENT · P0 · **requer aprovação**
-- **Verificado por execução:** stock 10, venda 2 → global 8, filial 6.
+### 2.1 Dupla baixa de stock na primeira venda de uma filial — IMPLEMENTED (ramo `feature/security-data-integrity`) · P0
+- **Antes (verificado por execução):** stock 10, venda 2 → global 8, filial 6.
 - **Local:** `app/Services/Inventory/StockManagerService.php` (`adjustStock`, criação de `ProductBranch` com o stock já decrementado).
+- **Correcção (2026-12-21):** a nova linha `ProductBranch` passa a nascer com o stock global de ANTES do movimento e é ajustada uma só vez (corrige também o simétrico nas entradas). A filial espelha o global na primeira operação; a semântica actual ("sem linha = herda o global") mantém-se, sem migração nem risco para tenants existentes. Resultado: stock 10, venda 2 → global 8, filial 8.
+- **Aceitação:** `tests/Feature/Core/MultiBranchStockTest.php` — dupla baixa na saída, simétrico na entrada, e filial com linha própria não afectada.
+- **Fora de âmbito (decisão D, lote próprio):** o modelo "filial nova começa a zero / alocação explícita" é uma mudança de modelo maior (quebra tenants de uma filial, exige backfill e reconciliação com 2.2) e fica planeado à parte, não foi feito aqui.
 
 ### 2.2 Dois caminhos de baixa de stock — NEEDS IMPROVEMENT · P1 · **requer aprovação**
 - `Product::updateStock()` não actualiza `product_branches`. Usado por cotações, pedidos, vendas manuais e API.

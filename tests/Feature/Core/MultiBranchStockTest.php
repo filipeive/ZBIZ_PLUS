@@ -110,4 +110,82 @@ class MultiBranchStockTest extends TestCase
         $this->assertEquals(35, $this->stockService->getStock($product->id, $this->branchMaputo->id));
         $this->assertEquals(15, $this->stockService->getStock($product->id, $this->branchMatola->id));
     }
+
+    /**
+     * 2.1: a primeira saída numa filial sem linha ProductBranch não pode descontar duas vezes.
+     * Antes: global 10, venda 2 → global 8, filial 6 (a linha nascia já com o global decrementado
+     * e voltava a decrementar). Esperado: global 8, filial 8 (a filial espelha o global).
+     */
+    public function test_first_out_movement_on_a_fresh_branch_does_not_double_decrement(): void
+    {
+        $product = Product::create([
+            'name'           => 'Sabão Azul',
+            'type'           => 'product',
+            'purchase_price' => 20.00,
+            'selling_price'  => 30.00,
+            'stock_quantity' => 10,
+        ]);
+
+        // Nenhuma linha ProductBranch ainda: a filial herda o global (10).
+        $this->assertNull(
+            ProductBranch::where('product_id', $product->id)->where('branch_id', $this->branchMatola->id)->first()
+        );
+        $this->assertEquals(10, $this->stockService->getStock($product->id, $this->branchMatola->id));
+
+        $this->stockService->adjustStock($product->id, 2, 'out', $this->branchMatola->id, null, 'Venda teste');
+
+        $this->assertEquals(8, (int) $product->fresh()->stock_quantity, 'stock global');
+        $this->assertEquals(8, $this->stockService->getStock($product->id, $this->branchMatola->id), 'stock da filial');
+        $this->assertEquals(
+            8,
+            (int) ProductBranch::where('product_id', $product->id)->where('branch_id', $this->branchMatola->id)->value('stock_quantity')
+        );
+    }
+
+    /**
+     * 2.1 (simétrico): a primeira ENTRADA numa filial sem linha também não pode contar a dobrar.
+     * Global 10 + entrada 5 → global 15, filial 15.
+     */
+    public function test_first_in_movement_on_a_fresh_branch_does_not_double_count(): void
+    {
+        $product = Product::create([
+            'name'           => 'Vela Grande',
+            'type'           => 'product',
+            'purchase_price' => 10.00,
+            'selling_price'  => 15.00,
+            'stock_quantity' => 10,
+        ]);
+
+        $this->stockService->adjustStock($product->id, 5, 'in', $this->branchMatola->id, null, 'Entrada teste');
+
+        $this->assertEquals(15, (int) $product->fresh()->stock_quantity, 'stock global');
+        $this->assertEquals(15, $this->stockService->getStock($product->id, $this->branchMatola->id), 'stock da filial');
+    }
+
+    /**
+     * Uma filial que JÁ tem linha própria (stock divergente do global) não é afectada:
+     * desconta só a sua linha, sem herdar o global.
+     */
+    public function test_out_movement_on_an_existing_branch_row_is_unaffected(): void
+    {
+        $product = Product::create([
+            'name'           => 'Açúcar 1kg',
+            'type'           => 'product',
+            'purchase_price' => 50.00,
+            'selling_price'  => 70.00,
+            'stock_quantity' => 100,
+        ]);
+
+        ProductBranch::create([
+            'product_id'     => $product->id,
+            'branch_id'      => $this->branchMatola->id,
+            'stock_quantity' => 20,
+            'min_stock_level'=> 5,
+        ]);
+
+        $this->stockService->adjustStock($product->id, 3, 'out', $this->branchMatola->id, null, 'Venda teste');
+
+        $this->assertEquals(97, (int) $product->fresh()->stock_quantity, 'stock global desce 3');
+        $this->assertEquals(17, $this->stockService->getStock($product->id, $this->branchMatola->id), 'filial 20 → 17');
+    }
 }
