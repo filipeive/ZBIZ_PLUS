@@ -48,6 +48,11 @@ class C11SyncResultTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Isolamento (Prioridade Zero): loopback real controlado (php -S 127.0.0.1).
+        // Autoriza pedidos reais só para esta classe; o default-deny mantém-se no resto.
+        Http::allowStrayRequests();
+
         $this->port = $this->freePort();
         $this->log = tempnam(sys_get_temp_dir(), 'c11s');
         $this->server = new Process(

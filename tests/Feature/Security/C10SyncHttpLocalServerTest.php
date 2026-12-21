@@ -51,6 +51,12 @@ class C10SyncHttpLocalServerTest extends TestCase
     {
         parent::setUp();
 
+        // Isolamento (Prioridade Zero): a suite bloqueia pedidos HTTP por omissão
+        // (preventStrayRequests). Este teste de SSRF/pinning precisa de pedidos reais
+        // a servidores php -S em 127.0.0.1 (loopback controlado), por isso autoriza-os
+        // só para esta classe. Nenhum serviço externo é contactado (.test → 127.0.0.1).
+        \Illuminate\Support\Facades\Http::allowStrayRequests();
+
         $this->port1 = $this->freePort();
         $this->port2 = $this->freePort();
         $this->log1 = tempnam(sys_get_temp_dir(), 'c10s1');

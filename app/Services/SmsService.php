@@ -23,6 +23,10 @@ class SmsService
      */
     public static function sendSms(string $to, string $message): array
     {
+        if (app()->environment('testing')) {
+            return [false, 'SMS disabled in the test environment.'];
+        }
+
         $apiKey = config('services.httpsms.key') ?: env('HTTPSMS_KEY') ?: env('HTTPSMS_API_KEY');
         $from   = config('services.httpsms.from') ?: env('HTTPSMS_FROM');
 

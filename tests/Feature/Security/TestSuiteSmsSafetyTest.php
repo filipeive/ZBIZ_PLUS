@@ -22,7 +22,9 @@ class TestSuiteSmsSafetyTest extends TestCase
     {
         [$sent, $message] = SmsService::sendSms('841234567', 'teste');
 
+        // A salvaguarda da Fase A recusa SMS em ambiente testing antes mesmo de olhar
+        // para as credenciais, por isso a mensagem é a do bloqueio de testing.
         $this->assertFalse($sent);
-        $this->assertStringContainsString('em falta', $message);
+        $this->assertStringContainsString('disabled in the test environment', $message);
     }
 }
