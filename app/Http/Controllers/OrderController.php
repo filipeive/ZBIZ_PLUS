@@ -12,6 +12,7 @@ use App\Models\DebtItem;
 use App\Models\StockMovement;
 use App\Http\Requests\StoreOrderRequest;
 use App\Services\OrderService;
+use App\Services\Sales\SalePricingService;
 use App\Models\Sale;
 use App\Models\CashShift;
 use Illuminate\Http\Request;
@@ -166,6 +167,33 @@ class OrderController extends Controller
                 if ($item['quantity'] <= 0 || $item['unit_price'] < 0) {
                     Log::error('Invalid item values', ['item' => $item]);
                     return back()->withErrors(['items' => "Quantidade e preço devem ser valores positivos."])->withInput();
+                }
+            }
+
+            // 2.4.5: o servidor é a autoridade de preço também nas encomendas. Linhas com
+            // produto usam o preço autorizado (promoção incluída); um preço diferente exige
+            // override_price + motivo. Linhas de texto livre mantêm o preço introduzido.
+            // O catch de ValidationException abaixo devolve os erros ao formulário.
+            $user = auth()->user();
+            $pricing = app(SalePricingService::class);
+            $pricingTenantId = current_tenant_id();
+            foreach ($items as $index => $item) {
+                if (!empty($item['product_id'])) {
+                    $product = Product::where('tenant_id', $pricingTenantId)->find($item['product_id']);
+                    if (!$product) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'items' => "Item #{$index}: produto inválido para esta empresa.",
+                        ]);
+                    }
+                    $resolved = $pricing->resolveUnitPrice(
+                        $product,
+                        $item['unit_price'] ?? null,
+                        $user,
+                        'items',
+                        $item['price_override_reason'] ?? null,
+                        'items'
+                    );
+                    $items[$index]['unit_price'] = (float) $resolved['price'];
                 }
             }
 
@@ -530,6 +558,29 @@ class OrderController extends Controller
             if (empty($itemData['product_id']) || empty($itemData['quantity']) || !isset($itemData['unit_price'])) {
                 return back()->withErrors(['items' => "Item #" . ($index + 1) . " com dados incompletos."])->withInput();
             }
+        }
+
+        // 2.4.5: preço autorizado pelo servidor (ver store()). Resolvido ANTES do try
+        // porque o catch abaixo é genérico; assim o ValidationException do pricing chega
+        // ao formulário como erro de campo em vez de virar uma mensagem genérica.
+        $user = auth()->user();
+        $pricing = app(SalePricingService::class);
+        foreach ($items as $index => $itemData) {
+            $product = Product::where('tenant_id', $order->tenant_id)->find($itemData['product_id']);
+            if (!$product) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'items' => "Item #" . ($index + 1) . ": produto inválido para esta empresa.",
+                ]);
+            }
+            $resolved = $pricing->resolveUnitPrice(
+                $product,
+                $itemData['unit_price'] ?? null,
+                $user,
+                'items',
+                $itemData['price_override_reason'] ?? null,
+                'items'
+            );
+            $items[$index]['unit_price'] = (float) $resolved['price'];
         }
 
         try {

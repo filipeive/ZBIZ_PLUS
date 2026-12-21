@@ -13,6 +13,7 @@ use App\Models\SaleItem;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\FinancialService;
+use App\Services\Sales\SalePricingService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -201,6 +202,9 @@ class DebtController extends Controller
             return redirect()->route('debts.show', $debt)
                 ->with('success', 'Dívida criada com sucesso!');
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Erro ao criar dívida: '.$e->getMessage());
@@ -218,6 +222,29 @@ class DebtController extends Controller
 
         if (empty($products) || ! is_array($products) || count($products) === 0) {
             throw new \Exception('Adicione pelo menos um produto');
+        }
+
+        // 2.4.5: o servidor é a autoridade de preço também nas vendas a crédito. Cada linha
+        // usa o preço autorizado do produto; um preço diferente exige override_price + motivo.
+        // O ValidationException propaga (store() faz rollback e rethrow) como erro de formulário.
+        $pricingUser = auth()->user();
+        $pricing = app(SalePricingService::class);
+        foreach ($products as $i => $p) {
+            $pricedProduct = Product::where('tenant_id', current_tenant_id())->find($p['product_id'] ?? null);
+            if (!$pricedProduct) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'products' => 'Produto inválido para esta empresa.',
+                ]);
+            }
+            $resolved = $pricing->resolveUnitPrice(
+                $pricedProduct,
+                $p['unit_price'] ?? null,
+                $pricingUser,
+                'products',
+                $p['price_override_reason'] ?? null,
+                'products'
+            );
+            $products[$i]['unit_price'] = (float) $resolved['price'];
         }
 
         $totalAmount = 0;
@@ -662,6 +689,28 @@ class DebtController extends Controller
                 ], 400);
             }
 
+            // 2.4.5: preço autorizado pelo servidor, antes de abrir a transacção, para o
+            // ValidationException propagar (rethrow abaixo) em vez de virar erro 500 genérico.
+            $pricingUser = auth()->user();
+            $pricing = app(SalePricingService::class);
+            foreach ($products as $i => $p) {
+                $pricedProduct = Product::where('tenant_id', current_tenant_id())->find($p['product_id'] ?? null);
+                if (!$pricedProduct) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'products' => 'Produto inválido para esta empresa.',
+                    ]);
+                }
+                $resolved = $pricing->resolveUnitPrice(
+                    $pricedProduct,
+                    $p['unit_price'] ?? null,
+                    $pricingUser,
+                    'products',
+                    $p['price_override_reason'] ?? null,
+                    'products'
+                );
+                $products[$i]['unit_price'] = (float) $resolved['price'];
+            }
+
             DB::beginTransaction();
 
             $totalAmount = 0;
@@ -722,6 +771,8 @@ class DebtController extends Controller
                 'redirect' => route('debts.show', $debt),
             ]);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Erro ao criar dívida de venda: '.$e->getMessage());
