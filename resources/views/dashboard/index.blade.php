@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Painel Principal')
-@section('page-title', 'Painel de Controlo')
+@section('title', __('nav.items.dashboard'))
+@section('page-title', __('dashboard.page_title'))
 
 @php
     $theme = tenant_theme();
     $isCashier = auth()->user()?->isCashier() && !auth()->user()?->isManager() && !auth()->user()?->isAdmin();
     $canViewFinancialDashboard = !$isCashier;
     $hour = (int) now()->format('H');
-    $greeting = $hour < 12 ? 'Bom dia' : ($hour < 18 ? 'Boa tarde' : 'Boa noite');
-    $firstName = explode(' ', trim(auth()->user()?->name ?? 'Operador'))[0];
+    $greeting = $hour < 12 ? __('dashboard.greeting.morning') : ($hour < 18 ? __('dashboard.greeting.afternoon') : __('dashboard.greeting.evening'));
+    $firstName = explode(' ', trim(auth()->user()?->name ?? __('dashboard.greeting.name_fallback')))[0];
 @endphp
 
 @section('content')
@@ -23,7 +23,7 @@
                     <i class="fa-solid {{ $theme['icon'] }} mr-1 text-emerald-600 dark:text-emerald-400"></i> {{ current_tenant()?->name ?? 'ZBIZ+' }}
                 </span>
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
-                    <i class="fa-solid fa-store mr-1"></i> {{ current_branch()?->name ?? 'Filial Ativa' }}
+                    <i class="fa-solid fa-store mr-1"></i> {{ current_branch()?->name ?? __('dashboard.header.active_branch_fallback') }}
                 </span>
                 <span class="text-[11px] text-slate-400 dark:text-slate-500 font-medium hidden sm:inline">
                     · {{ now()->locale('pt')->translatedFormat('d \d\e F, Y') }}
@@ -33,7 +33,7 @@
                 {{ $greeting }}, {{ $firstName }}
             </h1>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Resumo operacional de vendas, stock e liquidez em tempo real.
+                {{ __('dashboard.header.subtitle') }}
             </p>
         </div>
 
@@ -42,12 +42,12 @@
             @if(auth()->user()->isCashier() || auth()->user()->isManager() || auth()->user()->isAdmin())
             @if(tenant_has_feature('pos'))
             <a href="{{ route('pos.index') }}" class="px-4 py-2.5 rounded-2xl bg-tenant hover:bg-tenant-hover text-tenant-contrast font-bold text-xs shadow-sm shadow-tenant/20 transition flex items-center gap-2">
-                <i class="fa-solid fa-cash-register"></i> Terminal POS
+                <i class="fa-solid fa-cash-register"></i> {{ __('dashboard.actions.pos_terminal') }}
             </a>
             @endif
             @if(tenant_has_feature('sales'))
             <a href="{{ route('sales.manual-create') }}" class="px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 font-bold text-xs shadow-sm transition flex items-center gap-2">
-                <i class="fa-solid fa-file-invoice-dollar text-tenant-ink"></i> Registar Venda Manual
+                <i class="fa-solid fa-file-invoice-dollar text-tenant-ink"></i> {{ __('dashboard.actions.manual_sale') }}
             </a>
             @endif
             @if(!tenant_has_feature('pos'))
@@ -55,27 +55,27 @@
             @elseif(isset($openShift) && $openShift)
                 <div class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>Caixa aberto desde {{ \Carbon\Carbon::parse($openShift->opened_at)->format('H:i') }}</span>
+                    <span>{{ __('dashboard.actions.shift_open_since') }} {{ \Carbon\Carbon::parse($openShift->opened_at)->format('H:i') }}</span>
                 </div>
                 <a href="{{ route('pos.index', ['action' => 'close-shift']) }}" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-sm transition flex items-center gap-2">
-                    <i class="fa-solid fa-lock"></i> Fechar Caixa
+                    <i class="fa-solid fa-lock"></i> {{ __('dashboard.actions.close_shift') }}
                 </a>
             @else
                 <a href="{{ route('pos.index', ['action' => 'open-shift']) }}" class="px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-2">
-                    <i class="fa-solid fa-door-open"></i> Abrir Caixa
+                    <i class="fa-solid fa-door-open"></i> {{ __('dashboard.actions.open_shift') }}
                 </a>
             @endif
             @endif
 
             @if(auth()->user()->isStockManager() || auth()->user()->isManager() || auth()->user()->isAdmin())
             <a href="{{ route('products.create') }}" class="px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition flex items-center gap-2">
-                <i class="fa-solid fa-plus"></i> Novo Produto
+                <i class="fa-solid fa-plus"></i> {{ __('dashboard.actions.new_product') }}
             </a>
             @endif
 
             @if(auth()->user()->isStockManager())
             <a href="{{ route('stock-movements.index') }}" class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition flex items-center gap-2">
-                <i class="fa-solid fa-boxes-stacked"></i> Stock
+                <i class="fa-solid fa-boxes-stacked"></i> {{ __('dashboard.actions.stock') }}
             </a>
             @endif
         </div>
@@ -88,7 +88,7 @@
         <!-- Card 1: Valor Real do Negócio -->
         <div class="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Valor Real do Negócio</span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ __('dashboard.cards.business_value') }}</span>
                 <div class="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center text-base">
                     <i class="fa-solid fa-building-columns"></i>
                 </div>
@@ -98,7 +98,7 @@
                     {{ number_format($totalRealValue ?? 0, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
                 </div>
                 <div class="flex items-center gap-2 mt-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span>Capital em caixa + valores a receber</span>
+                    <span>{{ __('dashboard.cards.business_value_sub') }}</span>
                 </div>
             </div>
         </div>
@@ -107,7 +107,7 @@
         <!-- Card 2: Vendas de Hoje -->
         <div class="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Vendas de Hoje</span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ __('dashboard.cards.today_sales') }}</span>
                 <div class="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-base">
                     <i class="fa-solid fa-sack-dollar"></i>
                 </div>
@@ -120,7 +120,7 @@
                     <span class="font-bold tabular-nums text-emerald-600 dark:text-emerald-400 flex items-center">
                         <i class="fa-solid {{ $salesChangeIcon ?? 'fa-arrow-trend-up' }} mr-1"></i> {{ $salesChangePercent ?? 0 }}%
                     </span>
-                    <span class="text-slate-400">vs ontem</span>
+                    <span class="text-slate-400">{{ __('dashboard.cards.vs_yesterday') }}</span>
                 </div>
             </div>
         </div>
@@ -129,7 +129,7 @@
         <!-- Card 3: Faturação Mensal -->
         <div class="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total do Mês</span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ __('dashboard.cards.month_total') }}</span>
                 <div class="w-10 h-10 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center text-base">
                     <i class="fa-solid fa-chart-line"></i>
                 </div>
@@ -149,17 +149,17 @@
         <!-- Card 3: Artigos Vendidos Hoje -->
         <div class="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Artigos Vendidos Hoje</span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ __('dashboard.cards.items_sold_today') }}</span>
                 <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-base">
                     <i class="fa-solid fa-boxes-stacked"></i>
                 </div>
             </div>
             <div class="mt-4">
                 <div class="text-2xl sm:text-3xl font-extrabold font-heading tabular-nums text-slate-900 dark:text-white">
-                    {{ number_format($todayProductsSold ?? 0, 0, ',', '.') }} <span class="text-xs text-slate-400 font-normal">itens</span>
+                    {{ number_format($todayProductsSold ?? 0, 0, ',', '.') }} <span class="text-xs text-slate-400 font-normal">{{ __('dashboard.cards.items') }}</span>
                 </div>
                 <div class="flex items-center gap-2 mt-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span>Quantidade registada no turno do dia</span>
+                    <span>{{ __('dashboard.cards.items_sold_sub') }}</span>
                 </div>
             </div>
         </div>
@@ -169,7 +169,7 @@
         @if(auth()->user()->isAdmin() || auth()->user()->isSuperAdmin() || auth()->user()->isManager())
         <div class="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Lucro Real</span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ __('dashboard.cards.real_profit') }}</span>
                 <div class="w-10 h-10 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center text-base">
                     <i class="fa-solid fa-scale-balanced"></i>
                 </div>
@@ -179,7 +179,7 @@
                     {{ number_format($monthRealProfit ?? 0, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
                 </div>
                 <div class="flex items-center gap-2 mt-2 text-xs">
-                    <span class="text-slate-400">Margem Líquida:</span>
+                    <span class="text-slate-400">{{ __('dashboard.cards.net_margin') }}</span>
                     <span class="font-bold tabular-nums text-teal-600 dark:text-teal-400">{{ number_format($monthNetMargin ?? 0, 2, ',', '.') }}%</span>
                 </div>
             </div>
@@ -190,7 +190,7 @@
         <!-- Card 5: Contas a Receber (Fiados) -->
         <div class="bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">A Receber (Fiado)</span>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ __('dashboard.cards.receivable') }}</span>
                 <div class="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center text-base">
                     <i class="fa-solid fa-hand-holding-dollar"></i>
                 </div>
@@ -200,7 +200,7 @@
                     {{ number_format($accountsReceivable ?? 0, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
                 </div>
                 <div class="flex items-center gap-2 mt-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span>Total pendente em dívidas</span>
+                    <span>{{ __('dashboard.cards.receivable_sub') }}</span>
                 </div>
             </div>
         </div>
@@ -223,7 +223,7 @@
                 </h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400">{{ $chartScopeLabel ?? 'Desempenho diário de faturação' }}</p>
             </div>
-            <span class="text-xs font-bold px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl border border-slate-200 dark:border-slate-700">Últimos 7 Dias</span>
+            <span class="text-xs font-bold px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl border border-slate-200 dark:border-slate-700">{{ __('dashboard.chart.last_7_days') }}</span>
         </div>
         <div class="h-64">
             <canvas id="salesChart"></canvas>
@@ -239,12 +239,12 @@
                 <div class="flex items-center justify-between mb-5">
                     <div>
                         <h3 class="text-base font-black font-heading text-slate-900 dark:text-white flex items-center gap-2">
-                            <i class="fa-solid fa-receipt text-emerald-600 dark:text-emerald-400"></i> Vendas Recentes
+                            <i class="fa-solid fa-receipt text-emerald-600 dark:text-emerald-400"></i> {{ __('dashboard.table.title') }}
                         </h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Últimas transações registadas</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ __('dashboard.table.subtitle') }}</p>
                     </div>
                     <a href="{{ route('sales.index') }}" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition flex items-center gap-1.5">
-                        <span>Ver Todas</span>
+                        <span>{{ __('dashboard.table.see_all') }}</span>
                         <i class="fa-solid fa-arrow-right text-[10px]"></i>
                     </a>
                 </div>
@@ -253,12 +253,12 @@
                     <table class="w-full text-left text-xs border-separate border-spacing-y-1.5">
                         <thead>
                             <tr class="text-slate-400 dark:text-slate-500 uppercase text-[10px] tracking-wider font-bold">
-                                <th class="pb-2 px-3">Data / Hora</th>
-                                <th class="pb-2 px-3">Cliente</th>
-                                <th class="pb-2 px-3">Operador</th>
-                                <th class="pb-2 px-3">Pagamento</th>
-                                <th class="pb-2 px-3 text-right">Total (MT)</th>
-                                <th class="pb-2 px-3 text-center">Ações</th>
+                                <th class="pb-2 px-3">{{ __('dashboard.table.datetime') }}</th>
+                                <th class="pb-2 px-3">{{ __('dashboard.table.customer') }}</th>
+                                <th class="pb-2 px-3">{{ __('dashboard.table.operator') }}</th>
+                                <th class="pb-2 px-3">{{ __('dashboard.table.payment') }}</th>
+                                <th class="pb-2 px-3 text-right">{{ __('dashboard.table.total') }}</th>
+                                <th class="pb-2 px-3 text-center">{{ __('dashboard.table.actions') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y-0">
@@ -340,13 +340,13 @@
                                     <td class="py-3 px-3 rounded-r-2xl text-center whitespace-nowrap">
                                         <div class="flex items-center justify-center gap-1.5">
                                             <a href="{{ route('sales.show', $sale->id) }}" 
-                                               title="Ver Detalhes da Venda" 
+                                               title="{{ __('dashboard.table.view_details') }}" 
                                                class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 text-slate-600 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400 transition flex items-center justify-center">
                                                 <i class="fa-regular fa-eye text-xs"></i>
                                             </a>
                                             <a href="{{ route('sales.print', $sale->id) }}" 
                                                target="_blank" 
-                                               title="Imprimir Recibo" 
+                                               title="{{ __('dashboard.table.print_receipt') }}" 
                                                class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-500/10 text-slate-600 hover:text-sky-600 dark:text-slate-300 dark:hover:text-sky-400 transition flex items-center justify-center">
                                                 <i class="fa-solid fa-print text-xs"></i>
                                             </a>
@@ -358,7 +358,7 @@
                                 <tr>
                                     <td colspan="6" class="py-12 text-center text-slate-400">
                                         <i class="fa-solid fa-receipt text-3xl text-slate-300 dark:text-slate-700 mb-2"></i>
-                                        <p class="text-xs font-semibold">Nenhuma venda registada hoje.</p>
+                                        <p class="text-xs font-semibold">{{ __('dashboard.table.empty') }}</p>
                                     </td>
                                 </tr>
                             @endforelse
@@ -378,10 +378,10 @@
                 <div>
                     <div class="flex items-center justify-between mb-4">
                         <h3 class="text-base font-black font-heading text-slate-900 dark:text-white flex items-center gap-2">
-                            <i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Stock Baixo
+                            <i class="fa-solid fa-triangle-exclamation text-amber-500"></i> {{ __('dashboard.alerts.low_stock_title') }}
                         </h3>
                         <span class="text-xs font-bold text-amber-700 dark:text-amber-400 px-2.5 py-0.5 bg-amber-50 dark:bg-amber-500/10 rounded-lg border border-amber-200 dark:border-amber-500/30">
-                            {{ count($lowStockProducts ?? []) }} Alertas
+                            {{ count($lowStockProducts ?? []) }} {{ __('dashboard.alerts.alerts_suffix') }}
                         </span>
                     </div>
 
@@ -390,10 +390,10 @@
                             <div class="p-3 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between text-xs">
                                 <div class="min-w-0 pr-2">
                                     <div class="font-bold text-slate-900 dark:text-white truncate">{{ $prod->name }}</div>
-                                    <div class="text-[10px] text-slate-500 dark:text-slate-400">Mínimo: {{ $prod->min_stock_level }} un</div>
+                                    <div class="text-[10px] text-slate-500 dark:text-slate-400">{{ __('dashboard.alerts.minimum') }} {{ $prod->min_stock_level }} {{ __('dashboard.alerts.unit') }}</div>
                                 </div>
                                 <span class="font-black text-xs px-2 py-1 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20">
-                                    {{ $prod->stock_quantity }} un
+                                    {{ $prod->stock_quantity }} {{ __('dashboard.alerts.unit') }}
                                 </span>
                             </div>
                         @endforeach
@@ -401,7 +401,7 @@
                 </div>
 
                 <a href="{{ route('products.index') }}" class="mt-4 block text-center py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl border border-slate-200 dark:border-slate-700 transition">
-                    Gerir Catálogo Completo
+                    {{ __('dashboard.alerts.manage_catalog') }}
                 </a>
             </div>
             @endif
@@ -414,15 +414,15 @@
                 <div>
                     <div class="flex items-center justify-between mb-4">
                         <h3 class="text-base font-black font-heading text-slate-900 dark:text-white flex items-center gap-2">
-                            <i class="fa-solid fa-clock-rotate-left text-rose-500"></i> Alertas de Validade
+                            <i class="fa-solid fa-clock-rotate-left text-rose-500"></i> {{ __('dashboard.alerts.expiry_title') }}
                         </h3>
                         <div class="flex items-center gap-2">
                             <span class="text-xs font-bold text-rose-700 dark:text-rose-400 px-2.5 py-0.5 bg-rose-50 dark:bg-rose-500/10 rounded-lg border border-rose-200 dark:border-rose-500/30"
-                                  x-text="totalCount + ' Vencimentos'"></span>
+                                  x-text="totalCount + ' {{ __('dashboard.alerts.expirations') }}'"></span>
                             <button type="button"
                                     @click="toggleMute()"
-                                    :aria-label="muted ? 'Ativar som dos alertas' : 'Silenciar alertas'"
-                                    :title="muted ? 'Ativar som dos alertas' : 'Silenciar alertas'"
+                                    :aria-label="muted ? '{{ __('dashboard.alerts.unmute') }}' : '{{ __('dashboard.alerts.mute') }}'"
+                                    :title="muted ? '{{ __('dashboard.alerts.unmute') }}' : '{{ __('dashboard.alerts.mute') }}'"
                                     class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition flex items-center justify-center"
                                     aria-pressed="false"
                                     :aria-pressed="muted.toString()">
@@ -439,7 +439,7 @@
                                     <div class="text-[10px] text-slate-500 dark:text-slate-400">
                                         <span x-text="batch.expiry_date_formatted"></span>
                                         <template x-if="batch.batch_number">
-                                            • Lote: <span class="font-mono" x-text="batch.batch_number"></span>
+                                            • {{ __('dashboard.alerts.batch') }} <span class="font-mono" x-text="batch.batch_number"></span>
                                         </template>
                                     </div>
                                 </div>
@@ -450,7 +450,7 @@
                 </div>
 
                 <a href="{{ route('reports.low-stock') }}" class="mt-4 block text-center py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl border border-slate-200 dark:border-slate-700 transition">
-                    Relatório de Validades ANARME
+                    {{ __('dashboard.alerts.anarme_report') }}
                 </a>
             </div>
             @endif
@@ -476,10 +476,10 @@ document.addEventListener('DOMContentLoaded', () => {
     new Chart(ctx, {
         type: 'line',
         data: {
-            labels: chartData.labels && chartData.labels.length ? chartData.labels : ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+            labels: chartData.labels && chartData.labels.length ? chartData.labels : @json(__('dashboard.chart.days')),
             datasets: [
                 {
-                    label: 'Vendas (MT)',
+                    label: '{{ __('dashboard.chart.sales_series') }}',
                     data: salesSeries,
                     borderColor: '{{ $theme["hex"] }}',
                     backgroundColor: '{{ $theme["glow"] }}',
@@ -493,7 +493,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 },
                 @if(!($isCashier ?? false))
                 {
-                    label: 'Despesas (MT)',
+                    label: '{{ __('dashboard.chart.expenses_series') }}',
                     data: expensesSeries,
                     borderColor: '#f43f5e',
                     backgroundColor: 'rgba(244, 63, 94, 0.05)',

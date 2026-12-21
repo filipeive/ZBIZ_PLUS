@@ -50,7 +50,7 @@ Um middleware `SetLocale` após `IdentifyTenant` chama `app()->setLocale()` e `C
 
 1. ~~`lang/pt/validation.php` e `APP_LOCALE=pt` — elimina mistura de idiomas imediatamente.~~ **Feito (2026-12-21).**
 2. ~~Middleware `SetLocale` e selector no perfil.~~ **Feito (2026-12-21):** `SetLocale` no grupo web (após `IdentifyTenant`), precedência sessão → `users.locale` → `tenants.settings['locale']` → `config`; selector em `profile/edit` + rota pública `POST /locale`; idiomas em `config('app.supported_locales')`.
-3. Migração por módulo. **Em curso (2026-12-21):** feitos layout/menus (`partials/sidebar.blade.php` + `layouts/app.blade.php` → `nav.php`/`layout.php`) e a barra superior (`partials/topbar.blade.php` → `topbar.php`). A seguir: dashboard, POS, listagens, relatórios. **Regra:** guardar `&` como texto simples nos ficheiros de idioma (o `{{ }}` escapa-o); usar `&amp;` só com saída não escapada.
+3. Migração por módulo. **Em curso (2026-12-21):** feitos layout/menus (`partials/sidebar.blade.php` + `layouts/app.blade.php` → `nav.php`/`layout.php`), a barra superior (`partials/topbar.blade.php` → `topbar.php`) e o dashboard (`dashboard/index.blade.php` → `dashboard.php`). A seguir: POS, listagens, relatórios. **Regra:** guardar `&` como texto simples nos ficheiros de idioma (o `{{ }}` escapa-o); usar `&amp;` só com saída não escapada. A localização de datas (Carbon) ainda está pendente — ver §4.4.
 4. Teste de cobertura. **Feito (2026-12-21), base:** `tests/Feature/I18n/TranslationCoverageTest.php` garante paridade de chaves pt/en por ficheiro e resolução por locale; estender a cada módulo migrado.
 
 ## 5. Como adicionar um idioma
