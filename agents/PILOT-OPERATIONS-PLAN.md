@@ -23,7 +23,7 @@
 | 0.4 | Espaço livre na quota (backups locais de 7 dias) | cPanel → Disk Usage | por confirmar |
 | 0.5 | Uma máquina fora do alojamento para a cópia externa (o PC Linux do dono serve no piloto) | — | disponível |
 | 0.6 | **`SYNC_MODE=manual` no `.env` do servidor** antes de ligar o cron. O único agendamento existente é `zbiz:sync-push --auto` de 5 em 5 min, e no servidor central não deve percorrer as empresas | `grep -c '^SYNC_MODE=manual' .env` (conta, sem mostrar valores) | 🔒 por confirmar |
-| 0.7 | `TRUSTED_PROXIES` (P0-10): o servidor recebe o IP real do cliente? | ver §9 | por confirmar |
+| 0.7 | `TRUSTED_PROXIES` (P0-10): o servidor recebe o IP real do cliente? | ver §9 | parcialmente validado (2026-12-21); falta confirmação da HostGator sobre o achado Cloudflare |
 
 ## 1. Backup diário 🔒
 
@@ -194,5 +194,9 @@ python3 scripts/deploy/release_guard.py --target zbizplus --expect-site https://
   - **Hipótese provável:** `REMOTE_ADDR` é o IP real e `TRUSTED_PROXIES` vazio está correcto.
   - **Confirmação só de leitura:** em cPanel → Raw Access ou Visitors, os pedidos recentes devem mostrar IPs públicos variados, não `127.0.0.1` nem um IP fixo da HostGator.
   - **Se aparecer um IP fixo:** é um proxy interno. Nesse caso, `TRUSTED_PROXIES` deve ter **só** esse IP, nunca `*`.
-  - **Estado em 2026-12-21:** continua **NOT VERIFIED** — a hipótese acima não foi confirmada com o painel de Raw Access/Visitors nem com o fornecedor nesta sessão; só foram confirmados os dados de PHP/motor, que não dependem do cPanel → Visitors.
+  - **Investigação feita em 2026-12-21 (leitura, sem alterações):**
+    1. Uma chamada HTTPS de leitura ao servidor (mecanismo de uso único do `release_guard`) devolveu `REMOTE_ADDR` igual ao IP público real da ligação de teste (confirmado de forma independente via `api.ipify.org`), e nenhum dos cabeçalhos `X-Forwarded-For`, `X-Real-IP`, `CF-Connecting-IP` ou `Forwarded` esteve presente.
+    2. Leitura do log de acesso bruto do Apache (até 1000 linhas mais recentes, mesmo mecanismo) mostrou origens públicas variadas, sem nenhum IP interno/privado e sem um único IP de infraestrutura a concentrar o tráfego — à excepção do próprio IP de teste usado nas chamadas desta sessão.
+    3. **Achado a esclarecer:** o endereço IPv6 `2a06:98c0:3600::103` (14 ocorrências no log HTTPS) pertence ao bloco `2a06:98c0::/29`, publicado pela Cloudflare; é tecnicamente associável a tráfego de saída de Cloudflare Workers, o que **não prova** que o domínio esteja atrás de um proxy Cloudflare, mas também não permite excluir essa hipótese só com os meios locais.
+  - **Estado em 2026-12-21: PARCIALMENTE VALIDADO, não fechado.** Ligação directa Apache/PHP e diversidade de IPs confirmadas; ausência de qualquer proxy em **todos** os pedidos não está demonstrada por causa do achado Cloudflare acima. `TRUSTED_PROXIES` **mantém-se vazio** — não há evidência que justifique alterá-lo. **Próximo passo:** pergunta directa ao suporte da HostGator (sem partilhar credenciais), confirmando se existe alguma camada de proxy/CDN/Cloudflare entre o cliente e o Apache, e se `2a06:98c0:3600::103` pode gerar pedidos legítimos ao servidor. Só depois dessa resposta se pode marcar P0-10 como VERIFIED.
 - **CGNAT das operadoras móveis:** muitos clientes podem partilhar o mesmo IP público. Os limites por IP (30/min na API pública e 5/min nos pedidos de recuperação) podem afectar utilizadores legítimos atrás do mesmo IP. Os limites por número de telefone (3 envios em 15 min) e por OTP continuam a ser o controlo principal. Vigiar respostas 429 no piloto.

@@ -189,7 +189,7 @@
 2. **Backups diários, com cópia externa e uma reposição verificada em rotina** (P0-6). Uma reposição de ensaio pontual já foi feita ligada à publicação (§7); falta instalar a rotina.
 3. **Monitor de disponibilidade e alertas; logs `daily`/`warning`** (P0-7). Continua OPEN, sem configuração.
 4. **Chave SMS:** consultar o histórico e rodar a chave (P0-9). Continua NOT VERIFIED — não foi consultado o painel httpSMS nesta sessão.
-5. **IP real do cliente / `TRUSTED_PROXIES`:** confirmação só de leitura (P0-10). Continua pendente de confirmação com o fornecedor; ver hipótese documentada em `PILOT-OPERATIONS-PLAN.md` §9.
+5. **IP real do cliente / `TRUSTED_PROXIES`:** confirmação só de leitura (P0-10). **Parcialmente validado em 2026-12-21** — chamada de teste directa confirmou `REMOTE_ADDR` real e ausência de cabeçalhos de encaminhamento; o log de acesso mostrou origens públicas variadas, sem IP interno. **Não fechado:** um IPv6 do bloco publicado pela Cloudflare (`2a06:98c0:3600::103`) apareceu no log, sem se poder excluir uma camada de proxy/CDN; falta confirmação do suporte da HostGator. `TRUSTED_PROXIES` mantém-se vazio, sem alteração. Ver `PILOT-OPERATIONS-PLAN.md` §9.
 6. **Validação no servidor depois da publicação** (P0-11). **Parcialmente feito:** 34/34 verificações funcionais/segurança cobriram páginas, rotas, permissões, isolamento, API, POS/stock e revisões de stock (dentro de uma transacção revertida); **falta** a validação em browser real de SEC-14 no servidor e a validação específica de SEC-02/03/09/15/16 com cenários reais.
 7. **Aprovar a política de SEC-19** (opção B ou outra) e aceitar formalmente os riscos do §10. Continua sem decisão do dono.
 
@@ -264,7 +264,7 @@
 - [ ] Monitor de disponibilidade activo, com alerta testado (por exemplo, pausa ou falha simulada no monitor). Continua OPEN.
 - [ ] Logs `daily`, nível `warning`. Continua OPEN (configuração não aplicada no servidor).
 - [ ] Chave httpSMS: histórico consultado; rodada ou aceite por escrito. Continua NOT VERIFIED — não consultado nesta sessão.
-- [ ] `TRUSTED_PROXIES` confirmado (IP real visível). Continua pendente de confirmação com o fornecedor; hipótese documentada em `PILOT-OPERATIONS-PLAN.md` §9.
+- [ ] `TRUSTED_PROXIES` confirmado (IP real visível). **Parcialmente validado em 2026-12-21** (chamada de teste directa + leitura de logs); falta confirmação da HostGator sobre um IPv6 da Cloudflare observado no log. Ver `PILOT-OPERATIONS-PLAN.md` §9.
 - [ ] Política de SEC-19 aprovada e riscos do §10 aceites por escrito. Continua sem decisão do dono.
 - [ ] Empresa(s) do piloto identificadas, com subscrição activa e utilizadores criados pelo dono. Ainda não feito.
 - [ ] Procedimento de incidentes mínimo conhecido (C13-OPERATIONS §3.5) e contacto de suporte definido. Sem alteração.
