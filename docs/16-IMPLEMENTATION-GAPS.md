@@ -164,7 +164,8 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 ### 4.4 Português/Inglês — PARTIALLY IMPLEMENTED (ramo `feature/security-data-integrity`, 2026-12-21) · P1
 - Ver [09-I18N-AND-LOCALIZATION.md](09-I18N-AND-LOCALIZATION.md).
 - **Passo 1 (2026-12-21):** português é o idioma por omissão (`config/app.php`: `locale`/`fallback_locale` → `pt`) e as mensagens de validação saem em PT — `lang/pt/validation.php` (traduzido) e `lang/en/validation.php` (base do framework, para `en`). Elimina a mistura de idiomas (ecrã PT com erros em inglês). Aceitação: `tests/Feature/I18n/DefaultLocaleTest.php`.
-- Em falta (próximos lotes, ver doc 09 §4): middleware `SetLocale` + selector de idioma; migração dos textos das views por módulo (POS → layout/menus → relatórios); teste de cobertura de traduções.
+- **Passo 2 (2026-12-21):** troca de idioma em runtime. Middleware `SetLocale` (no grupo web, a seguir a `IdentifyTenant`) resolve o idioma por precedência: sessão `app_locale` (escolha explícita, vale para convidados) → `users.locale` → `tenants.settings['locale']` → `config('app.locale')`. Selector no perfil (`profile/edit`) + rota pública `POST /locale` (`LocaleController`), que guarda na sessão e persiste em `users.locale` (migração aditiva `2026_12_24_140000_add_locale_to_users_table`). Idiomas suportados em `config('app.supported_locales')`. Aceitação: `tests/Feature/I18n/LocaleSwitchTest.php`.
+- Em falta (próximos lotes, ver doc 09 §4): migração dos textos das ~196 views por módulo (POS → layout/menus → relatórios); teste de cobertura de traduções; aplicar fuso/formato do tenant na apresentação.
 
 ### 4.5 POS offline robusto — PARTIALLY IMPLEMENTED · P2
 - Fila em `localStorage`; sem Service Worker para o POS; sem aviso ao terminar sessão com vendas pendentes.

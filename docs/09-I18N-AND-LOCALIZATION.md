@@ -10,7 +10,7 @@
 | Views com `__()` / `@lang` | 5 de 198 (migração das views pendente) |
 | Locale por omissão | `pt` (`config/app.php`), corrigido no passo 1 |
 | Mensagens de validação | Em PT por omissão (`lang/pt/validation.php`); `en` tem a base do framework |
-| Selector de idioma | Não existe |
+| Selector de idioma | No perfil (`profile/edit`), via `POST /locale`; middleware `SetLocale` aplica (passo 2) |
 | Fuso horário | `UTC` fixo em `config/app.php`; Moçambique é UTC+2 |
 | Moeda | `tenants.currency` existe; as views escrevem "MT" à mão |
 | Formato numérico | 515 chamadas `number_format(…, ',', '.')`; componente `x-ui.money` existe mas é pouco usado |
@@ -49,7 +49,7 @@ Um middleware `SetLocale` após `IdentifyTenant` chama `app()->setLocale()` e `C
 ## 4. Ordem de execução recomendada
 
 1. ~~`lang/pt/validation.php` e `APP_LOCALE=pt` — elimina mistura de idiomas imediatamente.~~ **Feito (2026-12-21).**
-2. Middleware `SetLocale` e selector no perfil.
+2. ~~Middleware `SetLocale` e selector no perfil.~~ **Feito (2026-12-21):** `SetLocale` no grupo web (após `IdentifyTenant`), precedência sessão → `users.locale` → `tenants.settings['locale']` → `config`; selector em `profile/edit` + rota pública `POST /locale`; idiomas em `config('app.supported_locales')`.
 3. Migração por módulo, começando pelo POS (maior uso diário), depois layout e menus, depois relatórios.
 4. Teste que percorre as rotas principais em `en` e falha se encontrar um conjunto de palavras portuguesas comuns no HTML.
 

@@ -86,6 +86,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Idiomas Suportados
+    |--------------------------------------------------------------------------
+    |
+    | Códigos de idioma que a aplicação aceita (selector, middleware SetLocale).
+    | O rótulo é o nome apresentado ao utilizador. Para adicionar um idioma, ver
+    | docs/09-I18N-AND-LOCALIZATION.md §5.
+    |
+    */
+
+    'supported_locales' => [
+        'pt' => 'Português',
+        'en' => 'English',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Encryption Key
     |--------------------------------------------------------------------------
     |

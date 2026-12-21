@@ -30,6 +30,7 @@ use App\Http\Controllers\LicenseActivationController;
 use App\Http\Controllers\Owner\LandingCmsController;
 use App\Http\Controllers\Owner\TenantControlCenterController;
 use App\Http\Controllers\QuotationController;
+use App\Http\Controllers\LocaleController;
 
 
 
@@ -54,6 +55,9 @@ Route::post('/register', [RegisterController::class, 'register']);
 Route::get('/register/success', [RegisterController::class, 'showSuccess'])->name('register.success');
 // C11 §6: removida a rota pública /register/verify-admin (método inexistente desde cd175ec; a função
 // original era um oráculo público, sem limite, de uma palavra-passe administrativa global).
+
+// 4.4 (passo 2): troca de idioma da interface (pública: vale para convidados e autenticados).
+Route::post('/locale', [LocaleController::class, 'update'])->middleware('throttle:30,1')->name('locale.update');
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::post('/demo-login', [AuthController::class, 'demoLogin'])->name('demo.login');

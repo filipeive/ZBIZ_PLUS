@@ -421,6 +421,40 @@
                 </form>
             </div>
 
+            <!-- Idioma / Language -->
+            <div class="bg-slate-900/60 border border-slate-800/80 rounded-3xl p-6 shadow-xl backdrop-blur-xl">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-10 h-10 rounded-2xl bg-sky-500/15 text-sky-400 flex items-center justify-center text-lg shadow-inner">
+                        <i class="fa-solid fa-language"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-black font-heading text-white">{{ __('profile.language.title') }}</h4>
+                        <p class="text-xs text-slate-400 mt-0.5">{{ __('profile.language.help') }}</p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ route('locale.update') }}" class="flex flex-col sm:flex-row sm:items-end gap-3">
+                    @csrf
+                    <div class="flex-1">
+                        <label for="locale" class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">{{ __('profile.language.label') }}</label>
+                        <select id="locale"
+                                name="locale"
+                                class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs focus:ring-1 focus:ring-sky-500 focus:border-sky-500 transition">
+                            @foreach(config('app.supported_locales', []) as $code => $label)
+                                <option value="{{ $code }}" @selected(app()->getLocale() === $code)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        @error('locale')
+                            <p class="text-rose-400 text-xs mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <button type="submit"
+                            class="px-5 py-2.5 rounded-2xl bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold text-xs hover:bg-sky-500/30 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check"></i> {{ __('profile.language.save') }}
+                    </button>
+                </form>
+            </div>
+
             <!-- Zona de Perigo -->
             <div class="bg-rose-950/20 border border-rose-900/40 rounded-3xl p-6 shadow-xl backdrop-blur-xl">
                 <div class="flex items-center justify-between">

@@ -27,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\IdentifyTenant::class,
             \App\Http\Middleware\EnforceTenantRouteBindings::class,
+            \App\Http\Middleware\SetLocale::class,
         ]);
 
         $middleware->api(append: [
