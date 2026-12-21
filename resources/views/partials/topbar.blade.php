@@ -72,7 +72,7 @@
                     <div class="hidden lg:flex items-center gap-2 flex-shrink-0 min-w-0 mr-2">
                         <i class="fa-solid @yield('title-icon', 'fa-chart-pie') text-xs {{ $theme['text_accent'] }}"></i>
                         <h1 class="text-sm font-bold text-slate-700 dark:text-white font-heading whitespace-nowrap">
-                            @yield('page-title', 'Painel')
+                            @yield('page-title', __('topbar.page_title_default'))
                         </h1>
                     </div>
 
@@ -91,7 +91,7 @@
                                    @input="onSearchInput($event.target.value)"
                                    @keydown.escape="searchOpen = false; searchQuery = ''; searchResults = []"
                                    @keydown.slash.window.prevent="$el.focus()"
-                                   placeholder="Pesquisar produtos, vendas, clientes…"
+                                   placeholder="{{ __('topbar.search.placeholder') }}"
                                    autocomplete="off"
                                    class="w-full pl-9 pr-12 py-2 text-sm bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/50 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 dark:focus:border-emerald-500 transition-all duration-150">
 
@@ -119,31 +119,31 @@
                             <!-- Quick access (when empty) -->
                             <template x-if="searchQuery.length < 2">
                                 <div class="p-3">
-                                    <div class="text-[10px] font-bold uppercase text-slate-400 dark:text-slate-500 px-1 mb-2 tracking-wider">Acesso Rápido</div>
+                                    <div class="text-[10px] font-bold uppercase text-slate-400 dark:text-slate-500 px-1 mb-2 tracking-wider">{{ __('topbar.search.quick_access') }}</div>
                                     <div class="grid grid-cols-2 gap-1">
                                         <a href="{{ route('sales.create') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition font-medium">
                                             <span class="w-7 h-7 rounded-lg bg-tenant/10 text-tenant-ink flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-plus-circle text-xs"></i></span>
-                                            Nova Venda
+                                            {{ __('topbar.search.new_sale') }}
                                         </a>
                                         <a href="{{ route('products.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition font-medium">
                                             <span class="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-box-open text-xs"></i></span>
-                                            Produtos
+                                            {{ __('topbar.search.products') }}
                                         </a>
                                         <a href="{{ route('expenses.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition font-medium">
                                             <span class="w-7 h-7 rounded-lg bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-money-bill text-xs"></i></span>
-                                            Despesas
+                                            {{ __('topbar.search.expenses') }}
                                         </a>
                                         <a href="{{ route('reports.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition font-medium">
                                             <span class="w-7 h-7 rounded-lg bg-violet-100 dark:bg-violet-500/15 text-violet-600 dark:text-violet-400 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-chart-bar text-xs"></i></span>
-                                            Relatórios
+                                            {{ __('topbar.search.reports') }}
                                         </a>
                                         <a href="{{ route('debts.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition font-medium">
                                             <span class="w-7 h-7 rounded-lg bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-hand-holding-dollar text-xs"></i></span>
-                                            Fiados
+                                            {{ __('topbar.search.debts') }}
                                         </a>
                                         <a href="{{ route('stock-movements.index') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition font-medium">
                                             <span class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-boxes-stacked text-xs"></i></span>
-                                            Stock
+                                            {{ __('topbar.search.stock') }}
                                         </a>
                                     </div>
                                 </div>
@@ -152,7 +152,7 @@
                             <!-- Loading state -->
                             <div x-show="searchLoading && searchQuery.length >= 2" class="flex items-center justify-center gap-2 py-8 text-xs text-slate-400">
                                 <i class="fa-solid fa-circle-notch animate-spin text-tenant-ink"></i>
-                                <span>A pesquisar…</span>
+                                <span>{{ __('topbar.search.loading') }}</span>
                             </div>
 
                             <!-- Search results -->
@@ -161,8 +161,8 @@
                                     <template x-if="searchResults.length === 0">
                                         <div class="px-5 py-8 text-center">
                                             <i class="fa-solid fa-magnifying-glass text-2xl text-slate-300 dark:text-slate-600 mb-2"></i>
-                                            <p class="text-xs text-slate-400">Nenhum resultado para "<span x-text="searchQuery"></span>"</p>
-                                            <a :href="`{{ route('search.index') }}?q=${encodeURIComponent(searchQuery)}`" class="mt-2 inline-block text-xs text-tenant-ink font-bold hover:underline">Ver pesquisa completa →</a>
+                                            <p class="text-xs text-slate-400">{{ __('topbar.search.no_results') }} "<span x-text="searchQuery"></span>"</p>
+                                            <a :href="`{{ route('search.index') }}?q=${encodeURIComponent(searchQuery)}`" class="mt-2 inline-block text-xs text-tenant-ink font-bold hover:underline">{{ __('topbar.search.see_full') }}</a>
                                         </div>
                                     </template>
                                     <template x-for="(group, gIdx) in searchResults" :key="gIdx">
@@ -202,7 +202,7 @@
                                         <a :href="`{{ route('search.index') }}?q=${encodeURIComponent(searchQuery)}`"
                                            class="text-[11px] font-bold text-tenant-ink hover:underline flex items-center gap-1">
                                             <i class="fa-solid fa-magnifying-glass text-[10px]"></i>
-                                            Ver todos os resultados para "<span x-text="searchQuery"></span>"
+                                            {{ __('topbar.search.see_all_for') }} "<span x-text="searchQuery"></span>"
                                         </a>
                                     </div>
                                 </div>
@@ -220,12 +220,12 @@
                             <button @click="branchDropdown = !branchDropdown" type="button"
                                     class="hidden sm:flex items-center gap-1.5 h-9 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/60 text-xs text-slate-600 dark:text-slate-300 font-medium transition max-w-[130px]">
                                 <i class="fa-solid fa-store {{ $theme['text_accent'] }} text-[10px] flex-shrink-0"></i>
-                                <span class="truncate">{{ $branch?->name ?? 'Filial' }}</span>
+                                <span class="truncate">{{ $branch?->name ?? __('topbar.branch.fallback') }}</span>
                                 <i class="fa-solid fa-chevron-down text-[8px] text-slate-400 flex-shrink-0"></i>
                             </button>
                             <div x-show="branchDropdown" @click.away="branchDropdown = false" x-cloak
                                  class="absolute right-0 mt-1.5 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-2 z-50 space-y-0.5">
-                                <div class="px-2 py-1 text-[10px] uppercase font-bold text-slate-400 tracking-wider">Alternar Filial</div>
+                                <div class="px-2 py-1 text-[10px] uppercase font-bold text-slate-400 tracking-wider">{{ __('topbar.branch.switch') }}</div>
                                 @forelse($allTenantBranches as $tb)
                                     <form action="{{ route('branches.switch', $tb->id) }}" method="POST">
                                         @csrf
@@ -235,7 +235,7 @@
                                         </button>
                                     </form>
                                 @empty
-                                    <div class="px-3 py-2 text-xs text-slate-400">Sem filiais</div>
+                                    <div class="px-3 py-2 text-xs text-slate-400">{{ __('topbar.branch.none') }}</div>
                                 @endforelse
                             </div>
                         </div>
@@ -251,7 +251,7 @@
                         <div class="relative">
                             <button @click="notifOpen = !notifOpen; userMenuOpen = false; if(notifOpen) loadNotifCounts();" type="button"
                                     class="relative w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center transition border border-slate-200 dark:border-slate-700/60"
-                                    title="Notificações">
+                                    title="{{ __('topbar.notifications.title') }}">
                                 <i class="fa-solid fa-bell text-sm"></i>
                                 <span x-show="(unreadNotifCount + (lowStockCount > 0 ? 1 : 0)) > 0"
                                       class="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center leading-none shadow-xs"
@@ -260,12 +260,12 @@
                             <div x-show="notifOpen" @click.away="notifOpen = false" x-cloak
                                  class="absolute right-0 mt-1.5 w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden">
                                 <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                                    <span class="text-xs font-bold text-slate-700 dark:text-white">Notificações</span>
+                                    <span class="text-xs font-bold text-slate-700 dark:text-white">{{ __('topbar.notifications.title') }}</span>
                                     <div class="flex items-center gap-2">
                                         <button x-show="unreadNotifCount > 0" @click="markAllNotificationsRead()" type="button" class="text-[10px] text-blue-600 dark:text-blue-400 font-semibold hover:underline">
-                                            Marcar Lidas
+                                            {{ __('topbar.notifications.mark_read') }}
                                         </button>
-                                        <a href="{{ route('notifications.index') }}" class="text-[10px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">Central</a>
+                                        <a href="{{ route('notifications.index') }}" class="text-[10px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">{{ __('topbar.notifications.center') }}</a>
                                     </div>
                                 </div>
                                 <div class="divide-y divide-slate-100 dark:divide-slate-800 max-h-72 overflow-y-auto">
@@ -291,19 +291,19 @@
                                                     <i class="fa-solid fa-triangle-exclamation text-xs"></i>
                                                 </div>
                                                 <div>
-                                                    <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Stock Baixo & Validade</div>
-                                                    <div class="text-[11px] text-slate-500 mt-0.5" x-text="lowStockCount + ' produto(s) a expirar ou em baixo stock'"></div>
+                                                    <div class="text-xs font-bold text-slate-700 dark:text-slate-200">{{ __('topbar.notifications.low_stock_title') }}</div>
+                                                    <div class="text-[11px] text-slate-500 mt-0.5" x-text="lowStockCount + ' {{ __('topbar.notifications.low_stock_items') }}'"></div>
                                                 </div>
                                             </a>
                                             <div x-show="lowStockCount === 0 && unreadNotifCount === 0" class="px-4 py-6 text-center">
                                                 <i class="fa-solid fa-circle-check text-xl text-emerald-500 mb-1"></i>
-                                                <p class="text-xs text-slate-400">Sem notificações pendentes!</p>
+                                                <p class="text-xs text-slate-400">{{ __('topbar.notifications.none_pending') }}</p>
                                             </div>
                                         </div>
                                     </template>
                                 </div>
                                 <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                                    <a href="{{ route('notifications.index') }}" class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline">Ver todas as notificações →</a>
+                                    <a href="{{ route('notifications.index') }}" class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline">{{ __('topbar.notifications.see_all') }}</a>
                                 </div>
                             </div>
                         </div>
@@ -317,14 +317,14 @@
                         @if($isTrialAccount && $trialDaysLeft !== null)
                             <a href="{{ route('profile.edit') }}" 
                                class="flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-bold transition shadow-xs {{ $trialDaysLeft <= 3 ? 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20' : ($trialDaysLeft <= 7 ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20') }}"
-                               title="Plano de Teste: {{ $trialDaysLeft }} dia(s) restante(s). Clique para ver detalhes e ativar licença.">
+                               title="{{ __('topbar.trial.badge_title', ['days' => $trialDaysLeft]) }}">
                                 <span class="relative flex h-2 w-2">
                                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 {{ $trialDaysLeft <= 3 ? 'bg-rose-500' : ($trialDaysLeft <= 7 ? 'bg-amber-500' : 'bg-emerald-500') }}"></span>
                                     <span class="relative inline-flex rounded-full h-2 w-2 {{ $trialDaysLeft <= 3 ? 'bg-rose-500' : ($trialDaysLeft <= 7 ? 'bg-amber-500' : 'bg-emerald-500') }}"></span>
                                 </span>
                                 <i class="fa-solid fa-clock-rotate-left text-[11px]"></i>
-                                <span class="hidden sm:inline">Teste:</span>
-                                <span>{{ $trialDaysLeft > 0 ? $trialDaysLeft . ($trialDaysLeft == 1 ? ' dia' : ' dias') : 'Expirado' }}</span>
+                                <span class="hidden sm:inline">{{ __('topbar.trial.label') }}</span>
+                                <span>{{ $trialDaysLeft > 0 ? $trialDaysLeft . ' ' . trans_choice('layout.license.day', $trialDaysLeft) : __('topbar.trial.expired') }}</span>
                             </a>
                         @endif
 
@@ -332,7 +332,7 @@
                         @if(!$isOwnerConsole && tenant_has_feature('pos') && (auth()->user()->isCashier() || auth()->user()->isManager() || auth()->user()->isAdmin() || auth()->user()->hasPermission('create_sales')))
                         <a href="{{ route('pos.index') }}"
                            class="flex items-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-xl bg-tenant hover:bg-tenant-hover text-tenant-contrast text-xs font-bold transition shadow-sm shadow-tenant/20 flex-shrink-0"
-                           title="Frente de Caixa (POS)">
+                           title="{{ __('nav.items.pos') }}">
                             <i class="fa-solid fa-cash-register text-xs"></i>
                             <span class="inline">POS</span>
                         </a>
@@ -349,11 +349,11 @@
                                 </div>
                                 <!-- Name + plan — hidden on small screens -->
                                 <div class="hidden md:block text-left min-w-0">
-                                    <div class="text-xs font-bold text-slate-700 dark:text-white leading-none truncate max-w-[100px]">{{ Str::words(auth()->user()?->name ?? 'Utilizador', 1, '') }}</div>
+                                    <div class="text-xs font-bold text-slate-700 dark:text-white leading-none truncate max-w-[100px]">{{ Str::words(auth()->user()?->name ?? __('nav.user.fallback'), 1, '') }}</div>
                                     <div class="flex items-center gap-1 mt-0.5">
                                         <i class="fa-solid {{ $isTrialAccount ? 'fa-clock-rotate-left' : ($subscription?->plan?->name ? 'fa-crown' : 'fa-circle-dot') }} text-[8px] {{ $isTrialAccount ? ($trialDaysLeft <= 3 ? 'text-rose-500' : ($trialDaysLeft <= 7 ? 'text-amber-500' : 'text-emerald-500')) : $theme['text_accent'] }}"></i>
                                         <span class="text-[10px] text-slate-400 font-medium leading-none truncate">
-                                            {{ $isTrialAccount ? ('Teste ' . ($trialDaysLeft > 0 ? $trialDaysLeft . 'd' : 'exp.')) : ($subscription?->plan?->name ?? 'Activo') }}
+                                            {{ $isTrialAccount ? (__('topbar.user.trial_short') . ' ' . ($trialDaysLeft > 0 ? $trialDaysLeft . 'd' : __('topbar.user.expired_short'))) : ($subscription?->plan?->name ?? __('topbar.user.active')) }}
                                         </span>
                                     </div>
                                 </div>
@@ -385,21 +385,21 @@
                                             <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl border {{ $trialDaysLeft <= 3 ? 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400' : ($trialDaysLeft <= 7 ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400') }} w-full">
                                                 <div class="flex items-center gap-1.5 text-[11px] font-bold truncate">
                                                     <i class="fa-solid fa-clock-rotate-left text-[10px] flex-shrink-0"></i>
-                                                    <span class="truncate">{{ $trialDaysLeft > 0 ? 'Teste: ' . $trialDaysLeft . ($trialDaysLeft == 1 ? ' dia' : ' dias') : 'Teste Expirado' }}</span>
+                                                    <span class="truncate">{{ $trialDaysLeft > 0 ? __('topbar.trial.label') . ' ' . $trialDaysLeft . ' ' . trans_choice('layout.license.day', $trialDaysLeft) : __('topbar.trial.expired_full') }}</span>
                                                 </div>
-                                                <a href="{{ route('license.activate') }}" class="text-[10px] underline font-extrabold hover:opacity-80 flex-shrink-0">Activar</a>
+                                                <a href="{{ route('license.activate') }}" class="text-[10px] underline font-extrabold hover:opacity-80 flex-shrink-0">{{ __('topbar.trial.activate') }}</a>
                                             </div>
                                         </div>
                                         @else
                                         <div class="mt-2.5 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border {{ $theme['badge'] }} w-fit">
                                             <i class="fa-solid fa-crown text-[10px]"></i>
-                                            <span class="text-[11px] font-bold">{{ $subscription?->plan?->name ?? 'Plano Activo' }}</span>
+                                            <span class="text-[11px] font-bold">{{ $subscription?->plan?->name ?? __('topbar.user.plan_active') }}</span>
                                         </div>
                                         @endif
                                     @else
                                     <div class="mt-2.5 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border {{ $theme['badge'] }} w-fit">
                                         <i class="fa-solid fa-building-shield text-[10px]"></i>
-                                        <span class="text-[11px] font-bold">Owner Console</span>
+                                        <span class="text-[11px] font-bold">{{ __('topbar.user.owner_console') }}</span>
                                     </div>
                                     @endif
                                 </div>
@@ -417,13 +417,13 @@
                                     <a href="{{ route('profile.edit') }}" @click="userMenuOpen = false"
                                        class="flex items-center gap-3 px-4 py-2.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-white transition">
                                         <i class="fa-solid fa-user-circle w-4 text-center text-slate-400"></i>
-                                        <span>Perfil & Conta</span>
+                                        <span>{{ __('nav.user.profile_account') }}</span>
                                     </a>
                                     @if(!$isOwnerConsole && auth()->user()->isAdmin())
                                     <a href="{{ route('admin.settings') }}" @click="userMenuOpen = false"
                                        class="flex items-center gap-3 px-4 py-2.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-white transition">
                                         <i class="fa-solid fa-sliders w-4 text-center text-slate-400"></i>
-                                        <span>Definições</span>
+                                        <span>{{ __('nav.user.settings') }}</span>
                                     </a>
                                     @endif
                                 </div>
@@ -435,7 +435,7 @@
                                         <div class="flex items-center gap-2">
                                             <i x-show="isDarkMode" class="fa-solid fa-sun text-amber-400 w-4 text-center"></i>
                                             <i x-show="!isDarkMode" class="fa-solid fa-moon text-indigo-500 w-4 text-center"></i>
-                                            <span x-text="isDarkMode ? 'Mudar para Modo Claro' : 'Mudar para Modo Escuro'"></span>
+                                            <span x-text="isDarkMode ? '{{ __('topbar.theme.to_light') }}' : '{{ __('topbar.theme.to_dark') }}'"></span>
                                         </div>
                                         <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-400 font-mono">T</span>
                                     </button>
@@ -448,7 +448,7 @@
                                         <button type="submit"
                                                 class="w-full flex items-center gap-3 px-4 py-2.5 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition font-medium">
                                             <i class="fa-solid fa-power-off w-4 text-center"></i>
-                                            <span>Terminar Sessão</span>
+                                            <span>{{ __('nav.user.logout') }}</span>
                                         </button>
                                     </form>
                                 </div>

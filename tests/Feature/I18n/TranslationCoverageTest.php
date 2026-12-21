@@ -35,6 +35,7 @@ class TranslationCoverageTest extends TestCase
             ['profile.php'],
             ['nav.php'],
             ['layout.php'],
+            ['topbar.php'],
         ];
     }
 
