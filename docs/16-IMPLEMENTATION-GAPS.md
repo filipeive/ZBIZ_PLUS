@@ -112,8 +112,10 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 - Conta resolvida pelo tenant e filial da venda; sem conta → erro e nada lançado; idempotente e atómico por venda; guarda contra lançamentos entre tenants. Comando não executado fora de testes.
 - **NEEDS VALIDATION** antes de executar em produção: auditoria SQL em `docs/sql/financial-reconciliation-audit.sql` (contas e lançamentos sem tenant, ver 2.4.6).
 
-### 2.4.7 Empresas e filiais sem contas financeiras — NEEDS IMPROVEMENT · P1 · **requer aprovação**
-- A consola do dono e a criação de filiais não criam contas. Desde o C5, as vendas nessas empresas ou filiais não geram recebimento (erro no log). As migrações 04_15 e 04_28 criam contas sem tenant em instalações novas. Proposta em `docs/PRODUCTION-FINANCIAL-RECONCILIATION-REPORT.md` §6.
+### 2.4.7 Empresas e filiais sem contas financeiras — PARTIALLY IMPLEMENTED (ramo `feature/security-data-integrity`, 2026-12-21) · P1
+- Antes: a consola do dono e a criação de filiais não criavam contas; desde o C5 as vendas nessas empresas/filiais não geravam recebimento (erro no log). Proposta em `docs/PRODUCTION-FINANCIAL-RECONCILIATION-REPORT.md` §6.
+- Correcção (código, sem mexer em dados de produção): `TenantFinancialAccountProvisioner::ensureDefaults(tenant, branch)` — `firstOrCreate` idempotente de `caixa-principal` e `carteira-movel` por `(tenant_id, branch_id, slug)`, saldo 0, sem tocar em contas existentes. Ligado à consola do dono (`TenantControlCenterController::store`) e à criação de filiais (`BranchController::store`). Comando `finances:ensure-accounts {--tenant=} {--force}` para instalações já existentes (só leitura por omissão; cria apenas com `--force`). Aceitação: `tests/Feature/Financial/EnsureFinancialAccountsTest.php`.
+- **Em falta (alteração de dados em produção, requer autorização própria):** correr `finances:ensure-accounts --force` em produção; desactivar (nunca apagar) as contas sem tenant #1/#2/#3 que cumprem as 4 condições do §6.4; índice único `(tenant_id, branch_id, slug)` após consulta de duplicados; tornar inactivas as inserções sem tenant das migrações 04_15/04_28 para instalações novas. Validar em MySQL 5.7.
 
 ### 2.4.8 Migração de idempotência com data futura — NEEDS IMPROVEMENT · P3 · **requer aprovação**
 - Recomenda-se renomear `2026_12_20_100000` para `2026_12_19_120000` antes do merge (§7 do relatório C7).

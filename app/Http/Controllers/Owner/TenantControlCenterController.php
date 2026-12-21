@@ -123,6 +123,10 @@ class TenantControlCenterController extends Controller
                 'is_active' => true,
             ]);
 
+            // 2.4.7: a empresa criada aqui tinha de ter contas financeiras, senão as vendas
+            // não lançam no razão. Provisionamento idempotente das contas por omissão.
+            app(\App\Services\Financial\TenantFinancialAccountProvisioner::class)->ensureDefaults($tenant, $branch);
+
             $adminRole = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
 
             User::create([

@@ -79,6 +79,12 @@ class BranchController extends Controller
             'is_active'  => $request->boolean('is_active', true),
         ]);
 
+        // 2.4.7: uma filial nova tinha de ter contas financeiras, senão as vendas nessa filial
+        // não lançam no razão. Provisionamento idempotente das contas por omissão.
+        if ($tenant ??= \App\Models\Tenant::find($tenantId)) {
+            app(\App\Services\Financial\TenantFinancialAccountProvisioner::class)->ensureDefaults($tenant, $branch);
+        }
+
         return redirect()->route('branches.index')->with('success', "Filial '{$branch->name}' registada com sucesso!");
     }
 
