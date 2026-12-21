@@ -109,6 +109,16 @@ class TemporaryPassword extends Model
         return $has ??= \Illuminate\Support\Facades\Schema::hasColumn('temporary_passwords', 'used_at');
     }
 
+    /**
+     * Coluna com o momento em que a senha foi usada. Em instalações já migradas é `used_at`;
+     * nas que ainda não têm essa coluna recorre-se a `updated_at` como aproximação, para que
+     * consultas (ex.: a limpeza agendada) nunca refiram uma coluna inexistente.
+     */
+    public static function usedTimestampColumn(): string
+    {
+        return self::hasUsedAtColumn() ? 'used_at' : 'updated_at';
+    }
+
     public function getExpirationStatusAttribute(): string
     {
         if ($this->is_used) {

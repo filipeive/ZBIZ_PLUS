@@ -35,10 +35,15 @@ class CleanupExpiredTemporaryPasswords extends Command
 
         $this->info("Cleaning up expired temporary passwords older than {$days} days...");
 
-        $deletedCount = TemporaryPassword::where('expires_at', '<', now()->subDays($days))
-                                        ->orWhere(function($query) use ($days) {
-                                            $query->where('used', true)
-                                                  ->where('used_at', '<', now()->subDays($days));
+        $cutoff = now()->subDays($days);
+        // A coluna booleana é `is_used` (não `used`) e a data de uso é `used_at` só após a
+        // migração respectiva; `usedTimestampColumn()` recorre a `updated_at` onde ela falta.
+        $usedColumn = TemporaryPassword::usedTimestampColumn();
+
+        $deletedCount = TemporaryPassword::where('expires_at', '<', $cutoff)
+                                        ->orWhere(function ($query) use ($cutoff, $usedColumn) {
+                                            $query->where('is_used', true)
+                                                  ->where($usedColumn, '<', $cutoff);
                                         })
                                         ->delete();
 

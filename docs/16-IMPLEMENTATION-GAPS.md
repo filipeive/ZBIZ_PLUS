@@ -80,7 +80,8 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 - Detalhe: `docs/POS-PRECOS-E-DESCONTOS.md`.
 - **Cotações (2026-12-21):** `QuotationController::store` passou a ser autoridade de preço/desconto como o POS — linhas com produto usam o preço autorizado (promoção incluída), um preço diferente exige `override_price` + motivo, descontos exigem `apply_discount` e não excedem a linha; linhas de texto livre (sem produto) mantêm o preço introduzido. Aceitação: `tests/Feature/Sales/QuotationPricingAuthorizationTest.php`.
 - **Encomendas e vendas a crédito (2026-12-21):** `OrderController` (`store`/`update`) e `DebtController` (`createProductDebt` via `store`, e `storeFromSale`) passaram a resolver o preço no servidor como o POS — linhas com produto usam o preço autorizado, um preço diferente exige `override_price` + motivo; produto de outra empresa é recusado. As encomendas não têm desconto por linha, por isso só se autoriza o preço. Aceitação: `tests/Feature/Sales/OrderPricingAuthorizationTest.php`, `tests/Feature/Sales/DebtPricingAuthorizationTest.php`.
-- Em falta: API v1 resolve o tenant por `user->tenant_id`; desconto pós-venda via API não sincroniza o razão financeiro (já não sincronizava). A persistência do motivo/auditoria do override (cotações, encomendas e dívidas) precisaria de colunas próprias (migração) e fica para esse lote.
+- API v1: a venda (`Api\V1\SaleController`) já é autoridade de preço no servidor. Os endpoints v1 de encomenda e dívida **não** confiam em preços de produto do cliente — `Api\V1\OrderController::store` é um stub (não persiste itens nem preço) e `Api\V1\DebtController::store` só aceita um `total_amount` de dívida em dinheiro (sem base em produtos, como a dívida-dinheiro do web); resolver o tenant por `user->tenant_id` é o comportamento **seguro** (um utilizador normal não sobrepõe o tenant por header — ver `IdentifyTenant`).
+- Em falta: desconto pós-venda via API não sincroniza o razão financeiro (já não sincronizava). A persistência do motivo/auditoria do override (cotações, encomendas e dívidas) precisaria de colunas próprias (migração) e fica para esse lote.
 
 ### 2.4.1 Pagamento insuficiente aceite em silêncio — IMPLEMENTED (ramo `feature/security-data-integrity`, C3) · P0
 - POS, offline, venda manual e API v1 validam o valor pago contra o total do servidor (422 se insuficiente; entrada a crédito ≤ total). Passagem de/para crédito pela edição/API recusada. API v1 passa a lançar recebimentos e dívidas. Ver `docs/PAGAMENTOS-E-RAZAO-FINANCEIRO.md`.
@@ -121,12 +122,11 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 
 ## 3. Fluxos funcionais
 
-### 3.1 Senhas temporárias — PARTIALLY IMPLEMENTED · P1 · **NEEDS VALIDATION**
-- **Esquema no repositório:** `user_id, password, expires_at, is_used, created_by`.
-- **Modelo/código:** escreve `token`, `password_hash`, `used_at`, e em alguns sítios `used`.
-- **Efeito numa instalação nova:** reset de senha pelo admin falha (erro capturado, HTTP 500 JSON); invalidação de senhas e desactivação de utilizador falhavam com SQL. As chamadas com `used` foram corrigidas para `is_used`; `createForUser()` continua incompatível.
-- **Por validar:** o esquema da base de produção, que pode vir do ReproSys.
-- **Proposta:** migração aditiva com `hasColumn` (adicionar `token`, `password_hash`, `used_at` nulos; tornar `password` nulo).
+### 3.1 Senhas temporárias — IMPLEMENTED (ramo `feature/security-data-integrity`) · P1 · **esquema de produção por validar**
+- **Esquema no repositório:** `user_id, password, expires_at, is_used, created_by` + `used_at` (migração aditiva `2026_12_21_100000_add_used_at_to_temporary_passwords_table`).
+- **Modelo/código:** `TemporaryPassword` alinhado com o esquema real (`password`, `is_used`, `used_at`), com `password_hash` como alias de leitura. `createForUser()`, `markAsUsed()` e consultas usam `is_used`/`used_at` com guarda `hasUsedAtColumn()` para instalações ainda não migradas.
+- **Correcção 2026-12-21:** a limpeza agendada `passwords:cleanup` consultava a coluna inexistente `used` (devia ser `is_used`) e `used_at` sem guarda — falhava com erro SQL no esquema real. Passou a usar `is_used` e `TemporaryPassword::usedTimestampColumn()` (recorre a `updated_at` onde `used_at` falta). Aceitação: `tests/Feature/Auth/CleanupExpiredTemporaryPasswordsTest.php`.
+- **Por validar:** o esquema da base de produção, que pode vir do ReproSys (a migração aditiva é `hasColumn`-segura).
 
 ### 3.2 Notificações de stock baixo — NOT IMPLEMENTED · P2
 - `ProductObserver` não está registado em nenhum provider; a notificação nunca dispara. O destinatário foi corrigido para o tenant do produto, para quando for activado.
