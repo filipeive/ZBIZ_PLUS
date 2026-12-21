@@ -13,16 +13,16 @@ class StockManagerService
     /**
      * Obter quantidade em stock para produto em uma filial específica.
      */
-    public function getStock(int $productId, ?int $branchId = null): int
+    public function getStock(int $productId, ?int $branchId = null): float
     {
         $product = Product::find($productId);
         if (!$product) {
-            return 0;
+            return 0.0;
         }
 
         // Se for serviço, stock físico não se aplica (permite venda contínua)
         if ($product->type === 'service') {
-            return 999999;
+            return 999999.0;
         }
 
         // Se o produto consome stock de outro produto vinculado
@@ -37,17 +37,17 @@ class StockManagerService
                 ->where('branch_id', $branchId)
                 ->first();
             if ($pb) {
-                return (int)$pb->stock_quantity;
+                return (float) $pb->stock_quantity;
             }
         }
 
-        return (int)$product->stock_quantity;
+        return (float) $product->stock_quantity;
     }
 
     /**
      * Ajustar stock em filial (entrada, saída, ajuste).
      */
-    public function adjustStock(int $productId, int $quantity, string $type = 'out', ?int $branchId = null, ?int $userId = null, string $reason = 'Ajuste', ?int $referenceId = null, bool $enforceAvailability = true): ?StockMovement
+    public function adjustStock(int $productId, float $quantity, string $type = 'out', ?int $branchId = null, ?int $userId = null, string $reason = 'Ajuste', ?int $referenceId = null, bool $enforceAvailability = true): ?StockMovement
     {
         $branchId ??= current_branch_id();
         $userId ??= auth()->id();
@@ -75,7 +75,7 @@ class StockManagerService
             // o global (getStock/assertCanRemove fazem fallback), por isso uma nova linha de
             // filial tem de partir do global de ANTES deste movimento e ser ajustada UMA só
             // vez. Antes copiava-se o global JÁ decrementado e voltava-se a decrementar (dupla baixa).
-            $globalStockBeforeAdjust = (int) $product->stock_quantity;
+            $globalStockBeforeAdjust = (float) $product->stock_quantity;
 
             // Atualizar stock global do produto
             if ($type === 'out') {
@@ -131,7 +131,7 @@ class StockManagerService
      *
      * @return array{product_id:int, physical:bool, available:int, deducted:int, shortfall:int}
      */
-    public function removeUpToAvailable(int $productId, int $quantity, ?int $branchId, ?int $userId, string $reason, ?int $referenceId): array
+    public function removeUpToAvailable(int $productId, float $quantity, ?int $branchId, ?int $userId, string $reason, ?int $referenceId): array
     {
         $branchId ??= current_branch_id();
 
@@ -147,7 +147,7 @@ class StockManagerService
             if (\App\Support\Inventory\StockAvailability::negativeAllowed($product->tenant_id)) {
                 $this->adjustStock($product->id, $quantity, 'out', $branchId, $userId, $reason, $referenceId, false);
 
-                return ['product_id' => $product->id, 'physical' => true, 'available' => (int) $product->stock_quantity, 'deducted' => $quantity, 'shortfall' => 0];
+                return ['product_id' => $product->id, 'physical' => true, 'available' => (float) $product->stock_quantity, 'deducted' => $quantity, 'shortfall' => 0];
             }
 
             $available = null;
@@ -155,7 +155,7 @@ class StockManagerService
                 $available = ProductBranch::withoutGlobalScopes()->where('product_id', $product->id)
                     ->where('branch_id', $branchId)->lockForUpdate()->value('stock_quantity');
             }
-            $available = (int) ($available ?? $product->stock_quantity);
+            $available = (float) ($available ?? $product->stock_quantity);
             $deducted = max(0, min($quantity, $available));
 
             if ($deducted > 0) {
@@ -169,7 +169,7 @@ class StockManagerService
     /**
      * Transferir stock entre filiais.
      */
-    public function transferStock(int $productId, int $fromBranchId, int $toBranchId, int $quantity, ?string $notes = null, ?int $userId = null): StockTransfer
+    public function transferStock(int $productId, int $fromBranchId, int $toBranchId, float $quantity, ?string $notes = null, ?int $userId = null): StockTransfer
     {
         return app(\App\Actions\Inventory\TransferStockBetweenBranchesAction::class)->execute(
             productId: $productId,

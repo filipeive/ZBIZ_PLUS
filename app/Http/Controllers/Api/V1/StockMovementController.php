@@ -37,7 +37,7 @@ class StockMovementController extends Controller
         $data = $request->validate([
             'product_id'    => 'required|exists:products,id',
             'movement_type' => 'required|in:in,out,adjust,transfer',
-            'quantity'      => 'required|integer|min:1',
+            'quantity'      => 'required|numeric|min:0.01',
             'reason'        => 'nullable|string|max:255',
             'movement_date' => 'nullable|date',
         ]);

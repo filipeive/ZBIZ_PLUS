@@ -15,6 +15,7 @@ class SaleItem extends Model
     ];
 
     protected $casts = [
+        'quantity'            => 'decimal:3',
         'original_unit_price' => 'decimal:2',
         'unit_price'          => 'decimal:2',
         'discount_amount'     => 'decimal:2',

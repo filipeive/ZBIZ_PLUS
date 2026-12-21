@@ -74,8 +74,11 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 - Correcção: `updateStock()` passou a manter o global **e** a linha de filial numa transacção, com a semântica 2.1 (filial sem linha herda o global; a 1.ª operação cria a linha a partir do global de ANTES do movimento, sem dupla baixa). Mantêm-se intactas as garantias C12 do stock global: redução atómica condicional (segura entre pedidos concorrentes), `withoutGlobalScopes` e a mesma `InsufficientStockException`; o movimento de stock só é criado após o sucesso da baixa/entrada.
 - Aceitação: `tests/Feature/Core/UpdateStockBranchConsistencyTest.php` (filial nova sem dupla baixa, filial existente, entrada); `tests/Feature/Security/C12SettingsAndStockTest.php` e `MultiBranchStockTest.php` continuam verdes.
 
-### 2.3 Quantidades fraccionadas truncadas — NEEDS IMPROVEMENT · P1 · **requer aprovação**
-- Validação aceita 0,01; stock e colunas são inteiros.
+### 2.3 Quantidades fraccionadas truncadas — IMPLEMENTED (ramo `feature/security-data-integrity`, 2026-12-21) · P1
+- Antes: a validação aceitava 0,01 mas o stock e as colunas eram inteiros, logo vender 1,5 kg baixava 1 e 0,5 baixava 0. O esquema era inconsistente (cotações/insumos/auditorias já eram decimais).
+- Correcção (opção **(b)** da auditoria): migração aditiva `2026_12_24_120000_make_quantity_columns_decimal` converte para `decimal(12,3)` as colunas de quantidade/stock de `products`, `product_branches`, `sale_items`, `debt_items`, `order_items`, `stock_movements`, `product_batches`, `stock_transfers`, `expenses`, `branch_product_inquiries` e `stock_reviews` (preserva os valores: 10 → 10.000). Os casts dos modelos passaram a `decimal:3`; a camada de stock (`StockManagerService`, `StockAvailability`, `Product::updateStock/getStockForBranch`, `PharmacyBatchService`, `SaleDeletionService`) e as assinaturas/`(int)` passaram a `float`; as validações `integer` de quantidade/stock passaram a `numeric` (min 0,01). `SaleDeletionService` repõe agora global + filial pelo caminho único (ver 2.2). `InsufficientStockException` mostra fraccionados.
+- MySQL 5.7: `->change()` de inteiro para `decimal(12,3)` é DDL padrão e preserva os dados; **a migração não foi executada contra nenhuma base real** (segue a convenção do ramo).
+- Aceitação: `tests/Feature/Core/FractionalQuantityStockTest.php` (venda 1,5 e 0,25, entrada 2,75, sem-negativo fraccionado). Suite completa verde.
 
 ### 2.4 Preço e desconto vindos do cliente — PARTIALLY IMPLEMENTED (ramo `feature/security-data-integrity`, C1/C2) · P0
 - POS online, POS offline, API v1 e venda manual: o servidor calcula o preço autorizado (preço efectivo, promoção incluída). Preço diferente exige `override_price` e motivo obrigatório, e fica em `sale_adjustment_audits`.

@@ -21,7 +21,7 @@ class PharmacyBatchService
     {
         return DB::transaction(function () use ($product, $batchData) {
             $branchId = $batchData['branch_id'] ?? current_branch_id();
-            $qty = (int)$batchData['quantity'];
+            $qty = (float)$batchData['quantity'];
 
             $batch = ProductBatch::create([
                 'tenant_id'        => current_tenant_id(),
@@ -54,7 +54,7 @@ class PharmacyBatchService
      * Dispensação automática FEFO (First Expired, First Out).
      * Dá baixa prioritariamente nos lotes que vencem primeiro.
      */
-    public function dispenseFEFO(Product $product, int $quantity, ?int $branchId = null, bool $allowShortfall = false): array
+    public function dispenseFEFO(Product $product, float $quantity, ?int $branchId = null, bool $allowShortfall = false): array
     {
         // C12-B: $allowShortfall só para vendas que já ocorreram (POS offline): dispensa o que existe
         // em lotes válidos e a falta segue para revisão de stock, em vez de perder a venda.
@@ -84,7 +84,7 @@ class PharmacyBatchService
                     continue;
                 }
 
-                $available = $batch->quantity;
+                $available = (float) $batch->quantity;
                 $take = min($available, $remainingToDispense);
 
                 $batch->decrement('quantity', $take);

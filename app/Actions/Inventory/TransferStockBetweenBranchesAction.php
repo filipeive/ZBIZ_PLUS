@@ -16,7 +16,7 @@ class TransferStockBetweenBranchesAction
         int $productId,
         int $fromBranchId,
         int $toBranchId,
-        int $quantity,
+        float $quantity,
         ?string $notes = null,
         ?int $userId = null
     ): StockTransfer {

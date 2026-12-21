@@ -29,7 +29,7 @@ class BranchProductInquiry extends Model
     ];
 
     protected $casts = [
-        'quantity'  => 'integer',
+        'quantity'  => 'decimal:3',
         'read_at'   => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

@@ -28,7 +28,7 @@ class StoreOrderRequest extends FormRequest
             'items' => 'required|array|min:1',
             'items.*.item_name' => 'required|string|max:150',
             'items.*.description' => 'nullable|string|max:500',
-            'items.*.quantity' => 'required|integer|min:1|max:99999',
+            'items.*.quantity' => 'required|numeric|min:0.01|max:99999',
             'items.*.unit_price' => 'required|numeric|min:0|max:999999.99',
             'items.*.product_id' => 'nullable|exists:products,id',
         ];

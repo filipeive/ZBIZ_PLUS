@@ -153,29 +153,18 @@ class SaleDeletionService
     {
         $reason = "Reversão da venda #{$sale->id} eliminada";
 
-        // A venda POS desconta stock global e da filial (StockManagerService); os outros canais
-        // só o stock global (Product::updateStock). A reposição segue o mesmo caminho.
-        if (str_starts_with((string) $movement->reason, 'Venda POS #')) {
-            $this->stockService->adjustStock((int) $movement->product_id, (int) $movement->quantity, 'in', $movement->branch_id ?: $sale->branch_id, $userId, $reason, $sale->id);
-
-            return;
-        }
-
-        $product = Product::withoutGlobalScopes()->whereKey($movement->product_id)->lockForUpdate()->first();
-        if ($product) {
-            $product->increment('stock_quantity', (int) $movement->quantity);
-            StockMovement::withoutGlobalScopes()->create([
-                'tenant_id'     => $sale->tenant_id,
-                'branch_id'     => $movement->branch_id,
-                'product_id'    => $product->id,
-                'user_id'       => $userId,
-                'movement_type' => 'in',
-                'quantity'      => (int) $movement->quantity,
-                'reason'        => $reason,
-                'reference_id'  => $sale->id,
-                'movement_date' => now()->toDateString(),
-            ]);
-        }
+        // 2.2: todos os canais (POS e os outros via Product::updateStock) descontam o stock
+        // global E a linha de filial. A reposição segue o mesmo caminho único (adjustStock),
+        // repondo o global e a filial e registando o movimento 'in'. 2.3: quantidade decimal.
+        $this->stockService->adjustStock(
+            (int) $movement->product_id,
+            (float) $movement->quantity,
+            'in',
+            $movement->branch_id ?: $sale->branch_id,
+            $userId,
+            $reason,
+            $sale->id,
+        );
     }
 
     protected function refuse(string $message): never

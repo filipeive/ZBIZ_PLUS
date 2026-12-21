@@ -140,7 +140,7 @@ class C12SettingsAndStockTest extends TestCase
             $stale->updateStock(5, 'out');
             $this->fail('Era esperada InsufficientStockException.');
         } catch (InsufficientStockException $e) {
-            $this->assertSame(3, $e->available);
+            $this->assertEquals(3, $e->available); // 2.3: available é float (decimal:3)
         }
 
         $this->assertSame(3, (int) $this->productA->fresh()->stock_quantity);

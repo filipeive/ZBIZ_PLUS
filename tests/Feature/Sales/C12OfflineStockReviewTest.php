@@ -77,11 +77,11 @@ class C12OfflineStockReviewTest extends TestCase
         // Stock nunca abaixo de zero: desconta-se só o existente (global e filial).
         $this->assertSame(0, $this->globalStock());
         $this->assertSame(0.0, $this->productStock($this->productA));
-        $this->assertSame([['out', 50]], $this->movements()->get(['movement_type', 'quantity'])->map(fn ($m) => [$m->movement_type, $m->quantity])->all());
+        $this->assertSame([['out', 50]], $this->movements()->get(['movement_type', 'quantity'])->map(fn ($m) => [$m->movement_type, (int) $m->quantity])->all());
 
         $review = StockReview::withoutGlobalScopes()->firstOrFail();
         $this->assertSame([60, 50, 10, 50, 'pending', $sale->id, $this->tenantA->id],
-            [$review->quantity_sold, $review->quantity_deducted, $review->shortfall_quantity, $review->available_at_sync, $review->status, $review->sale_id, $review->tenant_id]);
+            [(int) $review->quantity_sold, (int) $review->quantity_deducted, (int) $review->shortfall_quantity, (int) $review->available_at_sync, $review->status, $review->sale_id, $review->tenant_id]);
 
         // A receita é real: uma única transacção financeira com o valor total.
         $this->assertSame(1, $this->activeSaleTransactions($sale)->count());
@@ -143,7 +143,7 @@ class C12OfflineStockReviewTest extends TestCase
         $this->assertSame(50, (int) $this->movements()->where('movement_type', 'out')->sum('quantity'));
         $reviews = StockReview::withoutGlobalScopes()->get();
         $this->assertCount(1, $reviews);
-        $this->assertSame([40, 10, 30], [$reviews[0]->quantity_sold, $reviews[0]->quantity_deducted, $reviews[0]->shortfall_quantity]);
+        $this->assertSame([40, 10, 30], [(int) $reviews[0]->quantity_sold, (int) $reviews[0]->quantity_deducted, (int) $reviews[0]->shortfall_quantity]);
         $this->assertSame(1, $this->salesOf($this->tenantA)->whereNull('stock_review_status')->count());
     }
 
@@ -173,7 +173,7 @@ class C12OfflineStockReviewTest extends TestCase
         $this->assertSame($original['tx'], $now['tx']);
         $this->assertSame($original['moves'], array_slice($now['moves'], 0, count($original['moves'])));
         $added = array_slice($now['moves'], count($original['moves']));
-        $this->assertSame([['in', 10], ['out', 10]], array_map(fn ($m) => [$m['movement_type'], $m['quantity']], $added));
+        $this->assertSame([['in', 10], ['out', 10]], array_map(fn ($m) => [$m['movement_type'], (int) $m['quantity']], $added));
         $this->assertSame([$review->resolution_in_movement_id, $review->resolution_out_movement_id], array_column($added, 'id'));
         $this->assertSame(60, (int) $this->movements()->where('movement_type', 'out')->where('reference_id', $sale->id)->sum('quantity'));
         $this->assertSame(0, $this->globalStock());

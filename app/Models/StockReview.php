@@ -38,11 +38,11 @@ class StockReview extends Model
     ];
 
     protected $casts = [
-        'quantity_sold' => 'integer',
-        'quantity_deducted' => 'integer',
-        'shortfall_quantity' => 'integer',
-        'batch_shortfall_quantity' => 'integer',
-        'available_at_sync' => 'integer',
+        'quantity_sold' => 'decimal:3',
+        'quantity_deducted' => 'decimal:3',
+        'shortfall_quantity' => 'decimal:3',
+        'batch_shortfall_quantity' => 'decimal:3',
+        'available_at_sync' => 'decimal:3',
         'resolved_at' => 'datetime',
     ];
 

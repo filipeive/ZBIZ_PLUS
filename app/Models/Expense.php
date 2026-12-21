@@ -22,7 +22,8 @@ class Expense extends Model
     protected $casts = [
         'amount' => 'decimal:2',
         'expense_date' => 'date',
-        'quantity' => 'integer',
+        'quantity' => 'decimal:3',
+        'product_quantity' => 'decimal:3',
     ];
 
     public function category()

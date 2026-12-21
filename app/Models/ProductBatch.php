@@ -27,7 +27,7 @@ class ProductBatch extends Model
     protected $casts = [
         'expiry_date'      => 'date',
         'manufacture_date' => 'date',
-        'quantity'         => 'integer',
+        'quantity'         => 'decimal:3',
         'cost_price'       => 'decimal:2',
     ];
 

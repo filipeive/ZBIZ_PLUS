@@ -23,7 +23,7 @@ class StockTransfer extends Model
     ];
 
     protected $casts = [
-        'quantity'      => 'integer',
+        'quantity'      => 'decimal:3',
         'transfer_date' => 'date',
     ];
 

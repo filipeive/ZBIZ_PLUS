@@ -204,7 +204,7 @@ class ExpenseController extends Controller
             'receipt_number' => 'nullable|string|max:50',
             'notes' => 'nullable|string|max:500',
             'product_id' => 'nullable|exists:products,id',
-            'quantity' => 'nullable|integer|min:1',
+            'quantity' => 'nullable|numeric|min:0.01',
             'receipt_file' => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:5120',
         ]);
 
@@ -243,7 +243,7 @@ class ExpenseController extends Controller
                     $prod = Product::find($productId);
                     $expenseData['product_name'] = $prod?->name;
                     $expenseData['product_quantity'] = $quantity;
-                    $expenseData['product_unit_price'] = $prod?->cost_price ?? round($validated['amount'] / max((int) $quantity, 1), 2);
+                    $expenseData['product_unit_price'] = $prod?->cost_price ?? round($validated['amount'] / ((float) $quantity > 0 ? (float) $quantity : 1), 2);
                 }
 
                 $expense = Expense::create($expenseData);
@@ -392,7 +392,7 @@ class ExpenseController extends Controller
                     $query->where('tenant_id', $tenantId);
                 }),
             ],
-            'quantity' => 'nullable|integer|min:1',
+            'quantity' => 'nullable|numeric|min:0.01',
             'receipt_file' => 'nullable|file|mimes:jpeg,jpg,png,pdf|max:5120',
         ]);
 
@@ -411,7 +411,7 @@ class ExpenseController extends Controller
                 $oldProductId = $expense->product_id;
                 $oldQuantity = $expense->quantity ?? 1;
                 $newProductId = $request->filled('product_id') ? (int) $validated['product_id'] : null;
-                $newQuantity = $request->filled('quantity') ? (int) $validated['quantity'] : 1;
+                $newQuantity = $request->filled('quantity') ? (float) $validated['quantity'] : 1;
 
                 if ($oldProductId) {
                     $oldProduct = Product::find($oldProductId);
@@ -552,7 +552,7 @@ class ExpenseController extends Controller
                     $product = Product::find($expense->product_id);
                     $quantity = $expense->quantity ?? 1;
                     if ($product) {
-                        \App\Support\Inventory\StockAvailability::removeFromProduct($product, (int) $quantity);
+                        \App\Support\Inventory\StockAvailability::removeFromProduct($product, (float) $quantity);
                         StockMovement::where('reference_id', $expense->id)
                             ->where('movement_type', 'in')
                             ->delete();

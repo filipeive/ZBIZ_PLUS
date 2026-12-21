@@ -19,7 +19,7 @@ final class StockAvailability
      * Verifica, com a linha bloqueada, se há stock para a saída.
      * Com $branchId e registo por filial, vale o stock da filial; caso contrário, o global.
      */
-    public static function assertCanRemove(Product $product, int $quantity, ?int $branchId = null, bool $useBranchStock = false): void
+    public static function assertCanRemove(Product $product, float $quantity, ?int $branchId = null, bool $useBranchStock = false): void
     {
         if ($quantity <= 0 || !self::isPhysical($product) || self::negativeAllowed($product->tenant_id)) {
             return;
@@ -36,7 +36,7 @@ final class StockAvailability
         if ($available === null) {
             $available = Product::withoutGlobalScopes()->whereKey($product->id)->lockForUpdate()->value('stock_quantity');
         }
-        $available = (int) $available;
+        $available = (float) $available;
 
         if ($available < $quantity) {
             throw new InsufficientStockException((string) $product->name, $available, $quantity);
@@ -49,7 +49,7 @@ final class StockAvailability
      * concorrentes (o bloqueio de assertCanRemove só vale dentro de uma transacção).
      * Actualiza o atributo em memória sem marcar o modelo como alterado.
      */
-    public static function removeFromProduct(Product $product, int $quantity): void
+    public static function removeFromProduct(Product $product, float $quantity): void
     {
         if ($quantity <= 0) {
             return;
@@ -63,7 +63,7 @@ final class StockAvailability
 
         $current = Product::withoutGlobalScopes()->whereKey($product->id)->value('stock_quantity');
         if ($enforce && $affected === 0) {
-            throw new InsufficientStockException((string) $product->name, (int) $current, $quantity);
+            throw new InsufficientStockException((string) $product->name, (float) $current, $quantity);
         }
         if ($current !== null) {
             $product->stock_quantity = $current;
@@ -74,7 +74,7 @@ final class StockAvailability
     /**
      * C12: retira stock da filial de forma atómica (mesmas regras de removeFromProduct).
      */
-    public static function removeFromBranch(ProductBranch $row, Product $product, int $quantity): void
+    public static function removeFromBranch(ProductBranch $row, Product $product, float $quantity): void
     {
         if ($quantity <= 0) {
             return;
@@ -88,7 +88,7 @@ final class StockAvailability
 
         $current = ProductBranch::withoutGlobalScopes()->whereKey($row->getKey())->value('stock_quantity');
         if ($enforce && $affected === 0) {
-            throw new InsufficientStockException((string) $product->name, (int) $current, $quantity);
+            throw new InsufficientStockException((string) $product->name, (float) $current, $quantity);
         }
         if ($current !== null) {
             $row->stock_quantity = $current;

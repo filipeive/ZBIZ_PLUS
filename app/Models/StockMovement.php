@@ -21,7 +21,7 @@ class StockMovement extends Model
         'synced_at'     => 'datetime',
         'created_at'    => 'datetime',
         'updated_at'    => 'datetime',
-        'quantity'      => 'integer',
+        'quantity'      => 'decimal:3',
     ];
 
     public function product(): BelongsTo

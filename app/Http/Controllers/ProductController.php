@@ -300,7 +300,7 @@ class ProductController extends Controller
                         'batch_number'     => $batchNum,
                         'expiry_date'      => $expDate,
                         'manufacture_date' => $request->input('manufacture_date'),
-                        'quantity'         => (int) $product->stock_quantity,
+                        'quantity'         => (float) $product->stock_quantity,
                         'cost_price'       => (float) $product->purchase_price,
                         'status'           => 'active',
                     ]);
@@ -381,7 +381,7 @@ class ProductController extends Controller
 
             $request->validate([
                 'adjustment_type' => 'required|in:increase,decrease',
-                'quantity' => 'required|integer|min:1',
+                'quantity' => 'required|numeric|min:0.01',
                 'reason' => 'required|string|max:200',
             ]);
 

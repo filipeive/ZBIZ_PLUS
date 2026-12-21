@@ -257,14 +257,14 @@ class CreateSaleFromPosAction
                     if ($hasBatches) {
                         $this->pharmacyBatchService->dispenseFEFO(
                             $item['product'],
-                            (int) $item['quantity'],
+                            (float) $item['quantity'],
                             $branchId
                         );
                     }
 
                     $this->stockService->adjustStock(
                         $item['product']->id,
-                        (int) $item['quantity'],
+                        (float) $item['quantity'],
                         'out',
                         $branchId,
                         $userId,
@@ -358,7 +358,7 @@ class CreateSaleFromPosAction
      */
     protected function deductOfflineSaleItem(array $item, SaleItem $saleItem, Sale $sale, int $tenantId, ?int $branchId, ?int $userId, ?string $offlineId): void
     {
-        $quantity = (int) $item['quantity'];
+        $quantity = (float) $item['quantity'];
         $result = $this->stockService->removeUpToAvailable($item['product']->id, $quantity, $branchId, $userId, "Venda POS #{$sale->id}", $sale->id);
         if (!$result['physical']) {
             return;
@@ -371,7 +371,7 @@ class CreateSaleFromPosAction
             ->exists();
         if ($hasBatches && $result['deducted'] > 0) {
             $dispensed = $this->pharmacyBatchService->dispenseFEFO($item['product'], $result['deducted'], $branchId, true);
-            $batchShortfall = $result['deducted'] - (int) array_sum(array_column($dispensed, 'quantity'));
+            $batchShortfall = $result['deducted'] - (float) array_sum(array_column($dispensed, 'quantity'));
         }
 
         if ($result['shortfall'] <= 0 && $batchShortfall <= 0) {

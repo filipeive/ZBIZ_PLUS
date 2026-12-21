@@ -78,7 +78,7 @@ class SaleController extends Controller
                 'required',
                 \Illuminate\Validation\Rule::exists('products', 'id')->where('tenant_id', $tenantId),
             ],
-            'items.*.quantity'   => 'required|integer|min:1',
+            'items.*.quantity'   => 'required|numeric|min:0.01',
             'items.*.unit_price' => 'nullable|numeric|min:0',
             'items.*.price_override_reason' => 'nullable|string|max:255',
             // C3: opcional; omitido = pagamento exacto (a pronto) ou sem entrada (crédito).

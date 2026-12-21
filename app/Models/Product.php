@@ -44,6 +44,9 @@ class Product extends Model
     ];
 
     protected $casts = [
+        // 2.3: stock passou a decimal(12,3) para suportar quantidades fraccionadas.
+        'stock_quantity'              => 'decimal:3',
+        'min_stock_level'             => 'decimal:3',
         'purchase_price'              => 'decimal:2',
         'selling_price'               => 'decimal:2',
         'promotional_price'           => 'decimal:2',
@@ -124,14 +127,14 @@ class Product extends Model
         return $this->hasMany(ProductBranch::class);
     }
 
-    public function getStockForBranch(?int $branchId = null): int
+    public function getStockForBranch(?int $branchId = null): float
     {
         $branchId ??= current_branch_id();
         if ($branchId) {
             $pb = $this->productBranches()->where('branch_id', $branchId)->first();
-            return $pb ? (int)$pb->stock_quantity : 0;
+            return $pb ? (float) $pb->stock_quantity : 0.0;
         }
-        return (int)$this->stock_quantity;
+        return (float) $this->stock_quantity;
     }
     public function category(): BelongsTo
     {
@@ -203,7 +206,7 @@ class Product extends Model
     /**
      * Update stock, potentially delegating to a linked product.
      */
-    public function updateStock(int $quantity, string $type = 'out', ?int $userId = null, string $reason = 'Ajuste', ?int $referenceId = null): void
+    public function updateStock(float $quantity, string $type = 'out', ?int $userId = null, string $reason = 'Ajuste', ?int $referenceId = null): void
     {
         // Se este produto tem um produto vinculado, o stock é reduzido do vinculado.
         if ($this->linked_product_id) {
@@ -231,7 +234,7 @@ class Product extends Model
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($quantity, $type, $userId, $reason, $referenceId, $branchId, $tenantId) {
             // Stock global de ANTES do ajuste (semente da linha de filial nova).
-            $globalBefore = (int) (self::withoutGlobalScopes()->whereKey($this->id)->value('stock_quantity') ?? $this->stock_quantity);
+            $globalBefore = (float) (self::withoutGlobalScopes()->whereKey($this->id)->value('stock_quantity') ?? $this->stock_quantity);
 
             // --- Stock global (inalterado face à versão provada em C12) ---
             if ($type === 'out') {

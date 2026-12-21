@@ -20,8 +20,9 @@ class ProductBranch extends Model
     ];
 
     protected $casts = [
-        'stock_quantity'  => 'integer',
-        'min_stock_level' => 'integer',
+        // 2.3: quantidades/stock passaram a decimal(12,3) para suportar fraccionados.
+        'stock_quantity'  => 'decimal:3',
+        'min_stock_level' => 'decimal:3',
     ];
 
     public function product(): BelongsTo

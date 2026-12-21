@@ -11,13 +11,21 @@ class InsufficientStockException extends DomainException
 {
     public function __construct(
         public readonly string $productName,
-        public readonly int $available,
-        public readonly int $requested,
+        public readonly float $available,
+        public readonly float $requested,
     ) {
         parent::__construct(sprintf(
-            'Stock insuficiente para «%s»: disponível %d, pedido %d.',
-            $productName, $available, $requested
+            'Stock insuficiente para «%s»: disponível %s, pedido %s.',
+            $productName, self::format($available), self::format($requested)
         ));
+    }
+
+    /** Mostra inteiros como "10" e fraccionados como "1.5", sem zeros à direita. */
+    private static function format(float $value): string
+    {
+        $formatted = number_format($value, 3, '.', '');
+
+        return str_contains($formatted, '.') ? rtrim(rtrim($formatted, '0'), '.') : $formatted;
     }
 
     public function render(Request $request): Response

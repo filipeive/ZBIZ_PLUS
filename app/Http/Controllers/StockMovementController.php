@@ -66,7 +66,7 @@ class StockMovementController extends Controller
         $request->validate([
             'product_id' => 'required|exists:products,id',
             'movement_type' => 'required|in:in,out,adjustment',
-            'quantity' => 'required|integer|min:1',
+            'quantity' => 'required|numeric|min:0.01',
             'reason' => 'nullable|string|max:255',
             'movement_date' => 'nullable|date',
         ]);
@@ -82,7 +82,7 @@ class StockMovementController extends Controller
                     if ($request->movement_type === 'in') {
                         $product->increment('stock_quantity', $request->quantity);
                     } elseif ($request->movement_type === 'out') {
-                        \App\Support\Inventory\StockAvailability::removeFromProduct($product, (int) $request->quantity);
+                        \App\Support\Inventory\StockAvailability::removeFromProduct($product, (float) $request->quantity);
                     }
                 }
 
@@ -120,7 +120,7 @@ class StockMovementController extends Controller
         $request->validate([
             'product_id' => 'required|exists:products,id',
             'movement_type' => 'required|in:in,out,adjustment',
-            'quantity' => 'required|integer|min:1',
+            'quantity' => 'required|numeric|min:0.01',
             'reason' => 'nullable|string|max:255',
             'movement_date' => 'nullable|date',
         ]);
@@ -202,7 +202,7 @@ class StockMovementController extends Controller
 
             $priorMovements = $priorQuery->get();
             foreach ($priorMovements as $pm) {
-                $qty = (int)$pm->quantity;
+                $qty = (float)$pm->quantity;
                 if ($pm->movement_type === 'in') {
                     $initialBalance += $qty;
                 } elseif ($pm->movement_type === 'out') {
@@ -247,7 +247,7 @@ class StockMovementController extends Controller
 
         $movementsWithBalance = [];
         foreach ($allPeriodMovements as $mov) {
-            $qty = (int)$mov->quantity;
+            $qty = (float)$mov->quantity;
             if ($mov->movement_type === 'in') {
                 $totalIn += $qty;
                 $runningBalance += $qty;

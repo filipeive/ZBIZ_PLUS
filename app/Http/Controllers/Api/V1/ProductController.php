@@ -71,8 +71,8 @@ class ProductController extends Controller
             'type'          => 'required|in:product,physical,service',
             'selling_price' => 'required|numeric|min:0',
             'purchase_price'=> 'nullable|numeric|min:0',
-            'stock_quantity'=> 'nullable|integer|min:0',
-            'min_stock_level'=> 'nullable|integer|min:0',
+            'stock_quantity'=> 'nullable|numeric|min:0',
+            'min_stock_level'=> 'nullable|numeric|min:0',
             'sku'           => 'nullable|string|max:100',
             'barcode'       => 'nullable|string|max:100',
             'unit'          => 'nullable|string|max:20',
@@ -98,7 +98,7 @@ class ProductController extends Controller
             ],
             'selling_price' => 'sometimes|numeric|min:0',
             'purchase_price'=> 'nullable|numeric|min:0',
-            'stock_quantity'=> 'nullable|integer|min:0',
+            'stock_quantity'=> 'nullable|numeric|min:0',
             'is_active'     => 'boolean',
         ]);
 
@@ -147,7 +147,7 @@ class ProductController extends Controller
     public function adjustStock(Request $request, Product $product): JsonResponse
     {
         $data = $request->validate([
-            'quantity' => 'required|integer',
+            'quantity' => 'required|numeric|min:0.01',
             'type'     => 'required|in:in,out,adjust',
             'reason'   => 'nullable|string|max:255',
         ]);
