@@ -4,6 +4,8 @@
 
 **Âmbito:** auditoria específica, sem alterações de código. Nenhuma regra de licença foi mudada.
 
+**Nota de 2026-12-21:** a publicação em produção do commit `63013b2` não alterou nem decidiu nada sobre SEC-19 — esta análise e a recomendação (opção B, §6) mantêm-se sem alteração, à espera de decisão do dono.
+
 **Objectivo:** decidir se a API v1 deve exigir os mesmos módulos do plano e o mesmo estado de subscrição que a web, sem bloquear clientes legítimos nem a sincronização de dados já registados offline.
 
 ## 1. Conclusão

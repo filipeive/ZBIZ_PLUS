@@ -1,14 +1,14 @@
 # ZBIZ+ — Prontidão final para o piloto controlado
 
-**Data:** 2026-12-20
+**Data:** 2026-12-20; actualizado em 2026-12-21 depois da publicação em produção.
 
-**Ramo:** `feature/security-data-integrity`, HEAD de código `732e0e8`, mais um commit documental. Não está no remoto.
+**Ramo:** `feature/security-data-integrity`, HEAD de código `63013b2` (inclui o commit documental `63013b2`, que sucede `732e0e8`). Não está no remoto.
 
-**Servidor:** `c28ad5b` + duas alterações do dono (`welcome.blade.php`, `AdminController.php`). **Nada desta fase foi publicado.** O servidor continua com as vulnerabilidades SEC-01 a SEC-04, SEC-09 e SEC-14 a SEC-18.
+**Servidor:** publicado em `63013b2` em 2026-12-21 (46 ficheiros, migração `2026_12_23_100000_create_stock_reviews_table` executada, sem rollback), substituindo `c28ad5b` + as duas alterações do dono. As alterações do dono (`welcome.blade.php`, `AdminController.php`) foram **preservadas** na publicação. Ver §1 para o estado por achado — **nem todas as correcções têm validação específica em produção**, apenas as marcadas "VERIFIED IN PRODUCTION".
 
 **Classificação actual:** **READY FOR INTERNAL TESTING**.
-- **Código:** pronto para uma publicação autorizada.
-- **Entrada no piloto:** depende dos passos do §14, que exigem autorização do dono.
+- **Código:** publicado em produção.
+- **Entrada no piloto:** a publicação (P0-8, §14) está concluída; continuam pendentes os bloqueadores operacionais (backup diário em rotina, monitorização, chave SMS, `TRUSTED_PROXIES`) e a decisão sobre SEC-19 — ver §11.
 
 **Documentos de detalhe:**
 - `docs/C13-P0-SECURITY-FIXES.md` (cada correcção, §0–8);
@@ -22,17 +22,17 @@
 
 | ID | Achado | Gravidade | Local | Servidor | Evidência |
 |---|---|---|---|---|---|
-| SEC-01 | API pública expunha contactos, custos, stock e fornecedor | High | VERIFIED LOCALLY | OPEN | `c324384`; 19 testes, 15 falham contra o código anterior; 3 mutações detectadas |
-| SEC-02 | OTP por SMS sem limite de tentativas | High | VERIFIED LOCALLY | OPEN | `e054b35`; 22 testes, 13 falham contra o código anterior |
-| SEC-03 | XSS nas notificações (toasts) | High | VERIFIED LOCALLY + browser (toast em vendas) | OPEN | `4ffdc39`; 12 testes; Chrome real |
-| SEC-04 | API v1 sem permissões nas leituras | High | VERIFIED LOCALLY | OPEN | `086f13d`; 37 testes; versão antiga → 17 falhas |
-| SEC-09 | Abuso de SMS e enumeração por telefone | Medium | VERIFIED LOCALLY | OPEN | `e054b35` |
-| SEC-14 | XSS nos carrinhos (venda, encomenda, dívida) | High | **VERIFIED LOCALLY (browser real)** | OPEN | `ecec98f`; 5 testes; Chrome 153: 0 execuções, controlo negativo detectado (§6) |
-| SEC-15 | Pesquisa web sem verificação de permissões | Medium | VERIFIED LOCALLY | OPEN | `38e3233` |
-| SEC-16 | IDOR: `markAsRead` sem verificar o dono | Low | VERIFIED LOCALLY | OPEN | `086f13d` |
+| SEC-01 | API pública expunha contactos, custos, stock e fornecedor | High | VERIFIED LOCALLY | **VERIFIED IN PRODUCTION** (`63013b2`, 2026-12-21) | `c324384`; 19 testes, 15 falham contra o código anterior; 3 mutações detectadas |
+| SEC-02 | OTP por SMS sem limite de tentativas | High | VERIFIED LOCALLY | Publicado (`63013b2`); não validado especificamente em produção (exigiria SMS real) | `e054b35`; 22 testes, 13 falham contra o código anterior |
+| SEC-03 | XSS nas notificações (toasts) | High | VERIFIED LOCALLY + browser (toast em vendas) | Publicado (`63013b2`); não validado com payload real em produção | `4ffdc39`; 12 testes; Chrome real |
+| SEC-04 | API v1 sem permissões nas leituras | High | VERIFIED LOCALLY | **VERIFIED IN PRODUCTION** nas 24 rotas exercidas na validação pós-publicação (`63013b2`) | `086f13d`; 37 testes; versão antiga → 17 falhas |
+| SEC-09 | Abuso de SMS e enumeração por telefone | Medium | VERIFIED LOCALLY | Publicado (`63013b2`); não validado especificamente em produção | `e054b35` |
+| SEC-14 | XSS nos carrinhos (venda, encomenda, dívida) | High | **VERIFIED LOCALLY (browser real)** | Publicado (`63013b2`); validação em browser real **ainda não repetida no servidor** (P0-11) | `ecec98f`; 5 testes; Chrome 153: 0 execuções, controlo negativo detectado (§6) |
+| SEC-15 | Pesquisa web sem verificação de permissões | Medium | VERIFIED LOCALLY | Publicado (`63013b2`); não validado especificamente em produção | `38e3233` |
+| SEC-16 | IDOR: `markAsRead` sem verificar o dono | Low | VERIFIED LOCALLY | Publicado (`63013b2`); não validado especificamente em produção | `086f13d` |
 | SEC-17 / OPS-07 | Suite podia herdar a chave SMS real | Medium | VERIFIED LOCALLY (suite) | — | `fc61a91`; histórico: NOT VERIFIED (§9) |
-| **SEC-18** | Enumeração de empresas por ID sequencial na API pública | Low | **VERIFIED LOCALLY** | OPEN | **`732e0e8`**; 11 testes, 5 falham contra o código anterior; mutação detectada |
-| **SEC-19** | Módulos do plano e subscrição no resto da API v1 | Medium | **OPEN; política recomendada (opção B), por aprovar** | OPEN | `C13-SEC19-API-LICENSING-COMPATIBILITY.md` |
+| **SEC-18** | Enumeração de empresas por ID sequencial na API pública | Low | **VERIFIED LOCALLY** | **VERIFIED IN PRODUCTION**: pedido externo com `X-Tenant-ID: 1` devolveu 404 (`63013b2`) | **`732e0e8`**; 11 testes, 5 falham contra o código anterior; mutação detectada |
+| **SEC-19** | Módulos do plano e subscrição no resto da API v1 | Medium | **OPEN; política recomendada (opção B), por aprovar** | OPEN; sem alteração nesta publicação; decisão do dono por tomar | `C13-SEC19-API-LICENSING-COMPATIBILITY.md` |
 | SEC-20 | Recuperação por e-mail revela se o e-mail existe | Low | OPEN | OPEN | P1-16 |
 | SEC-05 | Dependências desactualizadas (Laravel 12.20, phpspreadsheet, dompdf) | High | OPEN | OPEN | P1-2 (exige descarregar pacotes) |
 | SEC-06 | Webhooks sem autenticação | Medium | OPEN | OPEN | P1-8 |
@@ -116,7 +116,9 @@
 - **Falta** a mesma verificação no servidor depois da publicação (P0-11).
 
 ## 7. Backup e recuperação
-- **Estado:** **plano pronto e executável; nada configurado.** Ver `PILOT-OPERATIONS-PLAN.md` §1–4.
+- **Estado em 2026-12-20:** plano pronto e executável; nada configurado.
+- **Actualização 2026-12-21:** dois backups manuais do `release_guard` (`PHP_BACKUP`) foram executados antes das etapas da publicação — `20261220-190131-63013b` (antes do envio de ficheiros) e `20261220-194311-63013b` (imediatamente antes da publicação final). Ambos validados por `gzip -t`, confirmação da linha `Dump completed` e sha256 contra o manifesto gerado no servidor; 59/59 tabelas presentes. Foi feita **uma reposição de ensaio** do primeiro backup numa instância MariaDB local descartável: 59/59 tabelas e 180/180 linhas idênticas às de produção, sem diferenças. **Isto é uma prova pontual, ligada à publicação — não é ainda a rotina diária de backup com cron, cópia externa e ensaio mensal** descrita abaixo, que continua por instalar (P0-6).
+- Ver `PILOT-OPERATIONS-PLAN.md` §1–4 para o plano da rotina ainda não configurada.
 - **Script diário:** `mysqldump --single-transaction` + `gzip -9`, com estas verificações:
   - `gzip -t`, tamanho, número de tabelas, `Dump completed`;
   - contagens e somas por tenant para comparar na reposição;
@@ -183,13 +185,13 @@
 ## 11. Bloqueadores ainda existentes
 
 **Todos exigem autorização ou acção do dono; nenhum exige mais código para o piloto.**
-1. **Publicação** (P0-8). O servidor continua vulnerável a SEC-01, SEC-02, SEC-03, SEC-04, SEC-09 e SEC-14 a SEC-18. **Enquanto não houver publicação, a contenção P0-1 continua recomendada.**
-2. **Backups diários, com cópia externa e uma reposição verificada** (P0-6).
-3. **Monitor de disponibilidade e alertas; logs `daily`/`warning`** (P0-7).
-4. **Chave SMS:** consultar o histórico e rodar a chave (P0-9).
-5. **IP real do cliente / `TRUSTED_PROXIES`:** confirmação só de leitura (P0-10).
-6. **Validação no servidor depois da publicação** (P0-11).
-7. **Aprovar a política de SEC-19** (opção B ou outra) e aceitar formalmente os riscos do §10.
+1. ~~**Publicação** (P0-8).~~ **CONCLUÍDO em 2026-12-21** (`63013b2`, 46 ficheiros, migração executada, 34/34 verificações aprovadas, sem rollback). Nota: SEC-02, SEC-03, SEC-09, SEC-14, SEC-15 e SEC-16 estão publicados mas **sem validação específica em produção** (ver §1) — a contenção P0-1 deixou de ter objecto para SEC-01 (validado em produção), mas a ausência de validação específica dos restantes não é, por si só, razão para reactivar a contenção, já que o código publicado é o mesmo testado localmente.
+2. **Backups diários, com cópia externa e uma reposição verificada em rotina** (P0-6). Uma reposição de ensaio pontual já foi feita ligada à publicação (§7); falta instalar a rotina.
+3. **Monitor de disponibilidade e alertas; logs `daily`/`warning`** (P0-7). Continua OPEN, sem configuração.
+4. **Chave SMS:** consultar o histórico e rodar a chave (P0-9). Continua NOT VERIFIED — não foi consultado o painel httpSMS nesta sessão.
+5. **IP real do cliente / `TRUSTED_PROXIES`:** confirmação só de leitura (P0-10). Continua pendente de confirmação com o fornecedor; ver hipótese documentada em `PILOT-OPERATIONS-PLAN.md` §9.
+6. **Validação no servidor depois da publicação** (P0-11). **Parcialmente feito:** 34/34 verificações funcionais/segurança cobriram páginas, rotas, permissões, isolamento, API, POS/stock e revisões de stock (dentro de uma transacção revertida); **falta** a validação em browser real de SEC-14 no servidor e a validação específica de SEC-02/03/09/15/16 com cenários reais.
+7. **Aprovar a política de SEC-19** (opção B ou outra) e aceitar formalmente os riscos do §10. Continua sem decisão do dono.
 
 ## 12. Backlog pós-piloto
 - **P1:**
@@ -235,36 +237,37 @@
 | `c324384` | fix | SEC-01 |
 | `8f70d71` | docs | Estado da remediação C13 |
 | `732e0e8` | fix | **SEC-18** |
-| (este commit) | docs | Fecho técnico: SEC-19, plano operacional, prontidão do piloto |
+| `63013b2` | docs | Fecho técnico: SEC-19, plano operacional, prontidão do piloto — **este é o commit publicado em produção em 2026-12-21** |
+| (próximo commit) | docs | Actualização documental pós-publicação (este commit, ainda por criar) |
 
-**Para publicar:**
-- **Migração:** só `2026_12_23_100000_create_stock_reviews_table` (aditiva: tabela + coluna nullable + índice).
-- **Sem alterações** em `composer.lock`, `package-lock.json`, `config/`, `bootstrap/` nem `.htaccess`.
+**Publicado em 2026-12-21:**
+- **Migração executada:** `2026_12_23_100000_create_stock_reviews_table` (aditiva: tabela + coluna nullable + índice). 71 migrações aplicadas no total, 0 pendentes.
+- **Sem alterações** em `composer.lock`, `package-lock.json`, `config/`, `bootstrap/` nem `.htaccess` — confirmado antes e depois do envio.
 
-## 14. Plano de publicação (🔒 cada passo exige autorização)
+## 14. Plano de publicação (🔒 cada passo exige autorização) — **EXECUTADO em 2026-12-21**
 
-| # | Passo | Comando ou acção | Critério |
-|---|---|---|---|
-| 1 | Autorizações | publicação, migração, contenção se for preciso, riscos do §10, SEC-19 | registadas por escrito |
-| 2 | Pré-verificação local | `git status` (só os 10 ficheiros preservados, `__pycache__/`, `marketing/`); `php artisan test` (SQLite) e a suite em MariaDB | 0 falhas |
-| 3 | Plano | `python3 scripts/deploy/release_guard.py --target zbizplus --expect-site https://zbizplus.online --plan --keep resources/views/welcome.blade.php --overlay app/Http/Controllers/AdminController.php` | lista de ficheiros esperada; `composer.lock` igual; versão PHP/motor registada |
-| 4 | Backup manual imediato | script do `PILOT-OPERATIONS-PLAN.md` §1 (ou o dump automático do `release_guard`) + cópia para o PC do dono | `gzip -t` OK, sha256 |
-| 5 | Deploy | `… --deploy --migrate --keep resources/views/welcome.blade.php --overlay app/Http/Controllers/AdminController.php` | manifesto sha256 igual; migrações pendentes = 0; verificações HTTP verdes |
-| 6 | Verificação funcional | login; venda POS; venda offline e sincronização; encomenda; dívida; relatórios | sem 500; logs sem `ERROR` novos |
-| 7 | Verificação de segurança (não destrutiva, numa empresa de teste) | `GET /api/v1/public/business/info` com `X-Tenant-ID` → 404; com `X-Tenant-Slug` → 4 campos; produto de teste com o nome `<b>teste</b>` nos carrinhos → texto (depois apagado); recuperação por SMS só com o número do dono | conforme esperado |
-| 8 | Operações | cron do backup, cópia externa, monitores, logs `daily`, `SYNC_MODE=manual` antes de qualquer `schedule:run` | primeiro backup verificado e reposto localmente |
-| 9 | Rollback, se for preciso | `… --rollback <id>` (código); a base só por restauro (destrutivo, autorização) | sha256 igual ao anterior; saudável |
+| # | Passo | Comando ou acção planeada | O que foi efectivamente feito | Critério |
+|---|---|---|---|---|
+| 1 | Autorizações | publicação, migração, contenção se for preciso, riscos do §10, SEC-19 | Backup autorizado em separado; depois autorizados os 46 ficheiros + a migração, com condições explícitas (sem seeders, sem `cache:clear`/`config:cache`/`route:cache`/`view:cache`, sem rollback destrutivo automático da base) | registadas por escrito — cumprido |
+| 2 | Pré-verificação local | `git status` (só os 10 ficheiros preservados, `__pycache__/`, `marketing/`); `php artisan test` (SQLite) e a suite em MariaDB | Confirmado; reconfirmado o commit `63013b2` e os 46 ficheiros esperados antes de publicar | 0 falhas — cumprido |
+| 3 | Plano | `release_guard.py --plan` | Executado via `release_guard.build_plan()`, chamado por um script próprio em vez do CLI completo (ver nota abaixo) | lista de ficheiros esperada; `composer.lock` igual — cumprido |
+| 4 | Backup manual imediato | script do `PILOT-OPERATIONS-PLAN.md` §1 (ou o dump automático do `release_guard`) + cópia para o PC do dono | Dois backups `PHP_BACKUP` executados (`20261220-190131-63013b`, `20261220-194311-63013b`); cópia local da produção levada para o PC do dono, verificada por restore drill e depois **apagada de forma segura** (`shred`), por instrução expressa do dono | `gzip -t` OK, sha256 — cumprido |
+| 5 | Deploy | `release_guard.py --deploy --migrate` | **Não foi usado o CLI de alto nível** (que executaria `db:seed` e operações de cache, proibidas pela autorização). Em vez disso, um script próprio (`publish.py`) chamou directamente as primitivas do `release_guard` (`build_plan`, `remote_manifest`, `PHP_BACKUP`, `deploy()`) e executou a migração isolada por `--path` (só o ficheiro autorizado) | manifesto sha256 igual; migrações pendentes = 0 (71 aplicadas); verificações HTTP verdes — cumprido |
+| 6 | Verificação funcional | login; venda POS; venda offline e sincronização; encomenda; dívida; relatórios | Executado dentro de uma transacção de BD revertida no final (`DB::beginTransaction`/`rollBack`), com confirmação prévia de que todas as tabelas usam InnoDB | sem 500; logs sem `ERROR` novos (2 linhas ERROR esperadas, de um teste controlado de stock insuficiente) — cumprido |
+| 7 | Verificação de segurança (não destrutiva, numa empresa de teste) | `GET /api/v1/public/business/info` com `X-Tenant-ID` → 404; com `X-Tenant-Slug` → 4 campos | Confirmado externamente, sem autenticação: `X-Tenant-ID: 1` → 404; `/api/health` → 200 | conforme esperado — cumprido |
+| 8 | Operações | cron do backup, cópia externa, monitores, logs `daily`, `SYNC_MODE=manual` | **Não executado nesta publicação** — fora do âmbito autorizado (ver §11, itens 2–4) | primeiro backup verificado e reposto localmente — feito para o backup manual, não para a rotina |
+| 9 | Rollback, se for preciso | `… --rollback <id>` (código); a base só por restauro (destrutivo, autorização) | **Não foi necessário** — 0 falhas no processo de publicação | sha256 igual ao anterior; saudável — N/A |
 
-## 15. Critérios de entrada no piloto
-- [ ] Publicação feita e verificada (§14, passos 5–7), com SEC-01 a SEC-04, SEC-09 e SEC-14 a SEC-18 confirmadas no servidor.
-- [ ] Um backup diário automático verificado + cópia externa + **uma reposição bem-sucedida** com contagens iguais.
-- [ ] Monitor de disponibilidade activo, com alerta testado (por exemplo, pausa ou falha simulada no monitor).
-- [ ] Logs `daily`, nível `warning`.
-- [ ] Chave httpSMS: histórico consultado; rodada ou aceite por escrito.
-- [ ] `TRUSTED_PROXIES` confirmado (IP real visível).
-- [ ] Política de SEC-19 aprovada e riscos do §10 aceites por escrito.
-- [ ] Empresa(s) do piloto identificadas, com subscrição activa e utilizadores criados pelo dono.
-- [ ] Procedimento de incidentes mínimo conhecido (C13-OPERATIONS §3.5) e contacto de suporte definido.
-- [ ] Suite verde em SQLite e MariaDB no commit publicado.
+## 15. Critérios de entrada no piloto (actualizado 2026-12-21)
+- [x] Publicação feita (`63013b2`, 46 ficheiros, migração executada, sem rollback). **Parcial quanto à verificação:** SEC-01, SEC-18 e SEC-04 (nas rotas exercidas) estão **VERIFIED IN PRODUCTION**; SEC-02, SEC-03, SEC-09, SEC-14, SEC-15 e SEC-16 estão publicados mas **ainda sem validação específica em produção** (§1, §11.6).
+- [ ] Um backup diário automático verificado + cópia externa + **uma reposição bem-sucedida** com contagens iguais, **em rotina**. Feito apenas como ensaio pontual ligado à publicação (§7); a rotina continua por instalar.
+- [ ] Monitor de disponibilidade activo, com alerta testado (por exemplo, pausa ou falha simulada no monitor). Continua OPEN.
+- [ ] Logs `daily`, nível `warning`. Continua OPEN (configuração não aplicada no servidor).
+- [ ] Chave httpSMS: histórico consultado; rodada ou aceite por escrito. Continua NOT VERIFIED — não consultado nesta sessão.
+- [ ] `TRUSTED_PROXIES` confirmado (IP real visível). Continua pendente de confirmação com o fornecedor; hipótese documentada em `PILOT-OPERATIONS-PLAN.md` §9.
+- [ ] Política de SEC-19 aprovada e riscos do §10 aceites por escrito. Continua sem decisão do dono.
+- [ ] Empresa(s) do piloto identificadas, com subscrição activa e utilizadores criados pelo dono. Ainda não feito.
+- [ ] Procedimento de incidentes mínimo conhecido (C13-OPERATIONS §3.5) e contacto de suporte definido. Sem alteração.
+- [x] Suite verde em SQLite e MariaDB no commit publicado (813/817, ver §5) — confirmado localmente antes da publicação; a suite automatizada não corre contra a base de produção.
 
 **Saída do piloto para o lançamento comercial limitado:** 30 dias sem incidentes S1, mais as P1 críticas (P1-1, P1-2, P1-3, P1-14).

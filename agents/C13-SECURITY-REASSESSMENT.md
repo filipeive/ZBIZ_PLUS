@@ -26,6 +26,30 @@ O texto original abaixo mantém-se. Mudanças desde então:
 - A validação no servidor (P0-11) continua pendente até à publicação.
 - **Classificação:** continua READY FOR INTERNAL TESTING até à publicação e aos pré-requisitos operacionais; ver `agents/FINAL-PILOT-READINESS.md`.
 
+## Actualização — publicação em produção (2026-12-21)
+
+**O servidor deixou de estar em `c28ad5b`.** Publicado o commit `63013b2` (46 ficheiros, migração `2026_12_23_100000_create_stock_reviews_table` executada — 71 migrações aplicadas, 0 pendentes), sem rollback, com as alterações do dono (`welcome.blade.php`, `AdminController.php`) preservadas. Sem push para o GitHub.
+
+**Validação pós-publicação:** 34/34 verificações aprovadas, executadas numa transacção de BD revertida no final (`DB::beginTransaction`/`rollBack`), com confirmação prévia de que todas as tabelas usam InnoDB. Cobriu páginas/rotas, permissões, isolamento multi-tenant, API pública + API v1, POS/sincronização offline, stock (concorrência e stock insuficiente), `pending_stock_review` e resolução de revisões. CSRF validado em separado pelo formulário de login real. Efeitos não destrutivos: 2 linhas ERROR de um teste controlado de stock insuficiente; alguns IDs auto-incrementais consumidos.
+
+**Backups:** dois backups `PHP_BACKUP` do `release_guard` validados por `gzip -t` + sha256 (`20261220-190131-63013b`, `20261220-194311-63013b`); reposição de ensaio pontual do primeiro (59/59 tabelas, 180/180 linhas, sem divergências).
+
+**Por achado, distinção entre produção validada e publicado-sem-validação-específica:**
+| ID | Estado no servidor |
+|---|---|
+| SEC-01 | **VERIFIED IN PRODUCTION** |
+| SEC-18 | **VERIFIED IN PRODUCTION** (pedido externo com `X-Tenant-ID: 1` → 404) |
+| SEC-04 | **VERIFIED IN PRODUCTION** nas 24 rotas exercidas; módulos do plano no resto da API continuam OPEN |
+| SEC-02, SEC-09 | Publicado; não validado especificamente (exigiria SMS real) |
+| SEC-03 | Publicado; não validado com payload real em produção |
+| SEC-14 | Publicado; validação em browser real **ainda não repetida no servidor** (P0-11) |
+| SEC-15, SEC-16 | Publicado; não validado especificamente em produção |
+| SEC-05 a SEC-08, SEC-10 a SEC-12, SEC-19, SEC-20 | **Sem alteração nesta publicação** — continuam OPEN, local e no servidor |
+
+**`TRUSTED_PROXIES` / IP real:** continua NOT VERIFIED; PHP 8.3.38 e Percona 5.7.44-48 foram confirmados só de leitura no servidor nesta sessão (`agents/PILOT-OPERATIONS-PLAN.md` §9).
+
+**Classificação:** mantém-se READY FOR INTERNAL TESTING. A publicação (P0-8) está concluída, mas os bloqueadores operacionais (backup em rotina, monitorização, chave SMS, confirmação de IP) e a decisão de SEC-19 continuam abertos — ver §12 e §13 abaixo, e `agents/FINAL-PILOT-READINESS.md` §11.
+
 ## Legenda
 | Estado | Significado |
 |---|---|
@@ -37,13 +61,18 @@ O texto original abaixo mantém-se. Mudanças desde então:
 | NOT VERIFIED | Não foi possível verificar |
 
 ## 1. Estado do ramo
-| Item | Valor |
+
+**Esta secção descreve o estado em 2026-12-20 (antes da publicação); ver a "Actualização — publicação em produção" acima para 2026-12-21.**
+
+| Item | Valor (2026-12-20) |
 |---|---|
 | Ramo | `feature/security-data-integrity` |
 | HEAD do código | `c324384` (o commit documental que inclui este ficheiro fica por cima) |
 | Push | **não** (o ramo não existe no remoto) |
 | Deploy | **não**; o servidor continua em `c28ad5b` + 2 alterações do dono |
 | Ficheiros preservados | os 10 ficheiros, `marketing/` e `__pycache__/` intactos |
+
+**Estado em 2026-12-21:** HEAD `63013b2`, publicado em produção; sem push; ficheiros preservados confirmados por sha256.
 
 ## 2. Commits desta remediação
 | Commit | Conteúdo |
@@ -188,7 +217,10 @@ Todos os ficheiros mutados foram repostos com verificação sha256.
 4. Usa uma chave diferente (ou nenhuma) em desenvolvimento.
 
 ## 11. Diferenças entre o ambiente local e o servidor
-| Aspecto | Local (`c324384`) | Servidor (`c28ad5b` + dono) |
+
+**Esta tabela descreve o estado até 2026-12-20, antes da publicação.** Desde 2026-12-21 o servidor está em `63013b2` (ver "Actualização — publicação em produção" acima); mantém-se aqui como registo histórico.
+
+| Aspecto | Local (`c324384`) | Servidor até 2026-12-20 (`c28ad5b` + dono) |
 |---|---|---|
 | C12-B (`pending_stock_review`) | presente | ausente; migração `2026_12_23_100000` por aplicar |
 | SEC-01 a SEC-04, SEC-09, SEC-14 a SEC-16 | corrigidos | **vulneráveis** |
@@ -198,28 +230,26 @@ Todos os ficheiros mutados foram repostos com verificação sha256.
 | CSS | build local | `app-laOT2FBO.css` (difere do local) |
 | Alterações do dono | não versionadas | presentes (`welcome.blade.php`, `AdminController.php`) |
 
-## 12. Recomendações antes da publicação
-1. **Enquanto não houver publicação:** decidir a contenção no servidor (P0-1) para SEC-01 e SEC-02, que continuam exploráveis.
-2. **Backup completo e verificado** da base e de `storage/` imediatamente antes (P0-6).
-3. **Confirmar `TRUSTED_PROXIES`** sem expor valores (P0-10).
-4. **Plano de deploy:** `release_guard` com `--keep resources/views/welcome.blade.php --overlay app/Http/Controllers/AdminController.php`, aplicando a migração C12-B. As correcções não têm migrações.
-5. **Verificação no servidor**, depois do deploy, sem dados reais de clientes:
-   - `api/v1/public/*` sem campos privados e com 429 a partir do 31.º pedido;
-   - a recuperação por SMS bloqueia depois de 5 erros;
-   - uma notificação com HTML aparece como texto;
-   - um caixa recebe 403 em `/api/v1/expenses`;
-   - `/search` responde sem 500.
-6. **Validação em browser** dos carrinhos (P0-11).
-7. **Rotação da chave SMS** decidida pelo dono (P0-9).
-8. **Só depois destes passos** se pode marcar algum achado como VERIFIED IN PRODUCTION.
+**Estado a partir de 2026-12-21** (depois de `63013b2`): o código do servidor passou a ser idêntico ao local no commit publicado; `welcome.blade.php`/`AdminController.php` continuam preservados; o motor confirmado é Percona 5.7.44-48 com PHP 8.3.38; `TRUSTED_PROXIES` continua NOT VERIFIED.
+
+## 12. Recomendações antes da publicação (histórico até 2026-12-20) e estado em 2026-12-21
+1. ~~**Enquanto não houver publicação:** decidir a contenção no servidor (P0-1).~~ **Sem objecto desde 2026-12-21** para SEC-01 (publicado e validado em produção); SEC-02 continua publicado sem validação específica, mas já não é a versão vulnerável.
+2. ~~**Backup completo e verificado** antes da publicação (P0-6).~~ **Feito** (dois backups `release_guard`, validados por `gzip -t` e sha256, mais uma reposição de ensaio). A rotina diária continua por instalar.
+3. **Confirmar `TRUSTED_PROXIES`** sem expor valores (P0-10). **Continua pendente** — só PHP/motor foram confirmados nesta sessão.
+4. ~~**Plano de deploy**~~ **Executado em 2026-12-21**: `63013b2`, 46 ficheiros, migração C12-B aplicada, `welcome.blade.php`/`AdminController.php` preservados, sem alteração de `composer.lock`.
+5. **Verificação no servidor**, depois do deploy, sem dados reais de clientes: **parcialmente feita** (34/34 verificações em transacção revertida cobriram isolamento, API, POS/stock, permissões); **falta** confirmar na prática o 429 a partir do 31.º pedido, o bloqueio do OTP ao 5.º erro e o aparecimento de HTML como texto com um payload real em produção.
+6. **Validação em browser** dos carrinhos (P0-11). **Continua pendente no servidor** — só foi feita localmente (Chrome headless).
+7. **Rotação da chave SMS** decidida pelo dono (P0-9). **Continua pendente** — o painel httpSMS não foi consultado nesta sessão.
+8. Com o acima, **alguns achados já podem ser marcados como VERIFIED IN PRODUCTION** (SEC-01, SEC-18, SEC-04 nas rotas exercidas); os restantes continuam "publicado, não validado especificamente" até se cumprirem os pontos 3, 5, 6 e 7.
 
 ## 13. Classificação global
 
-**READY FOR INTERNAL TESTING: sem alteração.**
+**READY FOR INTERNAL TESTING: sem alteração, apesar da publicação de 2026-12-21.**
 
-A remediação local fecha as quatro vulnerabilidades High confirmadas e três achados novos, com testes que reproduzem os cenários originais. A classificação não sobe:
-- o servidor continua vulnerável;
-- os bloqueadores operacionais (backup verificado, monitorização, logs) continuam abertos;
-- há validações pendentes em browser e no servidor.
+A remediação local fechou as quatro vulnerabilidades High confirmadas e três achados novos, com testes que reproduzem os cenários originais, e a publicação de `63013b2` levou essas correcções ao servidor. A classificação não sobe para CONTROLLED PILOT porque:
+- os bloqueadores operacionais (backup diário em rotina, monitorização, logs) continuam abertos;
+- há validações pendentes em browser real no servidor (SEC-14) e validações específicas de SEC-02, SEC-03, SEC-09, SEC-15 e SEC-16 em produção;
+- a chave SMS (histórico/rotação) e `TRUSTED_PROXIES` continuam NOT VERIFIED;
+- a decisão sobre SEC-19 (paridade de módulos na API) continua por tomar.
 
-Uma suite verde não é prova de segurança em produção.
+Uma suite verde, e mesmo uma publicação bem-sucedida com 34/34 verificações, não são prova de que todos os achados estão especificamente comprovados em produção.

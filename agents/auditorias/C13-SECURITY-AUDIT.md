@@ -24,28 +24,58 @@ Esta secção foi acrescentada depois da auditoria. **O texto original abaixo ma
 - **ACCEPTED RISK:** risco aceite.
 - **NOT VERIFIED:** não foi possível verificar.
 
-O estado no servidor publicado (`c28ad5b` + alterações do dono) **não mudou**. Nenhuma correcção foi publicada, por isso todos os achados abaixo continuam abertos no servidor.
+O estado no servidor publicado (`c28ad5b` + alterações do dono) **não mudou nesta data (2026-12-20)**. Nenhuma correcção tinha sido publicada; todos os achados abaixo continuavam abertos no servidor. **Isto deixou de ser verdade em 2026-12-21: ver a actualização seguinte.**
+
+## Actualização — publicação em produção (2026-12-21)
+
+O commit `63013b2` (código funcional de `732e0e8`) foi publicado em produção nesta data, com autorização explícita do dono, em duas etapas (backup validado primeiro, publicação depois). Detalhe completo: `agents/FINAL-PILOT-READINESS.md` §16 e `agents/ROADMAP-PRODUCTION.md` (P0-8).
+
+**O que mudou no servidor:**
+- Os 46 ficheiros da correcção SEC-01 a SEC-04, SEC-09, SEC-14 a SEC-18 (e FUN-06, FUN-08 a FUN-10) estão publicados.
+- A migração `2026_12_23_100000_create_stock_reviews_table` foi aplicada (71 migrações, 0 pendentes).
+- `welcome.blade.php` e `AdminController.php` (ficheiros do dono) não foram tocados; `composer.lock` igual, `vendor/` não tocado.
+- Sem rollback: 34 de 34 verificações pós-publicação passaram.
+
+**Distinção entre "código publicado" e "validado em produção":** publicar o ficheiro corrigido não é o mesmo que ter exercido esse cenário contra o servidor real. Por achado:
+
+| ID | Validado em produção nesta publicação? | Como |
+|---|---|---|
+| SEC-01 | **Sim** | Pedido real (fora do mecanismo de validação interno) a `business/info` por slug devolveu só os 4 campos públicos; produto público sem custo/stock/`tenant_id`; cabeçalho `X-RateLimit-Limit: 30` presente. **Não** foi exercido até ao 429.º pedido, para não afectar utilizadores reais |
+| SEC-18 | **Sim** | Pedido HTTP real e externo (sem sessão) com `X-Tenant-ID: 1` devolveu 404, idêntico ao de uma empresa inexistente |
+| SEC-04 | **Sim, nas rotas exercidas** | Admin e caixa receberam 200/403 de acordo com a permissão em `dashboard/metrics`, `products`, `sales`, `reports/sales/daily`, `users`; `per_page` limitado a 100. Não foram exercidas as 24 rotas uma a uma |
+| SEC-02, SEC-09 | Não, por desenho | Validar exigiria accionar a recuperação por SMS; evitado para não enviar SMS reais |
+| SEC-03 | Não | Não foi feito nenhum pedido que gerasse um toast com HTML em produção |
+| SEC-14 | Não (P0-11 continua pendente) | A validação em browser real (Chrome) só foi feita localmente; não houve validação visual em produção |
+| SEC-15, SEC-16 | Não | Sem teste específico contra produção |
+
+**Método da validação:** um processo PHP de uso único no servidor, dentro de uma transacção de base de dados desfeita no fim (`ROLLBACK`), com duas empresas e produtos temporários; confirmou-se que todas as tabelas são InnoDB antes de confiar no rollback. E-mail, notificações e pedidos HTTP externos foram substituídos por *fakes* (0 registados). A validação do CSRF foi feita à parte, pelo formulário de login real, não pelo processo interno. Depois do `ROLLBACK`, as contagens de todas as 59 tabelas ficaram iguais às de antes.
+
+**Efeitos colaterais não destrutivos:** duas linhas `ERROR` de "stock insuficiente" no log de produção (respostas 422 normais, geradas pelos próprios testes); IDs de auto-incremento consumidos pela transacção desfeita (os dados foram desfeitos, os contadores não retrocedem).
+
+**Backups:** dois, ambos com `gzip -t`, `Dump completed`, 59/59 tabelas e sha256 conferido no manifesto: um antes da autorização de publicação (com um ensaio completo de reposição, ver `agents/FINAL-PILOT-READINESS.md` §7) e outro automático imediatamente antes do envio dos ficheiros. Os dois permaneciam íntegros depois da publicação.
+
+**O que continua sem alteração:** SEC-05 a SEC-08, SEC-10 a SEC-12, SEC-19 e SEC-20 não tiveram nenhum código alterado nesta publicação; continuam OPEN, local e no servidor.
 
 ### Estado dos achados de segurança
 | ID | Estado local | Commit | Evidência | Servidor |
 |---|---|---|---|---|
-| SEC-01 | VERIFIED LOCALLY | `c324384` | `C13PublicApiExposureTest` (19) | OPEN |
-| SEC-02 | VERIFIED LOCALLY | `e054b35` | `C13PasswordResetOtpTest` (22) | OPEN |
-| SEC-03 | VERIFIED LOCALLY (CSP OPEN) | `4ffdc39` | `C13ToastXssTest` (12) | OPEN |
-| SEC-04 | VERIFIED LOCALLY (24 rotas) | `086f13d` | `C13ApiAuthorizationTest` (37) | OPEN |
-| SEC-05 a SEC-08, SEC-10 a SEC-12 | OPEN | — | — | OPEN |
-| SEC-09 | VERIFIED LOCALLY | `e054b35` | `C13PasswordResetOtpTest` | OPEN |
+| SEC-01 | VERIFIED LOCALLY | `c324384` | `C13PublicApiExposureTest` (19) | **Publicado (`63013b2`, 2026-12-21); VERIFIED IN PRODUCTION** (campos públicos, limite por IP) |
+| SEC-02 | VERIFIED LOCALLY | `e054b35` | `C13PasswordResetOtpTest` (22) | Publicado (`63013b2`); não validado em produção (evita SMS reais) |
+| SEC-03 | VERIFIED LOCALLY (CSP OPEN) | `4ffdc39` | `C13ToastXssTest` (12) | Publicado (`63013b2`); não validado em produção |
+| SEC-04 | VERIFIED LOCALLY (24 rotas) | `086f13d` | `C13ApiAuthorizationTest` (37) | **Publicado (`63013b2`); VERIFIED IN PRODUCTION nas rotas exercidas** (dashboard, products, sales, reports, users) |
+| SEC-05 a SEC-08, SEC-10 a SEC-12 | OPEN | — | — | OPEN (sem alteração nesta publicação) |
+| SEC-09 | VERIFIED LOCALLY | `e054b35` | `C13PasswordResetOtpTest` | Publicado (`63013b2`); não validado em produção (evita SMS reais) |
 
 ### Achados novos durante a remediação
 | ID | Severidade | Descrição | Estado local | Servidor |
 |---|---|---|---|---|
-| SEC-14 | High | XSS armazenado: nomes de produtos lidos de `data-name`/`@json` e escritos em `innerHTML` nos carrinhos de venda, encomenda e dívida (`orders/create:258`, `orders/edit:192`, `debts/create:370`, `sales/partials/create-scripts:576,832`) | FIXED LOCALLY (`ecec98f`): `escapeHtml()` + guarda estática. **Actualização (fecho, 2026-12-20): VERIFIED LOCALLY em Chrome real** (4 páginas; controlo negativo detectado; `docs/C13-P0-SECURITY-FIXES.md` §8) | OPEN |
-| SEC-15 | Medium | Pesquisa web: `SearchController::userCan()`/`userCanAny()` devolviam sempre `true`; qualquer utilizador via vendas, dívidas, utilizadores e categorias do tenant | VERIFIED LOCALLY (`38e3233`, `43f3d9c`) | OPEN |
-| SEC-16 | Low | IDOR: `PATCH /api/v1/notifications/{id}/read` não verificava o dono (`Notification` não tem âmbito de tenant) | VERIFIED LOCALLY (`086f13d`) | OPEN |
+| SEC-14 | High | XSS armazenado: nomes de produtos lidos de `data-name`/`@json` e escritos em `innerHTML` nos carrinhos de venda, encomenda e dívida (`orders/create:258`, `orders/edit:192`, `debts/create:370`, `sales/partials/create-scripts:576,832`) | FIXED LOCALLY (`ecec98f`): `escapeHtml()` + guarda estática. **Actualização (fecho, 2026-12-20): VERIFIED LOCALLY em Chrome real** (4 páginas; controlo negativo detectado; `docs/C13-P0-SECURITY-FIXES.md` §8) | Publicado (`63013b2`, 2026-12-21); **validação em browser real no servidor (P0-11) ainda NOT VERIFIED** |
+| SEC-15 | Medium | Pesquisa web: `SearchController::userCan()`/`userCanAny()` devolviam sempre `true`; qualquer utilizador via vendas, dívidas, utilizadores e categorias do tenant | VERIFIED LOCALLY (`38e3233`, `43f3d9c`) | Publicado (`63013b2`); não validado em produção |
+| SEC-16 | Low | IDOR: `PATCH /api/v1/notifications/{id}/read` não verificava o dono (`Notification` não tem âmbito de tenant) | VERIFIED LOCALLY (`086f13d`) | Publicado (`63013b2`); não validado em produção |
 | SEC-17 | Medium (operacional) | A suite herdava a chave real do httpSMS do `.env` local (o `phpunit.xml` não a anulava); testes podiam enviar SMS reais | FIXED LOCALLY (`fc61a91`); envios passados NOT VERIFIED; rotação da chave OPEN (decisão do dono) | n/a |
-| SEC-18 | Low | API pública: `X-Tenant-ID` sequencial permite listar nome, slug, tipo e moeda das empresas activas | OPEN (decisão: só slug/subdomínio ou adesão a montra pública). **Actualização (fecho, 2026-12-20): VERIFIED LOCALLY (`732e0e8`)**: só slug, subdomínio ou utilizador | OPEN |
-| SEC-19 | Medium | API v1: os grupos de produtos, categorias, movimentos, vendas, relatórios e utilizadores não verificam o módulo do plano, e a API não tem `CheckSubscriptionStatus` | OPEN (decisão: muda regras de licença dos clientes API). **Actualização (fecho, 2026-12-20):** auditoria de compatibilidade feita; recomendada a opção B (paridade com a web), a aguardar aprovação (`agents/C13-SEC19-API-LICENSING-COMPATIBILITY.md`) | OPEN |
-| SEC-20 | Low | Recuperação por e-mail: o broker do Laravel revela se o e-mail existe (já com limite por IP) | OPEN | OPEN |
+| SEC-18 | Low | API pública: `X-Tenant-ID` sequencial permite listar nome, slug, tipo e moeda das empresas activas | OPEN (decisão: só slug/subdomínio ou adesão a montra pública). **Actualização (fecho, 2026-12-20): VERIFIED LOCALLY (`732e0e8`)**: só slug, subdomínio ou utilizador | **Publicado (`63013b2`, 2026-12-21); VERIFIED IN PRODUCTION**: pedido externo com `X-Tenant-ID: 1` devolveu 404 |
+| SEC-19 | Medium | API v1: os grupos de produtos, categorias, movimentos, vendas, relatórios e utilizadores não verificam o módulo do plano, e a API não tem `CheckSubscriptionStatus` | OPEN (decisão: muda regras de licença dos clientes API). **Actualização (fecho, 2026-12-20):** auditoria de compatibilidade feita; recomendada a opção B (paridade com a web), a aguardar aprovação (`agents/C13-SEC19-API-LICENSING-COMPATIBILITY.md`) | OPEN; sem alteração nesta publicação; decisão do dono por tomar |
+| SEC-20 | Low | Recuperação por e-mail: o broker do Laravel revela se o e-mail existe (já com limite por IP) | OPEN | OPEN; sem alteração |
 
 **Defeitos funcionais corrigidos pelo caminho** (ver C13-FUNCTIONAL-AUDIT, FUN-08 a FUN-10):
 - `GET /api/v1/debts` e `/orders` davam 500 com dados;
@@ -56,17 +86,17 @@ O estado no servidor publicado (`c28ad5b` + alterações do dono) **não mudou**
 
 ## Resumo
 
-| ID | Severidade | Título | Estado original (C13) | Estado actual (2026-12-20) |
+| ID | Severidade | Título | Estado original (C13) | Estado actual (2026-12-20, actualizado 2026-12-21) |
 |---|---|---|---|---|
-| SEC-01 | **High** | API pública devolve dados de qualquer tenant (contactos; preço de custo, stock e fornecedor de produtos) sem autenticação | Aberto, confirmado por teste; presente no servidor | VERIFIED LOCALLY (`c324384`); servidor OPEN |
-| SEC-02 | **High** | OTP de reposição de palavra-passe sem limite de tentativas (tomada de conta) | Aberto, confirmado por teste | VERIFIED LOCALLY (`e054b35`); servidor OPEN |
-| SEC-03 | **High** | XSS armazenado: mensagens flash mostradas com `x-html`, nomes controlados pelo tenant, sem CSP | Aberto, confirmado por teste | VERIFIED LOCALLY (`4ffdc39`); CSP OPEN; servidor OPEN |
-| SEC-04 | **High** | API v1: 24 rotas autenticadas sem permissões nem módulo do plano; caixa lê todas as despesas | Aberto, confirmado por teste | VERIFIED LOCALLY nas 24 rotas (`086f13d`); módulos do plano no resto da API OPEN (SEC-19); servidor OPEN |
+| SEC-01 | **High** | API pública devolve dados de qualquer tenant (contactos; preço de custo, stock e fornecedor de produtos) sem autenticação | Aberto, confirmado por teste; presente no servidor | VERIFIED LOCALLY (`c324384`); **publicado e VERIFIED IN PRODUCTION (`63013b2`, 2026-12-21)** |
+| SEC-02 | **High** | OTP de reposição de palavra-passe sem limite de tentativas (tomada de conta) | Aberto, confirmado por teste | VERIFIED LOCALLY (`e054b35`); publicado (`63013b2`), não validado em produção |
+| SEC-03 | **High** | XSS armazenado: mensagens flash mostradas com `x-html`, nomes controlados pelo tenant, sem CSP | Aberto, confirmado por teste | VERIFIED LOCALLY (`4ffdc39`); CSP OPEN; publicado (`63013b2`), não validado em produção |
+| SEC-04 | **High** | API v1: 24 rotas autenticadas sem permissões nem módulo do plano; caixa lê todas as despesas | Aberto, confirmado por teste | VERIFIED LOCALLY nas 24 rotas (`086f13d`); módulos do plano no resto da API OPEN (SEC-19); **publicado e VERIFIED IN PRODUCTION nas rotas exercidas (`63013b2`, 2026-12-21)** |
 | SEC-05 | **High** | Dependências desactualizadas: 157 avisos (3 críticos, 37 altos); Laravel 12.20.0 | Aberto | OPEN |
 | SEC-06 | Medium | Webhooks sem autenticação nem limite gravam o corpo inteiro num log sem rotação | Aberto | OPEN |
 | SEC-07 | Medium | `/demo-login` público sem guarda de ambiente; ignora `is_active` | Aberto (mitigado em parte pelo fail-closed) | OPEN |
 | SEC-08 | Medium | Uploads: SVG em logótipos; recibos de despesas e de salários no disco público | Aberto | OPEN |
-| SEC-09 | Medium | Enumeração de utilizadores e abuso de SMS na recuperação por telemóvel | Aberto | VERIFIED LOCALLY (`e054b35`); servidor OPEN |
+| SEC-09 | Medium | Enumeração de utilizadores e abuso de SMS na recuperação por telemóvel | Aberto | VERIFIED LOCALLY (`e054b35`); publicado (`63013b2`), não validado em produção |
 | SEC-10 | Low | Pagamentos de salário de todos os tenants carregados em memória | Aberto | OPEN |
 | SEC-11 | Low | `orderBy` com coluna vinda do pedido: erro 500 com coluna inválida | Aberto | OPEN |
 | SEC-12 | Low | Números de telefone completos nos logs de SMS | Aberto | OPEN |

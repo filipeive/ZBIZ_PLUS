@@ -14,6 +14,15 @@ Origem: auditoria C13 (2026-12-20), documentos em `agents/auditorias/`.
   - plano operacional executável em `agents/PILOT-OPERATIONS-PLAN.md`, não executado (P0-6, P0-7, P0-10).
 - Os estados seguem a legenda dos documentos C13: OPEN, FIXED LOCALLY, VERIFIED LOCALLY, VERIFIED IN PRODUCTION, ACCEPTED RISK, NOT VERIFIED.
 
+**Actualização 2026-12-21 — publicação em produção:**
+- **P0-8 concluído:** commit `63013b2` publicado (46 ficheiros, migração `2026_12_23_100000_create_stock_reviews_table` executada, sem rollback, 34/34 verificações pós-publicação aprovadas).
+- **P0-1 (contenção) ficou sem objecto** para os achados publicados e validados (SEC-01, SEC-18, SEC-04 nas rotas exercidas); os restantes publicados sem validação específica (SEC-02, SEC-03, SEC-09, SEC-14 a SEC-16) já não são a versão vulnerável, por isso a contenção por `.htaccess` deixou de fazer sentido.
+- **P0-6 parcialmente avançado:** dois backups manuais do `release_guard` validados (`20261220-190131-63013b`, `20261220-194311-63013b`) e uma reposição de ensaio pontual (59/59 tabelas, 180/180 linhas) — mas a rotina diária com cron continua OPEN.
+- **P0-10 parcialmente avançado:** PHP 8.3.38 e Percona 5.7.44-48 confirmados só de leitura; `TRUSTED_PROXIES`/IP real continua NOT VERIFIED (falta a confirmação no cPanel → Raw Access/Visitors).
+- **P0-11 parcialmente avançado:** 34/34 verificações funcionais/segurança em produção (dentro de transacção revertida); falta a validação em browser real de SEC-14 no servidor.
+- **P0-7 e P0-9 continuam OPEN**, sem alteração.
+- **Classificação:** mantém-se READY FOR INTERNAL TESTING — ver `agents/C13-SECURITY-REASSESSMENT.md` e `agents/FINAL-PILOT-READINESS.md` §11.
+
 **Esforço:** dias de um programador com conhecimento do projecto, incluindo testes. São estimativas, não compromissos.
 
 **Regras:**
@@ -23,19 +32,19 @@ Origem: auditoria C13 (2026-12-20), documentos em `agents/auditorias/`.
 
 ## Fase P0 — Contenção e base mínima (antes de um piloto com dados reais)
 
-| ID | Item | Achados | Depende de | Risco se adiado | Esforço | Estado (2026-12-20) |
+| ID | Item | Achados | Depende de | Risco se adiado | Esforço | Estado (actualizado 2026-12-21) |
 |---|---|---|---|---|---|---|
-| P0-1 | Contenção temporária no servidor (bloquear `/api/v1/public/*` e a recuperação por SMS) | SEC-01, SEC-02 | autorização do dono | **Crítico:** fuga e tomada de conta activas | 0,1 d | OPEN (servidor ainda vulnerável; contenção ou publicação) |
-| P0-2 | API pública: remover ou restringir campos + `throttle` | SEC-01 | — | Alto | 0,5 d | VERIFIED LOCALLY (`c324384`); servidor OPEN |
-| P0-3 | OTP: tentativas máximas, invalidação, `hash_equals`, `throttle`, resposta neutra, normalização do telefone | SEC-02, SEC-09, FUN-06 | — | Alto | 1–1,5 d | VERIFIED LOCALLY (`e054b35`); servidor OPEN |
-| P0-4 | Toasts `x-text`; escape das mensagens | SEC-03, UX-01 | — | Alto | 0,5 d | VERIFIED LOCALLY (`4ffdc39`); servidor OPEN |
-| P0-5 | API v1: `permissions:` e `feature:`; `per_page` ≤ 100; teste de paridade web/API; teste de isolamento dos índices (M7) | SEC-04, ARC-04 | — | Alto | 1,5–2 d | VERIFIED LOCALLY nas 24 rotas (`086f13d`); módulos do resto da API → P1-14; servidor OPEN |
-| P0-6 | Backups diários agendados, cópia fora do alojamento, verificação + ensaio de reposição | OPS-01, OPS-02 | resposta do fornecedor; cron confirmado | Alto | 1 d | OPEN; plano com comandos em `agents/PILOT-OPERATIONS-PLAN.md` §1–4 (não executado) |
+| P0-1 | Contenção temporária no servidor (bloquear `/api/v1/public/*` e a recuperação por SMS) | SEC-01, SEC-02 | autorização do dono | **Crítico** até 2026-12-20 | 0,1 d | **Sem objecto desde 2026-12-21** — SEC-01 publicado e VERIFIED IN PRODUCTION; SEC-02 publicado (não é a versão vulnerável, mesmo sem validação específica) |
+| P0-2 | API pública: remover ou restringir campos + `throttle` | SEC-01 | — | Alto | 0,5 d | VERIFIED LOCALLY (`c324384`); **servidor: VERIFIED IN PRODUCTION (`63013b2`)** |
+| P0-3 | OTP: tentativas máximas, invalidação, `hash_equals`, `throttle`, resposta neutra, normalização do telefone | SEC-02, SEC-09, FUN-06 | — | Alto | 1–1,5 d | VERIFIED LOCALLY (`e054b35`); **servidor: publicado (`63013b2`), não validado especificamente (exigiria SMS real)** |
+| P0-4 | Toasts `x-text`; escape das mensagens | SEC-03, UX-01 | — | Alto | 0,5 d | VERIFIED LOCALLY (`4ffdc39`); **servidor: publicado (`63013b2`), não validado com payload real** |
+| P0-5 | API v1: `permissions:` e `feature:`; `per_page` ≤ 100; teste de paridade web/API; teste de isolamento dos índices (M7) | SEC-04, ARC-04 | — | Alto | 1,5–2 d | VERIFIED LOCALLY nas 24 rotas (`086f13d`); **servidor: VERIFIED IN PRODUCTION nas 24 rotas exercidas (`63013b2`)**; módulos do resto da API → P1-14, ainda OPEN |
+| P0-6 | Backups diários agendados, cópia fora do alojamento, verificação + ensaio de reposição | OPS-01, OPS-02 | resposta do fornecedor; cron confirmado | Alto | 1 d | **Parcialmente avançado:** dois backups manuais do `release_guard` validados (`20261220-190131-63013b`, `20261220-194311-63013b`) e uma reposição de ensaio pontual (59/59 tabelas, 180/180 linhas); **a rotina diária (cron, cópia externa, ensaio mensal) continua OPEN** — plano em `agents/PILOT-OPERATIONS-PLAN.md` §1–4 |
 | P0-7 | Monitor de disponibilidade, rastreio de erros, `LOG_CHANNEL=daily`, `LOG_LEVEL=warning` | OPS-03, OPS-04, SEC-12 | — | Alto | 0,5–1 d | OPEN; plano em `agents/PILOT-OPERATIONS-PLAN.md` §5–7 (não executado) |
-| P0-8 | Publicar o C12-B + P0-2…P0-5 com o `release_guard` (keep/overlay do dono); verificar no servidor | continuidade | P0-2…P0-6, P0-9, P0-10 | Médio | 0,5 d | OPEN; seguido de P0-11 |
-| P0-9 | Chave httpSMS: o dono consulta o histórico do fornecedor e do telemóvel emissor; roda a chave por precaução; chave separada para desenvolvimento | SEC-17, OPS-07 | decisão e acesso do dono | Médio (possíveis SMS reais em testes; chave em claro em máquina de desenvolvimento) | 0,2 d (dono) | OPEN; a suite já não herda a chave (`fc61a91`) |
-| P0-10 | Confirmar `TRUSTED_PROXIES` no servidor (sem expor valores) antes de publicar os limites por IP | SEC-01, SEC-02 | acesso de leitura autorizado | Médio (limites globais atrás de proxy) | 0,1 d | OPEN. Resposta pública: `Server: Apache`, DNS HostGator, sem CDN visível; `REMOTE_ADDR` provavelmente real. Falta a confirmação só de leitura (`PILOT-OPERATIONS-PLAN.md` §9) |
-| P0-11 | Validação em browser, depois da publicação: carrinhos de venda/encomenda/dívida com nome de produto com HTML; notificações | SEC-14, SEC-03 | P0-8 | Médio | 0,3 d | Local: VERIFIED LOCALLY em Chrome 153 real (4 páginas, controlo negativo detectado; `docs/C13-P0-SECURITY-FIXES.md` §8). Servidor: NOT VERIFIED |
+| P0-8 | Publicar o C12-B + P0-2…P0-5 com o `release_guard` (keep/overlay do dono); verificar no servidor | continuidade | P0-2…P0-6, P0-9, P0-10 | Médio | 0,5 d | **CONCLUÍDO em 2026-12-21** (`63013b2`, 46 ficheiros, migração executada, sem rollback) |
+| P0-9 | Chave httpSMS: o dono consulta o histórico do fornecedor e do telemóvel emissor; roda a chave por precaução; chave separada para desenvolvimento | SEC-17, OPS-07 | decisão e acesso do dono | Médio (possíveis SMS reais em testes; chave em claro em máquina de desenvolvimento) | 0,2 d (dono) | OPEN; a suite já não herda a chave (`fc61a91`); histórico do painel httpSMS continua NOT VERIFIED (não consultado nesta sessão) |
+| P0-10 | Confirmar `TRUSTED_PROXIES` no servidor (sem expor valores) antes de publicar os limites por IP | SEC-01, SEC-02 | acesso de leitura autorizado | Médio (limites globais atrás de proxy) | 0,1 d | **Parcialmente avançado:** PHP 8.3.38 e Percona 5.7.44-48 confirmados só de leitura em 2026-12-21. `TRUSTED_PROXIES`/IP real continua NOT VERIFIED — falta a confirmação no cPanel → Raw Access/Visitors (`PILOT-OPERATIONS-PLAN.md` §9) |
+| P0-11 | Validação em browser, depois da publicação: carrinhos de venda/encomenda/dívida com nome de produto com HTML; notificações | SEC-14, SEC-03 | P0-8 | Médio | 0,3 d | Local: VERIFIED LOCALLY em Chrome 153 real (4 páginas, controlo negativo detectado; `docs/C13-P0-SECURITY-FIXES.md` §8). **Servidor: parcialmente avançado** — 34/34 verificações funcionais/segurança em produção (transacção revertida) cobriram isolamento, API, POS/stock e permissões; a validação em browser real específica de SEC-14 no servidor publicado **continua NOT VERIFIED** |
 
 **Total P0:** cerca de 6–7,5 dias (estimativa original).
 
@@ -91,18 +100,23 @@ Origem: auditoria C13 (2026-12-20), documentos em `agents/auditorias/`.
 **Saída:** GENERAL COMMERCIAL PRODUCTION.
 
 ## Dependências principais
+
+**Actualizado em 2026-12-21: P0-8 (publicação) está concluído.** O diagrama original (até 2026-12-20) mantém-se como registo; a leitura actual é a seguinte:
+
 ```
 P0-2..P0-5 (correcções) ── VERIFIED LOCALLY ──┐
 P0-6 (backups + reposição verificada) ─────────┤
 P0-7 (monitorização, logs) ────────────────────┤
 P0-10 (TRUSTED_PROXIES confirmado) ────────────┼──► P0-8 (publicação autorizada) ──► P0-11 (browser) ──► PILOTO
 P0-9 (chave SMS: histórico + rotação) ─────────┘
-P0-1 (contenção) ── só necessária enquanto P0-8 não acontecer
+P0-1 (contenção) ── era necessária só enquanto P0-8 não acontecia; SEM OBJECTO desde 2026-12-21
 P1-1 (CI SQLite + MariaDB) ──► P1-2 (dependências) ──► deploy de vendor/
 P1-1 ──► P1-14 (paridade de módulos na API)
 P0-6 ──► P1-3 (motor) ──► P2-4 (FK/NOT NULL) ──► P2-10
 P1-4 (anulação) ──► P2-1 (devoluções)
 ```
+
+**Estado real em 2026-12-21:** P0-8 ✅ concluído. P0-2, P0-5 ✅ VERIFIED IN PRODUCTION (nas rotas exercidas). P0-3, P0-4 publicados, não validados especificamente. P0-6, P0-10, P0-11 parcialmente avançados (ver tabela acima). P0-7, P0-9 continuam OPEN. **A entrada em CONTROLLED PILOT continua a exigir P0-6 (rotina), P0-7, P0-9, P0-10 (confirmação de IP) e P0-11 (browser no servidor) completos**, mais a decisão de SEC-19.
 
 ## Decisões que pertencem ao dono
 1. Autorizar a contenção temporária no servidor (P0-1).

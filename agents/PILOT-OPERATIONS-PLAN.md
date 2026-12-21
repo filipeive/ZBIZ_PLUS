@@ -1,6 +1,8 @@
 # ZBIZ+ — Plano operacional para o piloto controlado
 
-**Data:** 2026-12-20 · **Estado:** preparado, **não executado** (nenhum serviço externo configurado, nenhuma alteração no servidor).
+**Data:** 2026-12-20 · **Estado:** preparado, **não executado como rotina** (nenhum serviço externo configurado, nenhum cron instalado).
+
+**Nota de 2026-12-21:** durante a publicação do commit `63013b2`, foram executados dois backups manuais (`PHP_BACKUP` do `release_guard`, não o cron deste plano) e uma reposição de ensaio pontual — ver §4. Isto confirma que o método descrito abaixo funciona, mas **não substitui** a rotina diária com cron, cópia externa e ensaio mensal, que continua por instalar.
 
 **Alojamento:**
 - HostGator, partilhado, Apache;
@@ -121,6 +123,8 @@ kill $(cat $W/run/m.pid); rm -rf "$W"
 - **Registo:** guardar data, ficheiro, resultado e tempo num relatório em `agents/`.
 - **Trimestral:** ensaio completo (código com `release_guard` num ambiente de teste + base), com o RTO total.
 
+**Ensaio realizado em 2026-12-20/21 (ligado à publicação, não à rotina mensal):** reposição do backup `20261220-190131-63013b` (executado pelo `PHP_BACKUP` do `release_guard`, antes do envio de ficheiros) numa instância MariaDB local descartável. Resultado: 59/59 tabelas, 180/180 linhas idênticas às de produção, sem divergências, em cerca de 0,75 s. **Isto comprova que o método de reposição funciona e que o backup é restaurável**, mas é uma prova pontual associada à publicação — não cria a rotina mensal nem substitui o cron do §1, que continuam por instalar.
+
 ## 5. Monitorização de disponibilidade 🔒
 **Serviço externo gratuito** (UptimeRobot ou Better Stack, por escolha do dono):
 
@@ -185,8 +189,10 @@ mysql --defaults-extra-file=$HOME/.zbiz-backup.cnf -N -e "SELECT VERSION()"   # 
 python3 scripts/deploy/release_guard.py --target zbizplus --expect-site https://zbizplus.online --plan
 ```
 - **Motor:** Percona 5.7 está fora de suporte. O piloto pode decorrer nele, porque a suite passa e o esquema é compatível. A migração para MariaDB 10.11 é a P1-3 (plano em `docs/C12B-DB-ENGINE-MIGRATION-PLAN.md`).
+  - **Confirmado só de leitura em 2026-12-21** (durante a publicação): PHP 8.3.38 no servidor; motor de base de dados Percona 5.7.44-48. Nenhuma alteração foi feita; apenas leitura.
 - **IP do cliente (P0-10):** o pedido público mostra `Server: Apache`, sem cabeçalhos de CDN ou proxy, e o DNS aponta directamente para a HostGator.
   - **Hipótese provável:** `REMOTE_ADDR` é o IP real e `TRUSTED_PROXIES` vazio está correcto.
   - **Confirmação só de leitura:** em cPanel → Raw Access ou Visitors, os pedidos recentes devem mostrar IPs públicos variados, não `127.0.0.1` nem um IP fixo da HostGator.
   - **Se aparecer um IP fixo:** é um proxy interno. Nesse caso, `TRUSTED_PROXIES` deve ter **só** esse IP, nunca `*`.
+  - **Estado em 2026-12-21:** continua **NOT VERIFIED** — a hipótese acima não foi confirmada com o painel de Raw Access/Visitors nem com o fornecedor nesta sessão; só foram confirmados os dados de PHP/motor, que não dependem do cPanel → Visitors.
 - **CGNAT das operadoras móveis:** muitos clientes podem partilhar o mesmo IP público. Os limites por IP (30/min na API pública e 5/min nos pedidos de recuperação) podem afectar utilizadores legítimos atrás do mesmo IP. Os limites por número de telefone (3 envios em 15 min) e por OTP continuam a ser o controlo principal. Vigiar respostas 429 no piloto.
