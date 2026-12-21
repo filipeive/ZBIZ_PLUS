@@ -1,15 +1,15 @@
 # Internacionalização e Localização
 
-**Actualizado:** 2026-12-19 · **Estado geral: NOT IMPLEMENTED**
+**Actualizado:** 2026-12-21 · **Estado geral: PARTIALLY IMPLEMENTED** (passo 1 feito)
 
 ## 1. Estado verificado
 
 | Item | Situação |
 | :-- | :-- |
-| Ficheiros de tradução | `lang/pt` e `lang/en` só com `auth.php` e `passwords.php` |
-| Views com `__()` / `@lang` | 5 de 198 |
-| Locale por omissão | `APP_LOCALE=en`, enquanto a UI está escrita em português |
-| Mensagens de validação | Vêm do framework em inglês; algumas acções têm mensagens PT definidas à mão |
+| Ficheiros de tradução | `lang/pt` e `lang/en` com `auth.php`, `passwords.php` e `validation.php` (passo 1) |
+| Views com `__()` / `@lang` | 5 de 198 (migração das views pendente) |
+| Locale por omissão | `pt` (`config/app.php`), corrigido no passo 1 |
+| Mensagens de validação | Em PT por omissão (`lang/pt/validation.php`); `en` tem a base do framework |
 | Selector de idioma | Não existe |
 | Fuso horário | `UTC` fixo em `config/app.php`; Moçambique é UTC+2 |
 | Moeda | `tenants.currency` existe; as views escrevem "MT" à mão |
@@ -48,7 +48,7 @@ Um middleware `SetLocale` após `IdentifyTenant` chama `app()->setLocale()` e `C
 
 ## 4. Ordem de execução recomendada
 
-1. `lang/pt/validation.php` e `APP_LOCALE=pt` — elimina mistura de idiomas imediatamente.
+1. ~~`lang/pt/validation.php` e `APP_LOCALE=pt` — elimina mistura de idiomas imediatamente.~~ **Feito (2026-12-21).**
 2. Middleware `SetLocale` e selector no perfil.
 3. Migração por módulo, começando pelo POS (maior uso diário), depois layout e menus, depois relatórios.
 4. Teste que percorre as rotas principais em `en` e falha se encontrar um conjunto de palavras portuguesas comuns no HTML.

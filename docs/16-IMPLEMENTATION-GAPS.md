@@ -161,8 +161,10 @@ Prioridade: P0 crítico · P1 alto · P2 médio · P3 baixo.
 ### 4.3 Tema claro/escuro — NEEDS IMPROVEMENT · P2
 - Por sobreposição `!important`; preferência só em `localStorage`.
 
-### 4.4 Português/Inglês — NOT IMPLEMENTED · P1
+### 4.4 Português/Inglês — PARTIALLY IMPLEMENTED (ramo `feature/security-data-integrity`, 2026-12-21) · P1
 - Ver [09-I18N-AND-LOCALIZATION.md](09-I18N-AND-LOCALIZATION.md).
+- **Passo 1 (2026-12-21):** português é o idioma por omissão (`config/app.php`: `locale`/`fallback_locale` → `pt`) e as mensagens de validação saem em PT — `lang/pt/validation.php` (traduzido) e `lang/en/validation.php` (base do framework, para `en`). Elimina a mistura de idiomas (ecrã PT com erros em inglês). Aceitação: `tests/Feature/I18n/DefaultLocaleTest.php`.
+- Em falta (próximos lotes, ver doc 09 §4): middleware `SetLocale` + selector de idioma; migração dos textos das views por módulo (POS → layout/menus → relatórios); teste de cobertura de traduções.
 
 ### 4.5 POS offline robusto — PARTIALLY IMPLEMENTED · P2
 - Fila em `localStorage`; sem Service Worker para o POS; sem aviso ao terminar sessão com vendas pendentes.
