@@ -1,5 +1,8 @@
+@php
+    app()->setLocale(tenant_document_locale($tenant));
+@endphp
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <title>{{ $sale->official_invoice_title }} - {{ $sale->invoice_number ?? ('VD-' . $sale->id) }}</title>
@@ -201,11 +204,11 @@
                 <div class="company-title">{{ $docSettings['company_name'] }}</div>
                 <div class="company-details">
                     @if($docSettings['legal_name'] !== $docSettings['company_name'])
-                        <strong>Razão Social:</strong> {{ $docSettings['legal_name'] }}<br>
+                        <strong>{{ __('invoice_pdf.label_legal_name') }}</strong> {{ $docSettings['legal_name'] }}<br>
                     @endif
-                    <strong>NUIT:</strong> {{ $docSettings['nuit'] ?? 'N/D' }}<br>
-                    <strong>Endereço:</strong> {{ $docSettings['address'] }}, {{ $docSettings['city'] }} - {{ $docSettings['province'] }}<br>
-                    <strong>Telefone:</strong> {{ $docSettings['phone'] }} | <strong>E-mail:</strong> {{ $docSettings['email'] }}
+                    <strong>{{ __('invoice_pdf.label_nuit') }}</strong> {{ $docSettings['nuit'] ?? __('invoice_pdf.na') }}<br>
+                    <strong>{{ __('invoice_pdf.label_address') }}</strong> {{ $docSettings['address'] }}, {{ $docSettings['city'] }} - {{ $docSettings['province'] }}<br>
+                    <strong>{{ __('invoice_pdf.label_phone') }}</strong> {{ $docSettings['phone'] }} | <strong>{{ __('invoice_pdf.label_email') }}</strong> {{ $docSettings['email'] }}
                 </div>
             </td>
             <td style="width: 45%;">
@@ -213,16 +216,16 @@
                     <div class="doc-title">{{ $invoiceTitle }}</div>
                     <div class="doc-number">{{ $invoiceNumber }}</div>
                     <div style="font-size: 9.5px; margin-top: 4px; color: #cbd5e1;">
-                        Original &bull; Processado por Computador
+                        {{ __('invoice_pdf.original_word') }} &bull; {{ __('invoice_pdf.computer_processed') }}
                     </div>
                 </div>
                 <div style="margin-top: 10px; font-size: 10px; text-align: right; color: #475569;">
-                    <div><strong>Data de Emissão:</strong> {{ $sale->sale_date ? $sale->sale_date->format('d/m/Y') : $sale->created_at->format('d/m/Y') }}</div>
+                    <div><strong>{{ __('invoice_pdf.label_issue_date') }}</strong> {{ $sale->sale_date ? $sale->sale_date->format('d/m/Y') : $sale->created_at->format('d/m/Y') }}</div>
                     @if($sale->due_date)
-                        <div><strong>Data de Vencimento:</strong> {{ $sale->due_date->format('d/m/Y') }}</div>
+                        <div><strong>{{ __('invoice_pdf.label_due_date') }}</strong> {{ $sale->due_date->format('d/m/Y') }}</div>
                     @endif
-                    <div><strong>Condição de Pagamento:</strong> {{ ucfirst($sale->payment_method ?? 'Pronto Pagamento') }}</div>
-                    <div><strong>Operador:</strong> {{ $sale->user?->name ?? 'Sistema' }}</div>
+                    <div><strong>{{ __('invoice_pdf.label_payment_terms') }}</strong> {{ ucfirst($sale->payment_method ?? __('invoice_pdf.payment_prompt')) }}</div>
+                    <div><strong>{{ __('invoice_pdf.label_operator') }}</strong> {{ $sale->user?->name ?? __('invoice_pdf.operator_fallback') }}</div>
                 </div>
             </td>
         </tr>
@@ -233,36 +236,36 @@
         <tr>
             <td style="width: 58%; padding-right: 10px;">
                 <div class="info-box">
-                    <div class="info-box-title">Exmo.(s) Sr.(s) / Dados do Cliente</div>
+                    <div class="info-box-title">{{ __('invoice_pdf.customer_box_title') }}</div>
                     <div class="info-box-content">
-                        <strong>Nome / Entidade:</strong> {{ $sale->customer_display_name }}<br>
-                        <strong>NUIT:</strong> {{ $sale->customer?->nuit ?? $sale->customer_nuit ?? 'Consumidor Final' }}<br>
-                        <strong>Telefone:</strong> {{ $sale->customer?->phone ?? $sale->customer_phone ?? 'N/D' }}<br>
-                        <strong>Endereço:</strong> {{ $sale->customer?->address ?? $sale->customer_address ?? 'Moçambique' }}
+                        <strong>{{ __('invoice_pdf.label_name_entity') }}</strong> {{ $sale->customer_display_name }}<br>
+                        <strong>{{ __('invoice_pdf.label_nuit') }}</strong> {{ $sale->customer?->nuit ?? $sale->customer_nuit ?? __('invoice_pdf.final_consumer') }}<br>
+                        <strong>{{ __('invoice_pdf.label_phone') }}</strong> {{ $sale->customer?->phone ?? $sale->customer_phone ?? __('invoice_pdf.na') }}<br>
+                        <strong>{{ __('invoice_pdf.label_address') }}</strong> {{ $sale->customer?->address ?? $sale->customer_address ?? __('invoice_pdf.country_fallback') }}
                     </div>
                 </div>
             </td>
             <td style="width: 42%;">
                 <div class="info-box">
-                    <div class="info-box-title">Enquadramento Fiscal</div>
+                    <div class="info-box-title">{{ __('invoice_pdf.fiscal_box_title') }}</div>
                     <div class="info-box-content">
-                        <strong>Regime IVA:</strong> 
+                        <strong>{{ __('invoice_pdf.label_vat_regime') }}</strong> 
                         @if($sale->tax_regime === 'exempt')
-                            Isento (Artigo 9º do CIVA)
+                            {{ __('invoice_pdf.regime_exempt') }}
                         @elseif($sale->tax_regime === 'simplified')
-                            Regime Simplificado (ISPC)
+                            {{ __('invoice_pdf.regime_simplified') }}
                         @else
-                            Regime Geral (Taxa 16%)
+                            {{ __('invoice_pdf.regime_general') }}
                         @endif
                         <br>
-                        <strong>Estado:</strong> 
+                        <strong>{{ __('invoice_pdf.label_status') }}</strong> 
                         @if($sale->invoice_type === 'cash_invoice' || $sale->payment_method !== 'credit')
-                            <span style="color: #10b981; font-weight: bold;">Liquidado / Pago</span>
+                            <span style="color: #10b981; font-weight: bold;">{{ __('invoice_pdf.status_paid') }}</span>
                         @else
-                            <span style="color: #e11d48; font-weight: bold;">Aguardando Pagamento</span>
+                            <span style="color: #e11d48; font-weight: bold;">{{ __('invoice_pdf.status_awaiting') }}</span>
                         @endif
                         <br>
-                        <strong>Moeda:</strong> Meticais (MZN)
+                        <strong>{{ __('invoice_pdf.label_currency') }}</strong> {{ __('invoice_pdf.currency_value') }}
                     </div>
                 </div>
             </td>
@@ -274,12 +277,12 @@
         <thead>
             <tr>
                 <th style="width: 5%; text-align: center;">#</th>
-                <th style="width: 45%;">Designação do Produto / Serviço</th>
-                <th style="width: 10%; text-align: center;">Qtd</th>
-                <th style="width: 13%; text-align: right;">P. Unitário</th>
-                <th style="width: 10%; text-align: right;">Desc.</th>
-                <th style="width: 7%; text-align: center;">IVA</th>
-                <th style="width: 10%; text-align: right;">Total Líq.</th>
+                <th style="width: 45%;">{{ __('invoice_pdf.col_designation') }}</th>
+                <th style="width: 10%; text-align: center;">{{ __('invoice_pdf.col_qty') }}</th>
+                <th style="width: 13%; text-align: right;">{{ __('invoice_pdf.col_unit_price') }}</th>
+                <th style="width: 10%; text-align: right;">{{ __('invoice_pdf.col_discount') }}</th>
+                <th style="width: 7%; text-align: center;">{{ __('invoice_pdf.col_vat') }}</th>
+                <th style="width: 10%; text-align: right;">{{ __('invoice_pdf.col_total_net') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -291,9 +294,9 @@
                 <tr>
                     <td class="text-center">{{ $idx + 1 }}</td>
                     <td>
-                        <strong>{{ $item->product?->name ?? $item->product_name ?? 'Item de Venda' }}</strong>
+                        <strong>{{ $item->product?->name ?? $item->product_name ?? __('invoice_pdf.item_fallback') }}</strong>
                         @if($item->product?->sku)
-                            <span style="font-size: 9px; color: #64748b;">(Ref: {{ $item->product->sku }})</span>
+                            <span style="font-size: 9px; color: #64748b;">({{ __('invoice_pdf.ref_label') }}: {{ $item->product->sku }})</span>
                         @endif
                     </td>
                     <td class="text-center">{{ number_format($item->quantity, 0) }}</td>
@@ -301,12 +304,12 @@
                     <td class="text-right">
                         {{ $item->discount_amount > 0 ? number_format($item->discount_amount, 2, ',', '.') : '-' }}
                     </td>
-                    <td class="text-center">{{ $isExempt ? 'Isento' : ($taxPct . '%') }}</td>
+                    <td class="text-center">{{ $isExempt ? __('invoice_pdf.vat_exempt_short') : ($taxPct . '%') }}</td>
                     <td class="text-right font-bold">{{ number_format($item->total_price, 2, ',', '.') }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="text-center" style="padding: 15px;">Nenhum item registado nesta venda.</td>
+                    <td colspan="7" class="text-center" style="padding: 15px;">{{ __('invoice_pdf.no_items') }}</td>
                 </tr>
             @endforelse
         </tbody>
@@ -320,13 +323,13 @@
                 @if(!empty($docSettings['bank_accounts']) || !empty($docSettings['mobile_wallets']))
                     <div class="banks-box">
                         <strong style="text-transform: uppercase; color: #0f172a; display: block; margin-bottom: 4px; font-size: 10px;">
-                            Coordenadas para Pagamento / Transferência:
+                            {{ __('invoice_pdf.bank_coords_title') }}
                         </strong>
                         @foreach($docSettings['bank_accounts'] ?? [] as $bank)
-                            <div><strong>{{ $bank['bank_name'] }}:</strong> Conta: {{ $bank['account_number'] }} | NIB: {{ $bank['nib'] }}</div>
+                            <div><strong>{{ $bank['bank_name'] }}:</strong> {{ __('invoice_pdf.bank_account_label') }} {{ $bank['account_number'] }} | {{ __('invoice_pdf.bank_nib_label') }} {{ $bank['nib'] }}</div>
                         @endforeach
                         @foreach($docSettings['mobile_wallets'] ?? [] as $wallet)
-                            <div><strong>{{ $wallet['wallet_name'] }}:</strong> {{ $wallet['phone_number'] }} (Titular: {{ $wallet['holder_name'] }})</div>
+                            <div><strong>{{ $wallet['wallet_name'] }}:</strong> {{ $wallet['phone_number'] }} ({{ __('invoice_pdf.wallet_holder_label') }} {{ $wallet['holder_name'] }})</div>
                         @endforeach
                     </div>
                 @endif
@@ -334,17 +337,17 @@
             <td style="width: 45%;">
                 <table class="totals-box">
                     <tr>
-                        <td>Incidência / Subtotal:</td>
+                        <td>{{ __('invoice_pdf.total_subtotal') }}</td>
                         <td class="text-right">{{ number_format($sale->subtotal, 2, ',', '.') }} MT</td>
                     </tr>
                     @if($sale->discount_amount > 0)
                         <tr>
-                            <td style="color: #10b981;">Descontos Concedidos:</td>
+                            <td style="color: #10b981;">{{ __('invoice_pdf.total_discounts') }}</td>
                             <td class="text-right" style="color: #10b981;">-{{ number_format($sale->discount_amount, 2, ',', '.') }} MT</td>
                         </tr>
                     @endif
                     <tr>
-                        <td>IVA Total ({{ $sale->tax_regime === 'exempt' ? 'Isento' : ($sale->tax_rate . '%') }}):</td>
+                        <td>{{ __('invoice_pdf.vat_total_label') }} ({{ $sale->tax_regime === 'exempt' ? __('invoice_pdf.vat_exempt_short') : ($sale->tax_rate . '%') }}):</td>
                         <td class="text-right">
                             @if($sale->tax_regime === 'exempt')
                                 0,00 MT
@@ -354,7 +357,7 @@
                         </td>
                     </tr>
                     <tr class="grand-total">
-                        <td>TOTAL A PAGAR:</td>
+                        <td>{{ __('invoice_pdf.total_to_pay') }}</td>
                         <td class="text-right">{{ number_format($sale->total_amount, 2, ',', '.') }} MT</td>
                     </tr>
                 </table>
@@ -365,9 +368,9 @@
     <!-- Termos e Condições Legais -->
     <div class="terms-box">
         @if($sale->tax_regime === 'exempt' || !empty($sale->tax_exemption_reason))
-            <strong>Menção Legal de IVA:</strong> {{ $sale->tax_exemption_reason ?? $docSettings['tax_exemption_reason'] }}<br>
+            <strong>{{ __('invoice_pdf.legal_vat_mention') }}</strong> {{ $sale->tax_exemption_reason ?? $docSettings['tax_exemption_reason'] }}<br>
         @endif
-        <strong>Condições Gerais:</strong> {{ $docSettings['invoice_terms'] }}
+        <strong>{{ __('invoice_pdf.general_conditions') }}</strong> {{ $docSettings['invoice_terms'] }}
     </div>
 
     <!-- Assinaturas -->
@@ -375,18 +378,18 @@
         <tr>
             <td style="width: 50%;">
                 <div class="sig-line"></div>
-                <strong>Pelo Emissor / {{ $docSettings['company_name'] }}</strong>
+                <strong>{{ __('invoice_pdf.sign_issuer') }} {{ $docSettings['company_name'] }}</strong>
             </td>
             <td style="width: 50%;">
                 <div class="sig-line"></div>
-                <strong>Pelo Cliente / Aceite Comercial</strong>
+                <strong>{{ __('invoice_pdf.sign_client') }}</strong>
             </td>
         </tr>
     </table>
 
     <!-- Rodapé -->
     <div class="footer-note">
-        {{ $docSettings['footer_notes'] }} &bull; Documento emitido em {{ now()->format('d/m/Y H:i') }}
+        {{ $docSettings['footer_notes'] }} &bull; {{ __('invoice_pdf.footer_issued_at') }} {{ now()->format('d/m/Y H:i') }}
     </div>
 
 </body>
