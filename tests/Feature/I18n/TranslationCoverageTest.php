@@ -60,6 +60,7 @@ class TranslationCoverageTest extends TestCase
             ['restaurant_kitchen.php'],
             ['settings.php'],
             ['rent_contract.php'],
+            ['cash_shift_pdf.php'],
         ];
     }
 

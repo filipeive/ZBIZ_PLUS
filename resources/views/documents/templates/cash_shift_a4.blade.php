@@ -1,8 +1,11 @@
+@php
+    app()->setLocale(tenant_document_locale($shift->tenant));
+@endphp
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
-    <title>Relatório de Fecho de Caixa #{{ $shift->id }}</title>
+    <title>{{ __('cash_shift_pdf.doc_title') }} #{{ $shift->id }}</title>
     <style>
         @page { size: A4 portrait; margin: 14mm 16mm 16mm; }
         * { box-sizing: border-box; }
@@ -43,7 +46,7 @@
     </style>
 </head>
 <body>
-    <div class="no-print"><button onclick="window.print()">Imprimir Relatório A4</button></div>
+    <div class="no-print"><button onclick="window.print()">{{ __('cash_shift_pdf.print_button') }}</button></div>
 
     @php
         $docSettings = $shift->tenant?->getDocumentSettings() ?? [];
@@ -62,79 +65,79 @@
                 @if($logoPath)<img src="{{ $logoPath }}" alt="Logo" class="logo"><br>@endif
                 <div class="company-name">{{ $docSettings['company_name'] ?? $shift->tenant?->name ?? config('app.name', 'ZBIZ+') }}</div>
                 <div class="muted">
-                    @if($docSettings['nuit'] ?? $shift->tenant?->nuit)<strong>NUIT:</strong> {{ $docSettings['nuit'] ?? $shift->tenant?->nuit }}<br>@endif
+                    @if($docSettings['nuit'] ?? $shift->tenant?->nuit)<strong>{{ __('cash_shift_pdf.nuit_label') }}</strong> {{ $docSettings['nuit'] ?? $shift->tenant?->nuit }}<br>@endif
                     {{ $docSettings['address'] ?? $shift->tenant?->address ?? '' }}<br>
                     {{ $docSettings['phone'] ?? $shift->tenant?->phone ?? '' }}
                 </div>
             </td>
             <td class="header-right" style="width: 43%;">
                 <div class="badge">
-                    <div class="badge-title">Fecho de Caixa</div>
-                    <div class="badge-number">Turno #{{ str_pad($shift->id, 5, '0', STR_PAD_LEFT) }}</div>
-                    <div style="font-size: 9px; margin-top: 4px; color: #cbd5e1;">Relatório operacional</div>
+                    <div class="badge-title">{{ __('cash_shift_pdf.badge_title') }}</div>
+                    <div class="badge-number">{{ __('cash_shift_pdf.shift_number') }} #{{ str_pad($shift->id, 5, '0', STR_PAD_LEFT) }}</div>
+                    <div style="font-size: 9px; margin-top: 4px; color: #cbd5e1;">{{ __('cash_shift_pdf.operational_report') }}</div>
                 </div>
                 <div class="meta">
-                    <strong>Emissão:</strong> {{ now()->format('d/m/Y H:i') }}<br>
-                    <strong>Filial:</strong> {{ $shift->branch?->name ?? 'Balcão Principal' }}
+                    <strong>{{ __('cash_shift_pdf.label_issued') }}</strong> {{ now()->format('d/m/Y H:i') }}<br>
+                    <strong>{{ __('cash_shift_pdf.label_branch') }}</strong> {{ $shift->branch?->name ?? __('cash_shift_pdf.branch_fallback') }}
                 </div>
             </td>
         </tr>
     </table>
 
     <div class="section">
-        <div class="section-title">Dados do turno</div>
+        <div class="section-title">{{ __('cash_shift_pdf.section_shift_data') }}</div>
         <table class="info">
             <tr>
-                <td><strong>Operador:</strong> {{ $shift->user?->name ?? 'Caixa' }}<br><strong>Data de abertura:</strong> {{ $shift->opened_at->format('d/m/Y H:i') }}</td>
-                <td><strong>Data de fecho:</strong> {{ $shift->closed_at?->format('d/m/Y H:i') ?? 'Ainda aberto' }}<br><strong>Vendas registadas:</strong> {{ $shift->sales()->count() }} transações</td>
+                <td><strong>{{ __('cash_shift_pdf.label_operator') }}</strong> {{ $shift->user?->name ?? __('cash_shift_pdf.operator_fallback') }}<br><strong>{{ __('cash_shift_pdf.label_opened') }}</strong> {{ $shift->opened_at->format('d/m/Y H:i') }}</td>
+                <td><strong>{{ __('cash_shift_pdf.label_closed') }}</strong> {{ $shift->closed_at?->format('d/m/Y H:i') ?? __('cash_shift_pdf.still_open') }}<br><strong>{{ __('cash_shift_pdf.label_sales_count') }}</strong> {{ $shift->sales()->count() }} {{ __('cash_shift_pdf.transactions_word') }}</td>
             </tr>
         </table>
     </div>
 
     <div class="section">
-        <div class="section-title">Resumo de vendas por método de pagamento</div>
+        <div class="section-title">{{ __('cash_shift_pdf.section_payment_summary') }}</div>
         <table class="summary">
-            <thead><tr><th>Método de pagamento</th><th style="text-align: right;">Total</th></tr></thead>
+            <thead><tr><th>{{ __('cash_shift_pdf.col_method') }}</th><th style="text-align: right;">{{ __('cash_shift_pdf.col_total') }}</th></tr></thead>
             <tbody>
-                <tr><td>Numerário (Dinheiro)</td><td class="amount">{{ number_format($shift->cash_sales_total, 2, ',', '.') }} MT</td></tr>
-                <tr><td>M-Pesa</td><td class="amount">{{ number_format($shift->mpesa_sales_total, 2, ',', '.') }} MT</td></tr>
-                <tr><td>e-Mola</td><td class="amount">{{ number_format($shift->emola_sales_total, 2, ',', '.') }} MT</td></tr>
-                <tr><td>Cartão / POS</td><td class="amount">{{ number_format($shift->card_sales_total, 2, ',', '.') }} MT</td></tr>
-                <tr><td>Crédito / Fiado</td><td class="amount">{{ number_format($shift->credit_sales_total, 2, ',', '.') }} MT</td></tr>
-                <tr class="total"><td>TOTAL FATURADO</td><td class="amount">{{ number_format($shift->total_sales_amount, 2, ',', '.') }} MT</td></tr>
+                <tr><td>{{ __('cash_shift_pdf.pm_cash') }}</td><td class="amount">{{ number_format($shift->cash_sales_total, 2, ',', '.') }} MT</td></tr>
+                <tr><td>{{ __('cash_shift_pdf.pm_mpesa') }}</td><td class="amount">{{ number_format($shift->mpesa_sales_total, 2, ',', '.') }} MT</td></tr>
+                <tr><td>{{ __('cash_shift_pdf.pm_emola') }}</td><td class="amount">{{ number_format($shift->emola_sales_total, 2, ',', '.') }} MT</td></tr>
+                <tr><td>{{ __('cash_shift_pdf.pm_card') }}</td><td class="amount">{{ number_format($shift->card_sales_total, 2, ',', '.') }} MT</td></tr>
+                <tr><td>{{ __('cash_shift_pdf.pm_credit') }}</td><td class="amount">{{ number_format($shift->credit_sales_total, 2, ',', '.') }} MT</td></tr>
+                <tr class="total"><td>{{ __('cash_shift_pdf.total_invoiced') }}</td><td class="amount">{{ number_format($shift->total_sales_amount, 2, ',', '.') }} MT</td></tr>
             </tbody>
         </table>
     </div>
 
     <div class="section">
-        <div class="section-title">Auditoria de numerário</div>
+        <div class="section-title">{{ __('cash_shift_pdf.section_cash_audit') }}</div>
         <table class="audit">
-            <tr><td class="label">Fundo de maneio inicial</td><td class="amount">{{ number_format($shift->opening_balance, 2, ',', '.') }} MT</td></tr>
-            <tr><td class="label">Vendas em dinheiro</td><td class="amount">{{ number_format($shift->cash_sales_total, 2, ',', '.') }} MT</td></tr>
-            <tr><td class="label"><strong>Saldo esperado pelo sistema</strong></td><td class="amount">{{ number_format($shift->closing_balance_system ?? $shift->expected_cash, 2, ',', '.') }} MT</td></tr>
-            <tr><td class="label"><strong>Contagem física realizada</strong></td><td class="amount">{{ number_format($shift->closing_balance_actual ?? 0, 2, ',', '.') }} MT</td></tr>
-            <tr><td class="label"><strong>Diferença apurada</strong></td><td class="amount">{{ $difference > 0 ? '+' : '' }}{{ number_format($difference, 2, ',', '.') }} MT</td></tr>
+            <tr><td class="label">{{ __('cash_shift_pdf.audit_opening_float') }}</td><td class="amount">{{ number_format($shift->opening_balance, 2, ',', '.') }} MT</td></tr>
+            <tr><td class="label">{{ __('cash_shift_pdf.audit_cash_sales') }}</td><td class="amount">{{ number_format($shift->cash_sales_total, 2, ',', '.') }} MT</td></tr>
+            <tr><td class="label"><strong>{{ __('cash_shift_pdf.audit_expected_system') }}</strong></td><td class="amount">{{ number_format($shift->closing_balance_system ?? $shift->expected_cash, 2, ',', '.') }} MT</td></tr>
+            <tr><td class="label"><strong>{{ __('cash_shift_pdf.audit_physical_count') }}</strong></td><td class="amount">{{ number_format($shift->closing_balance_actual ?? 0, 2, ',', '.') }} MT</td></tr>
+            <tr><td class="label"><strong>{{ __('cash_shift_pdf.audit_difference') }}</strong></td><td class="amount">{{ $difference > 0 ? '+' : '' }}{{ number_format($difference, 2, ',', '.') }} MT</td></tr>
         </table>
     </div>
 
     @if(abs($difference) < 0.01)
-        <div class="status status-ok">CAIXA CERTO: não foi identificada diferença.</div>
+        <div class="status status-ok">{{ __('cash_shift_pdf.status_ok') }}</div>
     @else
-        <div class="status status-warning">{{ $difference < 0 ? 'QUEBRA DE CAIXA' : 'SOBRA DE CAIXA' }}: {{ $difference > 0 ? '+' : '' }}{{ number_format($difference, 2, ',', '.') }} MT</div>
+        <div class="status status-warning">{{ $difference < 0 ? __('cash_shift_pdf.status_shortage') : __('cash_shift_pdf.status_surplus') }}: {{ $difference > 0 ? '+' : '' }}{{ number_format($difference, 2, ',', '.') }} MT</div>
     @endif
 
     @if($shift->notes)
-        <div class="notes"><strong>Observações / Justificação:</strong><br>{{ $shift->notes }}</div>
+        <div class="notes"><strong>{{ __('cash_shift_pdf.notes_label') }}</strong><br>{{ $shift->notes }}</div>
     @endif
 
     <table class="signatures">
         <tr>
-            <td><div class="line"></div><strong>{{ $shift->user?->name ?? 'Operador de Caixa' }}</strong><br>Assinatura do operador</td>
-            <td><div class="line"></div><strong>Supervisor / Gerente</strong><br>Visto de auditoria</td>
+            <td><div class="line"></div><strong>{{ $shift->user?->name ?? __('cash_shift_pdf.sign_operator_name') }}</strong><br>{{ __('cash_shift_pdf.sign_operator') }}</td>
+            <td><div class="line"></div><strong>{{ __('cash_shift_pdf.sign_supervisor') }}</strong><br>{{ __('cash_shift_pdf.sign_audit') }}</td>
         </tr>
     </table>
 
-    <div class="footer">Processado por ZBIZ+ ERP · {{ now()->format('d/m/Y H:i:s') }}</div>
+    <div class="footer">{{ __('cash_shift_pdf.footer_processed') }} · {{ now()->format('d/m/Y H:i:s') }}</div>
 
     <script>window.onload = function () { setTimeout(function () { window.print(); }, 400); };</script>
 </body>
