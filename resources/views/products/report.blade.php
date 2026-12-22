@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Relatório de Produtos & Estoque')
-@section('page-title', 'Relatório Analítico de Produtos & Inventário')
+@section('title', __('products.report.title'))
+@section('page-title', __('products.report.page_title'))
 
 @php
     $theme = tenant_theme();
@@ -19,18 +19,18 @@
                     <i class="fa-solid fa-chart-pie text-lg"></i>
                 </div>
                 <div>
-                    <h2 class="text-xl font-black font-heading text-white">Relatório de Artigos & Inventário</h2>
-                    <p class="text-xs text-slate-400">Análise de valor em armazém, margem bruta, níveis de stock e alertas de reposição.</p>
+                    <h2 class="text-xl font-black font-heading text-white">{{ __('products.report.heading') }}</h2>
+                    <p class="text-xs text-slate-400">{{ __('products.report.subtitle') }}</p>
                 </div>
             </div>
         </div>
 
         <div class="flex items-center gap-2.5 w-full sm:w-auto">
             <a href="{{ route('products.index') }}" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl flex items-center gap-2 transition">
-                <i class="fa-solid fa-arrow-left"></i> Catálogo
+                <i class="fa-solid fa-arrow-left"></i> {{ __('products.report.catalog') }}
             </a>
             <button type="button" onclick="window.print()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl border border-slate-700 transition flex items-center gap-2">
-                <i class="fa-solid fa-print"></i> Imprimir / PDF
+                <i class="fa-solid fa-print"></i> {{ __('products.report.print') }}
             </button>
         </div>
     </div>
@@ -41,17 +41,17 @@
         <!-- Card 1: Total de Artigos -->
         <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-lg backdrop-blur-xl relative overflow-hidden group hover:border-slate-700 transition">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total de Artigos</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('products.report.kpi_total') }}</span>
                 <div class="w-10 h-10 rounded-2xl bg-sky-500/10 text-sky-400 flex items-center justify-center text-base">
                     <i class="fa-solid fa-boxes-stacked"></i>
                 </div>
             </div>
             <div class="mt-4">
                 <div class="text-2xl sm:text-3xl font-black font-heading text-white">
-                    {{ $reportStats['total_products'] ?? 0 }} <span class="text-xs text-slate-400 font-normal">produtos</span>
+                    {{ $reportStats['total_products'] ?? 0 }} <span class="text-xs text-slate-400 font-normal">{{ __('products.report.suffix_products') }}</span>
                 </div>
                 <div class="text-xs text-slate-500 mt-1">
-                    {{ $reportStats['total_services'] ?? 0 }} serviços cadastrados
+                    {{ $reportStats['total_services'] ?? 0 }} {{ __('products.report.services_registered') }}
                 </div>
             </div>
         </div>
@@ -59,7 +59,7 @@
         <!-- Card 2: Valor Total em Estoque -->
         <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-lg backdrop-blur-xl relative overflow-hidden group hover:border-slate-700 transition">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Valor em Inventário</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('products.report.kpi_value') }}</span>
                 <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-base">
                     <i class="fa-solid fa-sack-dollar"></i>
                 </div>
@@ -69,7 +69,7 @@
                     {{ number_format($reportStats['total_value'] ?? 0, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
                 </div>
                 <div class="text-xs text-slate-500 mt-1">
-                    Preço de venda estimado
+                    {{ __('products.report.value_sub') }}
                 </div>
             </div>
         </div>
@@ -77,17 +77,17 @@
         <!-- Card 3: Artigos em Ruptura / Alerta -->
         <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-lg backdrop-blur-xl relative overflow-hidden group hover:border-slate-700 transition">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Stock Crítico / Ruptura</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('products.report.kpi_low') }}</span>
                 <div class="w-10 h-10 rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center text-base">
                     <i class="fa-solid fa-triangle-exclamation"></i>
                 </div>
             </div>
             <div class="mt-4">
                 <div class="text-2xl sm:text-3xl font-black font-heading text-rose-400">
-                    {{ $reportStats['low_stock_count'] ?? 0 }} <span class="text-xs text-slate-400 font-normal">artigos</span>
+                    {{ $reportStats['low_stock_count'] ?? 0 }} <span class="text-xs text-slate-400 font-normal">{{ __('products.report.suffix_items') }}</span>
                 </div>
                 <div class="text-xs text-rose-500/80 mt-1 font-semibold">
-                    Abaixo do ponto de reposição
+                    {{ __('products.report.low_sub') }}
                 </div>
             </div>
         </div>
@@ -95,17 +95,17 @@
         <!-- Card 4: Categorias Ativas -->
         <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-lg backdrop-blur-xl relative overflow-hidden group hover:border-slate-700 transition">
             <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Categorias Ativas</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('products.report.kpi_categories') }}</span>
                 <div class="w-10 h-10 rounded-2xl bg-violet-500/10 text-violet-400 flex items-center justify-center text-base">
                     <i class="fa-solid fa-tags"></i>
                 </div>
             </div>
             <div class="mt-4">
                 <div class="text-2xl sm:text-3xl font-black font-heading text-white">
-                    {{ $reportStats['active_categories'] ?? 0 }} <span class="text-xs text-slate-400 font-normal">famílias</span>
+                    {{ $reportStats['active_categories'] ?? 0 }} <span class="text-xs text-slate-400 font-normal">{{ __('products.report.suffix_families') }}</span>
                 </div>
                 <div class="text-xs text-slate-500 mt-1">
-                    {{ $reportStats['inactive_products'] ?? 0 }} artigos inativos
+                    {{ $reportStats['inactive_products'] ?? 0 }} {{ __('products.report.items_inactive') }}
                 </div>
             </div>
         </div>
@@ -117,9 +117,9 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 
                 <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Categoria</label>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">{{ __('products.report.filter_category') }}</label>
                     <select name="category_id" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
-                        <option value="">Todas as Categorias</option>
+                        <option value="">{{ __('products.index.all_categories') }}</option>
                         @foreach($categories as $cat)
                             <option value="{{ $cat->id }}" {{ request('category_id') == $cat->id ? 'selected' : '' }}>
                                 {{ $cat->name }}
@@ -129,39 +129,39 @@
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Tipo</label>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">{{ __('products.report.filter_type') }}</label>
                     <select name="type" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
-                        <option value="">Todos os Tipos</option>
-                        <option value="product" {{ request('type') === 'product' ? 'selected' : '' }}>Produtos Físicos</option>
-                        <option value="service" {{ request('type') === 'service' ? 'selected' : '' }}>Serviços</option>
+                        <option value="">{{ __('products.report.all_types') }}</option>
+                        <option value="product" {{ request('type') === 'product' ? 'selected' : '' }}>{{ __('products.index.tab_physical') }}</option>
+                        <option value="service" {{ request('type') === 'service' ? 'selected' : '' }}>{{ __('products.report.filter_services') }}</option>
                     </select>
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Nível de Stock</label>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">{{ __('products.report.filter_stock') }}</label>
                     <select name="stock_status" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
-                        <option value="">Todos os Níveis</option>
-                        <option value="low" {{ request('stock_status') === 'low' ? 'selected' : '' }}>Estoque Baixo (Crítico)</option>
-                        <option value="normal" {{ request('stock_status') === 'normal' ? 'selected' : '' }}>Estoque Normal</option>
-                        <option value="high" {{ request('stock_status') === 'high' ? 'selected' : '' }}>Estoque Alto</option>
+                        <option value="">{{ __('products.report.all_levels') }}</option>
+                        <option value="low" {{ request('stock_status') === 'low' ? 'selected' : '' }}>{{ __('products.report.stock_low') }}</option>
+                        <option value="normal" {{ request('stock_status') === 'normal' ? 'selected' : '' }}>{{ __('products.report.stock_normal') }}</option>
+                        <option value="high" {{ request('stock_status') === 'high' ? 'selected' : '' }}>{{ __('products.report.stock_high') }}</option>
                     </select>
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Estado</label>
+                    <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">{{ __('products.report.filter_status') }}</label>
                     <select name="status" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
-                        <option value="">Todos</option>
-                        <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>Ativos</option>
-                        <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>Inativos</option>
+                        <option value="">{{ __('products.report.all') }}</option>
+                        <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>{{ __('products.report.active') }}</option>
+                        <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>{{ __('products.report.inactive') }}</option>
                     </select>
                 </div>
 
                 <div class="flex items-end gap-2">
                     <button type="submit" class="w-full px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-filter"></i> Filtrar
+                        <i class="fa-solid fa-filter"></i> {{ __('products.index.filter') }}
                     </button>
                     @if(request()->hasAny(['category_id', 'type', 'stock_status', 'status', 'period']))
-                        <a href="{{ route('products.report') }}" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs flex items-center justify-center" title="Limpar Filtros">
+                        <a href="{{ route('products.report') }}" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs flex items-center justify-center" title="{{ __('products.index.clear_filters') }}">
                             <i class="fa-solid fa-xmark"></i>
                         </a>
                     @endif
@@ -175,8 +175,8 @@
     <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl overflow-hidden">
         <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
             <div>
-                <h3 class="text-base font-black font-heading text-white">Inventário de Artigos ({{ $products->count() }})</h3>
-                <p class="text-xs text-slate-400">Detalhamento individual de custos, preços, margens e quantidades disponíveis.</p>
+                <h3 class="text-base font-black font-heading text-white">{{ __('products.report.inventory_title') }} ({{ $products->count() }})</h3>
+                <p class="text-xs text-slate-400">{{ __('products.report.inventory_sub') }}</p>
             </div>
         </div>
 
@@ -184,15 +184,15 @@
             <table class="w-full text-left text-xs">
                 <thead>
                     <tr class="border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
-                        <th class="pb-3">Código / SKU</th>
-                        <th class="pb-3">Artigo / Medicamento</th>
-                        <th class="pb-3">Categoria</th>
-                        <th class="pb-3 text-right">Preço Compra</th>
-                        <th class="pb-3 text-right">Preço Venda</th>
-                        <th class="pb-3 text-right">Margem</th>
-                        <th class="pb-3 text-center">Stock</th>
-                        <th class="pb-3 text-right">Valor Total (MT)</th>
-                        <th class="pb-3 text-right">Ações</th>
+                        <th class="pb-3">{{ __('products.index.col_code') }}</th>
+                        <th class="pb-3">{{ __('products.report.th_item') }}</th>
+                        <th class="pb-3">{{ __('products.index.col_category') }}</th>
+                        <th class="pb-3 text-right">{{ __('products.report.th_purchase') }}</th>
+                        <th class="pb-3 text-right">{{ __('products.index.sell_price') }}</th>
+                        <th class="pb-3 text-right">{{ __('products.report.th_margin') }}</th>
+                        <th class="pb-3 text-center">{{ __('products.index.col_stock') }}</th>
+                        <th class="pb-3 text-right">{{ __('products.report.th_total') }}</th>
+                        <th class="pb-3 text-right">{{ __('products.index.col_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-800/60 font-medium">
@@ -210,7 +210,7 @@
                             </td>
                             <td class="py-3">
                                 <span class="px-2 py-0.5 rounded-lg text-[10px] bg-slate-800 text-slate-300 border border-slate-700">
-                                    {{ $p->category?->name ?? 'Geral' }}
+                                    {{ $p->category?->name ?? __('products.index.category_fallback') }}
                                 </span>
                             </td>
                             <td class="py-3 text-right font-mono text-slate-400">
@@ -224,7 +224,7 @@
                             </td>
                             <td class="py-3 text-center">
                                 @if($p->type === 'service')
-                                    <span class="text-slate-500 text-[10px]">Serviço</span>
+                                    <span class="text-slate-500 text-[10px]">{{ __('products.index.badge_service') }}</span>
                                 @else
                                     <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold {{ $p->stock_quantity <= $p->min_stock_level ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-slate-800 text-slate-200' }}">
                                         {{ $p->stock_quantity }} {{ $p->unit ?? 'un' }}
@@ -235,7 +235,7 @@
                                 {{ number_format($totalVal, 2, ',', '.') }} MT
                             </td>
                             <td class="py-3 text-right">
-                                <a href="{{ route('products.show', $p->id) }}" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition" title="Ver Ficha">
+                                <a href="{{ route('products.show', $p->id) }}" class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition" title="{{ __('products.report.view_record') }}">
                                     <i class="fa-solid fa-eye text-xs"></i>
                                 </a>
                             </td>
@@ -244,7 +244,7 @@
                         <tr>
                             <td colspan="9" class="py-12 text-center text-slate-500">
                                 <i class="fa-solid fa-box-open text-3xl mb-2 text-slate-600"></i>
-                                <p>Nenhum artigo encontrado para os filtros selecionados.</p>
+                                <p>{{ __('products.report.empty') }}</p>
                             </td>
                         </tr>
                     @endforelse
