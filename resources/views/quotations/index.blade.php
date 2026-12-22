@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Cotações & Propostas Comerciais')
-@section('page-title', 'Cotações Comerciais')
+@section('title', __('quotations.index.title'))
+@section('page-title', __('quotations.index.page_title'))
 
 @php
     $theme = tenant_theme();
@@ -20,8 +20,8 @@
 
     <!-- Page Header D1/D2 -->
     <x-ui.page-header 
-        title="Cotações & Propostas Comerciais" 
-        subtitle="Emissão de orçamentos formais com cálculo de IVA, exportação em PDF timbrado e conversão em fatura com 1 clique."
+        :title="__('quotations.index.header')" 
+        :subtitle="__('quotations.index.subtitle')"
     >
         <x-slot:actions>
             <!-- View Switcher -->
@@ -30,27 +30,27 @@
                         @click="viewMode = 'grid'; localStorage.setItem('preferredView_quotations', 'grid')" 
                         :class="viewMode === 'grid' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" 
                         class="px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5"
-                        title="Modo Grelha">
+                        :title="__('quotations.index.view_grid_title')">
                     <i class="fa-solid fa-border-all text-[11px]"></i>
-                    <span class="hidden sm:inline">Grelha</span>
+                    <span class="hidden sm:inline">{{ __('quotations.index.view_grid') }}</span>
                 </button>
                 <button type="button"
                         @click="viewMode = 'table'; localStorage.setItem('preferredView_quotations', 'table')" 
                         :class="viewMode === 'table' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" 
                         class="px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5"
-                        title="Modo Tabela">
+                        :title="__('quotations.index.view_table_title')">
                     <i class="fa-solid fa-list text-[11px]"></i>
-                    <span class="hidden sm:inline">Tabela</span>
+                    <span class="hidden sm:inline">{{ __('quotations.index.view_table') }}</span>
                 </button>
             </div>
 
             <a href="{{ route('documents.templates.index') }}" 
                class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-xs transition flex items-center gap-2 shadow-sm">
                 <i class="fa-solid fa-sliders text-emerald-500"></i>
-                <span class="hidden sm:inline">Modelos & IVA</span>
+                <span class="hidden sm:inline">{{ __('quotations.index.templates') }}</span>
             </a>
 
-            <a href="{{ route('quotations.create') }}" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md shadow-sky-600/20 transition flex items-center gap-2 active:scale-95" title="Nova Cotação"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Nova Cotação</span></a>
+            <a href="{{ route('quotations.create') }}" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-md shadow-sky-600/20 transition flex items-center gap-2 active:scale-95" :title="__('quotations.index.new_quote_title')"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">{{ __('quotations.index.new_quote') }}</span></a>
         </x-slot:actions>
     </x-ui.page-header>
 
@@ -59,13 +59,13 @@
         <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
                 <i class="fa-solid fa-chart-pie text-sky-500"></i>
-                Indicadores de Propostas & Cotações
+                {{ __('quotations.index.indicators') }}
             </span>
             <button type="button"
                     @click="toggleMetrics()"
                     class="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm transition flex items-center gap-1.5">
                 <i class="fa-solid text-[10px]" :class="metricsCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
-                <span x-text="metricsCollapsed ? 'Ver Métricas' : 'Ocultar Métricas'"></span>
+                <span x-text="metricsCollapsed ? '{{ __('quotations.index.show_metrics') }}' : '{{ __('quotations.index.hide_metrics') }}'"></span>
             </button>
         </div>
 
@@ -76,27 +76,27 @@
              x-transition:enter-end="opacity-100 translate-y-0"
              class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm flex items-center justify-between flex-wrap gap-3 text-xs">
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Total Emitidas:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('quotations.index.compact_all') }}</span>
                 <span class="font-bold font-mono text-slate-800 dark:text-slate-200">{{ $counts['all'] }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Rascunhos:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('quotations.index.compact_draft') }}</span>
                 <span class="font-bold font-mono text-slate-600 dark:text-slate-400">{{ $counts['draft'] }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Enviadas:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('quotations.index.compact_sent') }}</span>
                 <span class="font-bold font-mono text-amber-600 dark:text-amber-400">{{ $counts['sent'] }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Aprovadas:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('quotations.index.compact_approved') }}</span>
                 <span class="font-bold font-mono text-sky-600 dark:text-sky-400">{{ $counts['approved'] }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Convertidas em Venda:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('quotations.index.compact_converted') }}</span>
                 <span class="font-bold font-mono text-emerald-600 dark:text-emerald-400">{{ $counts['converted'] }}</span>
             </div>
         </div>
@@ -109,43 +109,43 @@
              class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
             
             <x-ui.stat-card 
-                label="Total Emitidas" 
+                :label="__('quotations.index.stat_all')" 
                 value="{{ $counts['all'] }}"
                 icon="fa-solid fa-file-signature"
                 color="sky"
-                description="Orçamentos gerados"
+                :description="__('quotations.index.stat_all_desc')"
             />
 
             <x-ui.stat-card 
-                label="Rascunhos" 
+                :label="__('quotations.index.stat_draft')" 
                 value="{{ $counts['draft'] }}"
                 icon="fa-solid fa-file-lines"
                 color="slate"
-                description="Em edição interna"
+                :description="__('quotations.index.stat_draft_desc')"
             />
 
             <x-ui.stat-card 
-                label="Enviadas" 
+                :label="__('quotations.index.stat_sent')" 
                 value="{{ $counts['sent'] }}"
                 icon="fa-solid fa-paper-plane"
                 color="amber"
-                description="Aguardando resposta"
+                :description="__('quotations.index.stat_sent_desc')"
             />
 
             <x-ui.stat-card 
-                label="Aprovadas" 
+                :label="__('quotations.index.stat_approved')" 
                 value="{{ $counts['approved'] }}"
                 icon="fa-solid fa-thumbs-up"
                 color="indigo"
-                description="Prontas para faturar"
+                :description="__('quotations.index.stat_approved_desc')"
             />
 
             <x-ui.stat-card 
-                label="Convertidas" 
+                :label="__('quotations.index.stat_converted')" 
                 value="{{ $counts['converted'] }}"
                 icon="fa-solid fa-circle-check"
                 color="emerald"
-                description="Faturadas em venda"
+                :description="__('quotations.index.stat_converted_desc')"
             />
         </div>
     </div>
@@ -161,7 +161,7 @@
                 <input type="text" 
                        name="search" 
                        value="{{ request('search') }}" 
-                       placeholder="Buscar por Nº, cliente ou NUIT..."
+                       placeholder="{{ __('quotations.index.filter_search_ph') }}"
                        class="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:ring-2 focus:ring-sky-500 focus:border-transparent outline-none transition">
             </div>
 
@@ -170,12 +170,12 @@
                 <select name="status" 
                         onchange="this.form.submit()" 
                         class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 focus:border-transparent outline-none transition">
-                    <option value="">Todos os Estados</option>
-                    <option value="draft" {{ request('status') === 'draft' ? 'selected' : '' }}>Rascunho</option>
-                    <option value="sent" {{ request('status') === 'sent' ? 'selected' : '' }}>Enviada</option>
-                    <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>Aprovada</option>
-                    <option value="converted" {{ request('status') === 'converted' ? 'selected' : '' }}>Convertida em Venda</option>
-                    <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Rejeitada</option>
+                    <option value="">{{ __('quotations.index.filter_all_status') }}</option>
+                    <option value="draft" {{ request('status') === 'draft' ? 'selected' : '' }}>{{ __('quotations.index.status_draft') }}</option>
+                    <option value="sent" {{ request('status') === 'sent' ? 'selected' : '' }}>{{ __('quotations.index.status_sent') }}</option>
+                    <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>{{ __('quotations.index.status_approved') }}</option>
+                    <option value="converted" {{ request('status') === 'converted' ? 'selected' : '' }}>{{ __('quotations.index.status_converted') }}</option>
+                    <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>{{ __('quotations.index.status_rejected') }}</option>
                 </select>
             </div>
 
@@ -185,25 +185,25 @@
                        name="date_from" 
                        value="{{ request('date_from') }}" 
                        class="w-1/2 px-2.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none transition" 
-                       title="Data De">
+                       :title="__('quotations.index.date_from_title')">
                 <input type="date" 
                        name="date_to" 
                        value="{{ request('date_to') }}" 
                        class="w-1/2 px-2.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-sky-500 outline-none transition" 
-                       title="Data Até">
+                       :title="__('quotations.index.date_to_title')">
             </div>
 
             <!-- Botões -->
             <div class="sm:col-span-1 flex items-center gap-1.5 justify-end">
                 <button type="submit" 
                         class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition shadow-sm" 
-                        title="Filtrar">
+                        :title="__('quotations.index.filter_submit_title')">
                     <i class="fa-solid fa-filter"></i>
                 </button>
                 @if(request()->anyFilled(['search', 'status', 'date_from', 'date_to']))
                     <a href="{{ route('quotations.index') }}" 
                        class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white text-xs transition" 
-                       title="Limpar Filtros">
+                       :title="__('quotations.index.filter_clear_title')">
                         <i class="fa-solid fa-xmark"></i>
                     </a>
                 @endif
@@ -227,15 +227,15 @@
                         </span>
                         
                         @if($quote->status === 'converted')
-                            <x-ui.badge variant="success" size="sm">Convertida</x-ui.badge>
+                            <x-ui.badge variant="success" size="sm">{{ __('quotations.index.badge_converted') }}</x-ui.badge>
                         @elseif($quote->status === 'approved')
-                            <x-ui.badge variant="primary" size="sm">Aprovada</x-ui.badge>
+                            <x-ui.badge variant="primary" size="sm">{{ __('quotations.index.badge_approved') }}</x-ui.badge>
                         @elseif($quote->status === 'sent')
-                            <x-ui.badge variant="warning" size="sm">Enviada</x-ui.badge>
+                            <x-ui.badge variant="warning" size="sm">{{ __('quotations.index.badge_sent') }}</x-ui.badge>
                         @elseif($quote->status === 'rejected')
-                            <x-ui.badge variant="danger" size="sm">Rejeitada</x-ui.badge>
+                            <x-ui.badge variant="danger" size="sm">{{ __('quotations.index.badge_rejected') }}</x-ui.badge>
                         @else
-                            <x-ui.badge variant="secondary" size="sm">Rascunho</x-ui.badge>
+                            <x-ui.badge variant="secondary" size="sm">{{ __('quotations.index.badge_draft') }}</x-ui.badge>
                         @endif
                     </div>
 
@@ -246,27 +246,27 @@
                     </h3>
                     @if($quote->customer_nuit)
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
-                            NUIT: {{ $quote->customer_nuit }}
+                            {{ __('quotations.index.nuit_label') }} {{ $quote->customer_nuit }}
                         </p>
                     @endif
 
                     <!-- Details Box -->
                     <div class="mt-3 p-3 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl space-y-1.5 text-xs">
                         <div class="flex items-center justify-between text-slate-600 dark:text-slate-400">
-                            <span>Data de Emissão:</span>
+                            <span>{{ __('quotations.index.date_issue') }}</span>
                             <span class="text-slate-800 dark:text-slate-200 font-mono">{{ $quote->date ? $quote->date->format('d/m/Y') : '-' }}</span>
                         </div>
                         @if($quote->valid_until)
                             <div class="flex items-center justify-between">
-                                <span class="text-slate-600 dark:text-slate-400">Validade:</span>
+                                <span class="text-slate-600 dark:text-slate-400">{{ __('quotations.index.validity') }}</span>
                                 <span class="font-mono {{ $quote->isExpired() ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-700 dark:text-slate-300' }}">
-                                    {{ $quote->valid_until->format('d/m/Y') }} {{ $quote->isExpired() ? '(Expirada)' : '' }}
+                                    {{ $quote->valid_until->format('d/m/Y') }} {{ $quote->isExpired() ? __('quotations.index.expired_full') : '' }}
                                 </span>
                             </div>
                         @endif
                         <div class="flex items-center justify-between text-slate-600 dark:text-slate-400 pt-1.5 border-t border-slate-200 dark:border-slate-800">
-                            <span>Subtotal / IVA:</span>
-                            <span class="text-slate-800 dark:text-slate-200 font-mono">{{ number_format($quote->subtotal, 2, ',', '.') }} MT ({{ $quote->tax_regime === 'exempt' ? 'Isento' : $quote->tax_rate.'%' }})</span>
+                            <span>{{ __('quotations.index.subtotal_vat') }}</span>
+                            <span class="text-slate-800 dark:text-slate-200 font-mono">{{ number_format($quote->subtotal, 2, ',', '.') }} MT ({{ $quote->tax_regime === 'exempt' ? __('quotations.index.exempt') : $quote->tax_rate.'%' }})</span>
                         </div>
                     </div>
                 </div>
@@ -274,7 +274,7 @@
                 <!-- Footer & Actions -->
                 <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                     <div>
-                        <span class="text-[10px] text-slate-400 uppercase font-bold block">Total Geral</span>
+                        <span class="text-[10px] text-slate-400 uppercase font-bold block">{{ __('quotations.index.total_general') }}</span>
                         <span class="text-base font-black text-slate-900 dark:text-white font-mono">
                             {{ number_format($quote->total_amount, 2, ',', '.') }} MT
                         </span>
@@ -283,12 +283,12 @@
                     <div class="flex items-center gap-1.5">
                         <a href="{{ route('quotations.show', $quote) }}" 
                            class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sky-600 dark:text-sky-400 transition shadow-sm" 
-                           title="Ver Detalhes">
+                           :title="__('quotations.index.view_details')">
                             <i class="fa-solid fa-eye text-xs"></i>
                         </a>
                         <a href="{{ route('quotations.pdf', $quote) }}" 
                            class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 transition shadow-sm" 
-                           title="Descarregar PDF">
+                           :title="__('quotations.index.download_pdf')">
                             <i class="fa-solid fa-file-pdf text-xs"></i>
                         </a>
                     </div>
@@ -298,8 +298,8 @@
             <div class="col-span-full">
                 <x-ui.card class="py-16 text-center text-slate-500 dark:text-slate-400">
                     <i class="fa-solid fa-file-signature text-4xl mb-3 text-slate-400 block"></i>
-                    <p class="text-sm font-bold text-slate-700 dark:text-slate-200">Nenhuma cotação encontrada.</p>
-                    <p class="text-xs text-slate-500 mt-1">Clique em "Nova Cotação" para emitir a primeira proposta comercial.</p>
+                    <p class="text-sm font-bold text-slate-700 dark:text-slate-200">{{ __('quotations.index.empty_grid_title') }}</p>
+                    <p class="text-xs text-slate-500 mt-1">{{ __('quotations.index.empty_grid_desc') }}</p>
                 </x-ui.card>
             </div>
         @endforelse
@@ -314,14 +314,14 @@
             <x-ui.table wrapperClass="border-0 rounded-none">
                 <thead>
                     <tr class="bg-slate-50 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-[10px] tracking-wider font-bold">
-                        <th class="py-3.5 px-4 text-left">Cotação Nº</th>
-                        <th class="py-3.5 px-4 text-left">Data & Validade</th>
-                        <th class="py-3.5 px-4 text-left">Cliente / Entidade</th>
-                        <th class="py-3.5 px-4 text-right">Subtotal</th>
-                        <th class="py-3.5 px-4 text-center">IVA</th>
-                        <th class="py-3.5 px-4 text-right">Total Geral</th>
-                        <th class="py-3.5 px-4 text-center">Estado</th>
-                        <th class="py-3.5 px-4 text-right">Ações</th>
+                        <th class="py-3.5 px-4 text-left">{{ __('quotations.index.th_number') }}</th>
+                        <th class="py-3.5 px-4 text-left">{{ __('quotations.index.th_date') }}</th>
+                        <th class="py-3.5 px-4 text-left">{{ __('quotations.index.th_customer') }}</th>
+                        <th class="py-3.5 px-4 text-right">{{ __('quotations.index.th_subtotal') }}</th>
+                        <th class="py-3.5 px-4 text-center">{{ __('quotations.index.th_vat') }}</th>
+                        <th class="py-3.5 px-4 text-right">{{ __('quotations.index.th_total') }}</th>
+                        <th class="py-3.5 px-4 text-center">{{ __('quotations.index.th_status') }}</th>
+                        <th class="py-3.5 px-4 text-right">{{ __('quotations.index.th_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60 bg-white dark:bg-slate-900/40">
@@ -336,14 +336,14 @@
                                 <span class="block text-slate-800 dark:text-slate-200">{{ $quote->date ? $quote->date->format('d/m/Y') : '-' }}</span>
                                 @if($quote->valid_until)
                                     <span class="text-[10px] {{ $quote->isExpired() ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-400' }}">
-                                        Até {{ $quote->valid_until->format('d/m/Y') }} {{ $quote->isExpired() ? '(Exp)' : '' }}
+                                        {{ __('quotations.index.until') }} {{ $quote->valid_until->format('d/m/Y') }} {{ $quote->isExpired() ? __('quotations.index.expired_short') : '' }}
                                     </span>
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-xs">
                                 <strong class="text-slate-900 dark:text-white block">{{ $quote->customer_name }}</strong>
                                 @if($quote->customer_nuit)
-                                    <span class="text-[10px] text-slate-500 font-mono">NUIT: {{ $quote->customer_nuit }}</span>
+                                    <span class="text-[10px] text-slate-500 font-mono">{{ __('quotations.index.nuit_label') }} {{ $quote->customer_nuit }}</span>
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-right font-mono text-xs text-slate-700 dark:text-slate-300">
@@ -351,7 +351,7 @@
                             </td>
                             <td class="py-3.5 px-4 text-center">
                                 @if($quote->tax_regime === 'exempt')
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-medium">Isento</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-medium">{{ __('quotations.index.exempt') }}</span>
                                 @else
                                     <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 font-bold">
                                         {{ $quote->tax_rate }}%
@@ -363,27 +363,27 @@
                             </td>
                             <td class="py-3.5 px-4 text-center">
                                 @if($quote->status === 'converted')
-                                    <x-ui.badge variant="success" size="sm">Convertida</x-ui.badge>
+                                    <x-ui.badge variant="success" size="sm">{{ __('quotations.index.badge_converted') }}</x-ui.badge>
                                 @elseif($quote->status === 'approved')
-                                    <x-ui.badge variant="primary" size="sm">Aprovada</x-ui.badge>
+                                    <x-ui.badge variant="primary" size="sm">{{ __('quotations.index.badge_approved') }}</x-ui.badge>
                                 @elseif($quote->status === 'sent')
-                                    <x-ui.badge variant="warning" size="sm">Enviada</x-ui.badge>
+                                    <x-ui.badge variant="warning" size="sm">{{ __('quotations.index.badge_sent') }}</x-ui.badge>
                                 @elseif($quote->status === 'rejected')
-                                    <x-ui.badge variant="danger" size="sm">Rejeitada</x-ui.badge>
+                                    <x-ui.badge variant="danger" size="sm">{{ __('quotations.index.badge_rejected') }}</x-ui.badge>
                                 @else
-                                    <x-ui.badge variant="secondary" size="sm">Rascunho</x-ui.badge>
+                                    <x-ui.badge variant="secondary" size="sm">{{ __('quotations.index.badge_draft') }}</x-ui.badge>
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-right">
                                 <div class="flex items-center justify-end gap-1.5">
                                     <a href="{{ route('quotations.show', $quote) }}" 
                                        class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sky-600 dark:text-sky-400 transition shadow-sm" 
-                                       title="Ver Detalhes">
+                                       :title="__('quotations.index.view_details')">
                                         <i class="fa-solid fa-eye text-xs"></i>
                                     </a>
                                     <a href="{{ route('quotations.pdf', $quote) }}" 
                                        class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 transition shadow-sm" 
-                                       title="Descarregar PDF">
+                                       :title="__('quotations.index.download_pdf')">
                                         <i class="fa-solid fa-file-pdf text-xs"></i>
                                     </a>
                                 </div>
@@ -393,7 +393,7 @@
                         <tr>
                             <td colspan="8" class="text-center py-12 text-slate-500 dark:text-slate-400">
                                 <i class="fa-solid fa-file-signature text-3xl mb-2 text-slate-400 block"></i>
-                                Nenhuma cotação encontrada. Clique em "+ Nova Cotação" para emitir a primeira proposta.
+                                {{ __('quotations.index.empty_table') }}
                             </td>
                         </tr>
                     @endforelse
