@@ -424,7 +424,7 @@
                         const quantityInCart = currentItem ? currentItem.quantity : 0;
 
                         if (quantityInCart >= stockQuantity) {
-                            showToast(`Stock insuficiente para ${productName}`, 'error');
+                            showToast(`{{ __('sales.create.js.stock_insufficient') }} ${productName}`, 'error');
                             return;
                         }
                     }
@@ -446,7 +446,7 @@
                     }
 
                     updateCartDisplay();
-                    showToast(`${productName} adicionado!`, 'success');
+                    showToast(`${productName} {{ __('sales.create.js.added') }}`, 'success');
                 });
             });
 
@@ -541,7 +541,7 @@
 
                 const totals = calculateTotals();
                 if (cartCounterBadge) {
-                    cartCounterBadge.textContent = `${totals.totalItems} ${totals.totalItems === 1 ? 'item' : 'itens'}`;
+                    cartCounterBadge.textContent = `${totals.totalItems} ${totals.totalItems === 1 ? '{{ __('sales.create.js.item_one') }}' : '{{ __('sales.create.js.item_many') }}'}`;
                 }
                 if (mobileCartCount) {
                     mobileCartCount.textContent = totals.totalItems;
@@ -679,7 +679,7 @@
                 if (target.classList.contains('increase-qty')) {
                     const item = cart[index];
                     if (item.type === 'product' && item.quantity >= item.stock) {
-                        showToast(`Stock máximo atingido para ${item.name}`, 'error');
+                        showToast(`{{ __('sales.create.js.stock_max') }} ${item.name}`, 'error');
                         return;
                     }
                     cart[index].quantity++;
@@ -693,7 +693,7 @@
                     e.preventDefault();
                     const removedItem = cart.splice(index, 1)[0];
                     updateCartDisplay();
-                    showToast(`${removedItem.name} removido!`, 'success');
+                    showToast(`${removedItem.name} {{ __('sales.create.js.removed') }}`, 'success');
                 } else if (target.classList.contains('edit-price-btn')) {
                     e.preventDefault();
                     editItemPrice(index);
@@ -707,13 +707,13 @@
                     const item = cart[index];
 
                     if (isNaN(newQuantity) || newQuantity < 1) {
-                        showToast('Quantidade inválida!', 'error');
+                        showToast('{{ __('sales.create.js.qty_invalid') }}', 'error');
                         e.target.value = item.quantity;
                         return;
                     }
 
                     if (item.type === 'product' && newQuantity > item.stock) {
-                        showToast(`Stock insuficiente para ${item.name}`, 'error');
+                        showToast(`{{ __('sales.create.js.stock_insufficient') }} ${item.name}`, 'error');
                         e.target.value = item.quantity;
                         return;
                     }
@@ -732,9 +732,9 @@
                     indexes.forEach(i => { delete cart[i].price_override_reason; });
                     return true;
                 }
-                const reason = (prompt('Motivo da alteração do preço (obrigatório):', cart[changed[0]].price_override_reason || '') || '').trim();
+                const reason = (prompt('{{ __('sales.create.js.price_reason_prompt') }}', cart[changed[0]].price_override_reason || '') || '').trim();
                 if (reason === '') {
-                    showToast('Indique o motivo para alterar o preço.', 'error');
+                    showToast('{{ __('sales.create.js.price_reason_required') }}', 'error');
                     return false;
                 }
                 changed.forEach(i => { cart[i].price_override_reason = reason; });
@@ -744,7 +744,7 @@
             function editItemPrice(index) {
                 const item = cart[index];
                 const newPriceStr = prompt(
-                    `Ajustar preço unitário de "${item.name}":\nPreço tabela: ${item.original_price.toFixed(2)} MT\nPreço atual: ${item.unit_price.toFixed(2)} MT`,
+                    `{{ __('sales.create.js.adjust_unit_price_of') }} "${item.name}":\n{{ __('sales.create.js.list_price') }} ${item.original_price.toFixed(2)} MT\n{{ __('sales.create.js.current_price') }} ${item.unit_price.toFixed(2)} MT`,
                     item.unit_price.toFixed(2)
                 );
 
@@ -757,9 +757,9 @@
                         }
                         cart[index].unit_price = price;
                         updateCartDisplay();
-                        showToast('Preço unitário atualizado!', 'success');
+                        showToast('{{ __('sales.create.js.unit_price_updated') }}', 'success');
                     } else {
-                        showToast('Preço inválido!', 'error');
+                        showToast('{{ __('sales.create.js.price_invalid') }}', 'error');
                     }
                 }
             }
@@ -773,8 +773,8 @@
                     const isHidden = discountSection.style.display === 'none';
                     discountSection.style.display = isHidden ? 'block' : 'none';
                     this.innerHTML = isHidden 
-                        ? '<i class="fa-solid fa-xmark text-amber-500 text-[10px]"></i><span>Fechar</span>' 
-                        : '<i class="fa-solid fa-percent text-amber-500 text-[10px]"></i><span>Desconto (F3)</span>';
+                        ? '<i class="fa-solid fa-xmark text-amber-500 text-[10px]"></i><span>{{ __('sales.create.js.close') }}</span>' 
+                        : '<i class="fa-solid fa-percent text-amber-500 text-[10px]"></i><span>{{ __('sales.create.cart.discount_f3') }}</span>';
                 });
             }
 
@@ -783,23 +783,23 @@
                 const type = document.getElementById('quick-discount-type').value;
 
                 if (value <= 0) {
-                    showToast('Informe um valor de desconto válido!', 'error');
+                    showToast('{{ __('sales.create.js.enter_valid_discount') }}', 'error');
                     return;
                 }
 
                 if (cart.length === 0) {
-                    showToast('Adicione itens ao carrinho primeiro!', 'error');
+                    showToast('{{ __('sales.create.js.add_items_first') }}', 'error');
                     return;
                 }
 
                 const totals = calculateTotals();
                 if (type === 'percentage' && value > 100) {
-                    showToast('O desconto percentual não pode exceder 100%!', 'error');
+                    showToast('{{ __('sales.create.js.discount_exceeds_100') }}', 'error');
                     return;
                 }
 
                 if (type === 'fixed' && value > totals.subtotal) {
-                    showToast('O desconto não pode ser superior ao subtotal!', 'error');
+                    showToast('{{ __('sales.create.js.discount_exceeds_subtotal') }}', 'error');
                     return;
                 }
 
@@ -809,7 +809,7 @@
 
                 updateTotalDisplays();
                 updateChangeCalculation();
-                showToast('Desconto global aplicado com sucesso!', 'success');
+                showToast('{{ __('sales.create.js.discount_applied') }}', 'success');
             });
 
             document.getElementById('clear-discount')?.addEventListener('click', function() {
@@ -817,13 +817,13 @@
                 document.getElementById('quick-discount-value').value = '';
                 updateTotalDisplays();
                 updateChangeCalculation();
-                showToast('Desconto removido!', 'success');
+                showToast('{{ __('sales.create.js.discount_removed') }}', 'success');
             });
 
             // ===== MODAL DE EDIÇÃO DE PREÇOS EM MASSA =====
             document.getElementById('edit-prices')?.addEventListener('click', function() {
                 if (cart.length === 0) {
-                    showToast('Adicione artigos ao carrinho primeiro!', 'error');
+                    showToast('{{ __('sales.create.js.add_articles_first') }}', 'error');
                     return;
                 }
 
@@ -876,7 +876,7 @@
 
                 if (hasChanges) {
                     updateCartDisplay();
-                    showToast('Preços atualizados com sucesso!', 'success');
+                    showToast('{{ __('sales.create.js.prices_updated') }}', 'success');
                 }
 
                 closeOverlayModal('editPricesModal');
@@ -885,13 +885,13 @@
             // ===== LIMPAR CARRINHO =====
             document.getElementById('clear-cart')?.addEventListener('click', function() {
                 if (cart.length > 0) {
-                    if (confirm('Tem a certeza que deseja limpar todo o carrinho?')) {
+                    if (confirm('{{ __('sales.create.js.confirm_clear_cart') }}')) {
                         cart = [];
                         generalDiscount = { value: 0, type: 'fixed', reason: '' };
                         const qVal = document.getElementById('quick-discount-value');
                         if (qVal) qVal.value = '';
                         updateCartDisplay();
-                        showToast('Carrinho limpo!', 'success');
+                        showToast('{{ __('sales.create.js.cart_cleared') }}', 'success');
                     }
                 }
             });
@@ -899,13 +899,13 @@
             // ===== SUBMETER VENDA PRINCIPAL =====
             document.getElementById('sale-form')?.addEventListener('submit', function(e) {
                 if (cart.length === 0) {
-                    showToast('Adicione pelo menos um produto ao carrinho!', 'error');
+                    showToast('{{ __('sales.create.js.add_at_least_one') }}', 'error');
                     e.preventDefault();
                     return false;
                 }
 
                 if (!document.getElementById('payment_method').value) {
-                    showToast('Selecione o método de pagamento!', 'error');
+                    showToast('{{ __('sales.create.js.select_payment') }}', 'error');
                     e.preventDefault();
                     return false;
                 }
@@ -927,14 +927,14 @@
                 const submitBtn = document.getElementById('finalize-sale');
                 if (submitBtn) {
                     submitBtn.disabled = true;
-                    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Processando Venda...';
+                    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> {{ __('sales.create.js.processing_sale') }}';
                 }
             });
 
             // ===== CRIAR ENCOMENDA (ORDER) =====
             document.getElementById('save-as-order')?.addEventListener('click', function() {
                 if (cart.length === 0) {
-                    showToast('Adicione artigos ao carrinho para converter em pedido!', 'error');
+                    showToast('{{ __('sales.create.js.add_articles_for_order') }}', 'error');
                     return;
                 }
 
@@ -964,9 +964,9 @@
                 const formData = new FormData(form);
                 const errorMessages = [];
 
-                if (!formData.get('customer_name').trim()) errorMessages.push('Nome do cliente é obrigatório.');
-                if (!formData.get('description').trim()) errorMessages.push('Descrição do pedido é obrigatória.');
-                if (!formData.get('estimated_amount') || formData.get('estimated_amount') <= 0) errorMessages.push('Valor estimado deve ser superior a zero.');
+                if (!formData.get('customer_name').trim()) errorMessages.push('{{ __('sales.create.js.err_customer_required') }}');
+                if (!formData.get('description').trim()) errorMessages.push('{{ __('sales.create.js.err_description_required') }}');
+                if (!formData.get('estimated_amount') || formData.get('estimated_amount') <= 0) errorMessages.push('{{ __('sales.create.js.err_estimated_positive') }}');
 
                 if (errorMessages.length > 0) {
                     showToast(errorMessages.join(' '), 'error');
@@ -974,7 +974,7 @@
                 }
 
                 this.disabled = true;
-                this.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Criando...';
+                this.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> {{ __('sales.create.js.creating') }}';
 
                 fetch(form.action, {
                     method: 'POST',
@@ -987,7 +987,7 @@
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
-                        showToast(data.message || 'Pedido criado com sucesso!', 'success');
+                        showToast(data.message || '{{ __('sales.create.js.order_created') }}', 'success');
                         cart = [];
                         generalDiscount = { value: 0, type: 'fixed', reason: '' };
                         updateCartDisplay();
@@ -996,22 +996,22 @@
                             window.location.href = data.redirect || '/orders';
                         }, 1200);
                     } else {
-                        throw new Error(data.message || 'Erro ao criar pedido');
+                        throw new Error(data.message || '{{ __('sales.create.js.err_create_order') }}');
                     }
                 })
                 .catch(err => {
-                    showToast(err.message || 'Erro de ligação.', 'error');
+                    showToast(err.message || '{{ __('sales.create.js.err_connection') }}', 'error');
                 })
                 .finally(() => {
                     this.disabled = false;
-                    this.innerHTML = '<i class="fa-solid fa-save me-1"></i> Confirmar Pedido';
+                    this.innerHTML = '<i class="fa-solid fa-save me-1"></i> {{ __('sales.create.modals.confirm_order') }}';
                 });
             });
 
             // ===== REGISTAR DÍVIDA (CRÉDITO) =====
             document.getElementById('save-as-debt')?.addEventListener('click', function() {
                 if (cart.length === 0) {
-                    showToast('Adicione artigos ao carrinho primeiro!', 'error');
+                    showToast('{{ __('sales.create.js.add_articles_first') }}', 'error');
                     return;
                 }
 
@@ -1045,13 +1045,13 @@
                 const description = document.getElementById('debt_description').value.trim();
 
                 if (!customerName || !debtDate || !description) {
-                    showToast('Preencha os campos obrigatórios (Cliente, Data e Descrição).', 'error');
+                    showToast('{{ __('sales.create.js.fill_required_debt') }}', 'error');
                     return;
                 }
 
                 this.disabled = true;
                 const originalText = this.innerHTML;
-                this.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Processando...';
+                this.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> {{ __('sales.create.js.processing') }}';
 
                 const formData = new FormData();
                 formData.append('customer_name', customerName);
@@ -1074,7 +1074,7 @@
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
-                        showToast(data.message || 'Dívida criada com sucesso!', 'success');
+                        showToast(data.message || '{{ __('sales.create.js.debt_created') }}', 'success');
                         cart = [];
                         updateCartDisplay();
                         closeOverlayModal('debtCreationOffcanvas');
@@ -1082,11 +1082,11 @@
                             window.location.href = data.redirect || '/debts';
                         }, 1200);
                     } else {
-                        throw new Error(data.message || 'Erro ao criar dívida');
+                        throw new Error(data.message || '{{ __('sales.create.js.err_create_debt') }}');
                     }
                 })
                 .catch(err => {
-                    showToast(err.message || 'Erro de comunicação.', 'error');
+                    showToast(err.message || '{{ __('sales.create.js.err_communication') }}', 'error');
                 })
                 .finally(() => {
                     this.disabled = false;
