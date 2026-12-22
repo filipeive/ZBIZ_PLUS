@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Vendas Mensais')
-@section('page-title', 'Relatório de Vendas Mensais')
+@section('title', __('reports.monthly_sales.title'))
+@section('page-title', __('reports.monthly_sales.page_title'))
 
 @php
     $theme = tenant_theme();
@@ -20,17 +20,17 @@
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl backdrop-blur-xl">
         <div>
             <h2 class="text-lg font-black font-heading text-white flex items-center gap-2">
-                <i class="fa-solid fa-calendar-days text-sky-400"></i> Relatório de Vendas Mensais
+                <i class="fa-solid fa-calendar-days text-sky-400"></i> {{ __('reports.monthly_sales.page_title') }}
             </h2>
-            <p class="text-xs text-slate-400 mt-0.5">Análise da evolução de faturamento e sazonalidade mês a mês.</p>
+            <p class="text-xs text-slate-400 mt-0.5">{{ __('reports.monthly_sales.subtitle') }}</p>
         </div>
 
         <div class="flex items-center gap-2">
-            <a href="{{ route('reports.index') }}" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition shadow-sm" title="Central de Relatórios">
-                <i class="fa-solid fa-arrow-left"></i> <span class="hidden sm:inline">Central de Relatórios</span>
+            <a href="{{ route('reports.index') }}" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition shadow-sm" title="{{ __('reports.common.reports_center') }}">
+                <i class="fa-solid fa-arrow-left"></i> <span class="hidden sm:inline">{{ __('reports.common.reports_center') }}</span>
             </a>
-            <button type="button" onclick="window.print()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl border border-slate-700 transition flex items-center gap-1.5 shadow-sm" title="Imprimir ou Exportar PDF">
-                <i class="fa-solid fa-print"></i> <span class="hidden sm:inline">Imprimir / PDF</span>
+            <button type="button" onclick="window.print()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl border border-slate-700 transition flex items-center gap-1.5 shadow-sm" title="{{ __('reports.common.print_title') }}">
+                <i class="fa-solid fa-print"></i> <span class="hidden sm:inline">{{ __('reports.common.print_pdf') }}</span>
             </button>
         </div>
     </div>
@@ -39,33 +39,33 @@
     <div class="space-y-2">
         <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-400 flex items-center gap-1.5">
-                <i class="fa-solid fa-chart-pie text-slate-500"></i> Métricas Consolidadas
+                <i class="fa-solid fa-chart-pie text-slate-500"></i> {{ __('reports.common.metrics_consolidated') }}
             </span>
             <button @click="toggleMetrics()" type="button" class="text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60">
                 <i class="fa-solid" :class="metricsCollapsed ? 'fa-eye' : 'fa-eye-slash'"></i>
-                <span x-text="metricsCollapsed ? 'Ver Métricas' : 'Ocultar Métricas'"></span>
+                <span x-text="metricsCollapsed ? '{{ __('reports.common.show_metrics') }}' : '{{ __('reports.common.hide_metrics') }}'"></span>
             </button>
         </div>
 
         <!-- 1-Line Compact Summary Bar (When Collapsed) -->
         <div x-show="metricsCollapsed" x-cloak class="bg-slate-900/90 border border-slate-800 rounded-2xl px-5 py-3 shadow-lg flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-2">
-                <span class="text-slate-400">Meses:</span>
+                <span class="text-slate-400">{{ __('reports.monthly_sales.months_label') }}</span>
                 <span class="font-black text-white font-mono">{{ $sales->count() }}</span>
             </div>
             <div class="hidden sm:block text-slate-700">|</div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-400">Receita Acumulada:</span>
+                <span class="text-slate-400">{{ __('reports.monthly_sales.revenue_accumulated_label') }}</span>
                 <span class="font-black text-emerald-400 font-mono">{{ number_format($sales->sum('total'), 2, ',', '.') }} MT</span>
             </div>
             <div class="hidden sm:block text-slate-700">|</div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-400">Média Mensal:</span>
+                <span class="text-slate-400">{{ __('reports.monthly_sales.monthly_avg_label') }}</span>
                 <span class="font-black text-amber-400 font-mono">{{ $sales->count() > 0 ? number_format($sales->avg('total'), 2, ',', '.') : '0,00' }} MT</span>
             </div>
             <div class="hidden sm:block text-slate-700">|</div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-400">Melhor Mês:</span>
+                <span class="text-slate-400">{{ __('reports.monthly_sales.best_month_label') }}</span>
                 <span class="font-black text-sky-400 font-mono">{{ $sales->count() > 0 ? number_format($sales->max('total'), 2, ',', '.') : '0,00' }} MT</span>
             </div>
         </div>
@@ -73,27 +73,27 @@
         <!-- 4 Summary KPI Cards (When Expanded) -->
         <div x-show="!metricsCollapsed" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-lg backdrop-blur-xl">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Meses com Registo</span>
-                <div class="text-2xl font-black font-heading text-white mt-2">{{ $sales->count() }} <span class="text-xs font-normal text-slate-400">meses</span></div>
-                <div class="text-xs text-slate-500 mt-1">no histórico</div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('reports.monthly_sales.months_with_record') }}</span>
+                <div class="text-2xl font-black font-heading text-white mt-2">{{ $sales->count() }} <span class="text-xs font-normal text-slate-400">{{ __('reports.monthly_sales.months') }}</span></div>
+                <div class="text-xs text-slate-500 mt-1">{{ __('reports.monthly_sales.in_history') }}</div>
             </div>
 
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-lg backdrop-blur-xl">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Receita Acumulada</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('reports.monthly_sales.revenue_accumulated') }}</span>
                 <div class="text-2xl font-black font-heading text-emerald-400 font-mono mt-2">{{ number_format($sales->sum('total'), 2, ',', '.') }} <span class="text-xs font-normal text-slate-400">MT</span></div>
-                <div class="text-xs text-slate-500 mt-1">total faturado</div>
+                <div class="text-xs text-slate-500 mt-1">{{ __('reports.monthly_sales.total_billed') }}</div>
             </div>
 
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-lg backdrop-blur-xl">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Média Mensal</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('reports.monthly_sales.monthly_avg') }}</span>
                 <div class="text-2xl font-black font-heading text-amber-400 font-mono mt-2">{{ $sales->count() > 0 ? number_format($sales->avg('total'), 2, ',', '.') : '0,00' }} <span class="text-xs font-normal text-slate-400">MT</span></div>
-                <div class="text-xs text-slate-500 mt-1">por mês ativo</div>
+                <div class="text-xs text-slate-500 mt-1">{{ __('reports.monthly_sales.per_active_month') }}</div>
             </div>
 
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-lg backdrop-blur-xl">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Melhor Mês</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('reports.monthly_sales.best_month') }}</span>
                 <div class="text-2xl font-black font-heading text-sky-400 font-mono mt-2">{{ $sales->count() > 0 ? number_format($sales->max('total'), 2, ',', '.') : '0,00' }} <span class="text-xs font-normal text-slate-400">MT</span></div>
-                <div class="text-xs text-slate-500 mt-1">pico de faturamento</div>
+                <div class="text-xs text-slate-500 mt-1">{{ __('reports.monthly_sales.billing_peak') }}</div>
             </div>
         </div>
     </div>
@@ -102,8 +102,8 @@
     <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl">
         <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
             <div>
-                <h3 class="text-sm font-black font-heading text-white">Comparativo Mensal de Receita</h3>
-                <p class="text-xs text-slate-400">Histórico de volume financeiro por mês</p>
+                <h3 class="text-sm font-black font-heading text-white">{{ __('reports.monthly_sales.chart_title') }}</h3>
+                <p class="text-xs text-slate-400">{{ __('reports.monthly_sales.chart_subtitle') }}</p>
             </div>
         </div>
         <div class="h-64 sm:h-72 w-full">
@@ -115,8 +115,8 @@
     <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl overflow-hidden">
         <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
             <div>
-                <h3 class="text-base font-black font-heading text-white">Histórico Mensal de Faturamento ({{ $sales->count() }})</h3>
-                <p class="text-xs text-slate-400">Detalhamento dos meses com totais consolidados.</p>
+                <h3 class="text-base font-black font-heading text-white">{{ __('reports.monthly_sales.listing') }} ({{ $sales->count() }})</h3>
+                <p class="text-xs text-slate-400">{{ __('reports.monthly_sales.listing_subtitle') }}</p>
             </div>
         </div>
 
@@ -124,9 +124,9 @@
             <table class="w-full text-left text-xs">
                 <thead>
                     <tr class="border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
-                        <th class="pb-3">Mês / Ano</th>
-                        <th class="pb-3 text-right">Faturamento Consolidado</th>
-                        <th class="pb-3 text-right">Ações</th>
+                        <th class="pb-3">{{ __('reports.monthly_sales.month_year') }}</th>
+                        <th class="pb-3 text-right">{{ __('reports.monthly_sales.billing_consolidated') }}</th>
+                        <th class="pb-3 text-right">{{ __('reports.common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-800/60 font-medium">
@@ -141,7 +141,7 @@
                             </td>
                             <td class="py-3.5 text-right">
                                 <a href="{{ route('sales.index') }}" class="inline-flex items-center px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg text-xs font-bold transition">
-                                    <i class="fa-solid fa-eye text-xs mr-1"></i> Faturas
+                                    <i class="fa-solid fa-eye text-xs mr-1"></i> {{ __('reports.monthly_sales.invoices') }}
                                 </a>
                             </td>
                         </tr>
@@ -149,7 +149,7 @@
                         <tr>
                             <td colspan="3" class="py-12 text-center text-slate-500">
                                 <i class="fa-solid fa-calendar-days text-3xl mb-2 text-slate-600"></i>
-                                <p>Nenhum registo mensal encontrado.</p>
+                                <p>{{ __('reports.monthly_sales.empty') }}</p>
                             </td>
                         </tr>
                     @endforelse
@@ -174,7 +174,7 @@ document.addEventListener('DOMContentLoaded', function() {
             data: {
                 labels: sortedSales.map(s => s.month),
                 datasets: [{
-                    label: 'Faturamento Mensal (MT)',
+                    label: '{{ __('reports.monthly_sales.chart_label') }}',
                     data: sortedSales.map(s => parseFloat(s.total)),
                     backgroundColor: 'rgba(14, 165, 233, 0.8)',
                     borderRadius: 8
