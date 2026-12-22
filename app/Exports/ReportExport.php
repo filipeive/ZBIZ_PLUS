@@ -41,8 +41,8 @@ class ReportExport implements WithMultipleSheets
 
         // Aba de Resumo Executivo
         $sheets[] = new ReportSummarySheet(
-            $this->metrics, 
-            $this->dateFrom, 
+            $this->metrics,
+            $this->dateFrom,
             $this->dateTo
         );
 
@@ -80,60 +80,60 @@ class ReportSummarySheet implements FromCollection, WithHeadings, WithTitle, Wit
     {
         return collect([
             // Informações do Período
-            ['RELATÓRIO GERENCIAL', ''],
-            ['Período:', \Carbon\Carbon::parse($this->dateFrom)->format('d/m/Y') . ' até ' . \Carbon\Carbon::parse($this->dateTo)->format('d/m/Y')],
-            ['Data de Geração:', now()->format('d/m/Y H:i:s')],
+            [__('report_export.summary.report_title'), ''],
+            [__('report_export.summary.period'), \Carbon\Carbon::parse($this->dateFrom)->format('d/m/Y') . ' ' . __('report_export.summary.until') . ' ' . \Carbon\Carbon::parse($this->dateTo)->format('d/m/Y')],
+            [__('report_export.summary.generated_at'), now()->format('d/m/Y H:i:s')],
             ['', ''],
 
             // Métricas Principais
-            ['RESUMO EXECUTIVO', ''],
-            ['Total de Vendas (Qtd)', $this->metrics['totalSales']],
-            ['Receita Bruta (MT)', number_format($this->metrics['totalRevenue'], 2, ',', '.')],
-            ['Custo dos Produtos Vendidos (MT)', number_format($this->metrics['costOfGoodsSold'], 2, ',', '.')],
-            ['Lucro Bruto (MT)', number_format($this->metrics['grossProfit'], 2, ',', '.')],
-            ['Despesas Operacionais (MT)', number_format($this->metrics['totalExpenses'], 2, ',', '.')],
-            ['Lucro Líquido (MT)', number_format($this->metrics['netProfit'], 2, ',', '.')],
+            [__('report_export.summary.executive_summary'), ''],
+            [__('report_export.summary.total_sales_qty'), $this->metrics['totalSales']],
+            [__('report_export.summary.gross_revenue'), number_format($this->metrics['totalRevenue'], 2, ',', '.')],
+            [__('report_export.summary.cogs'), number_format($this->metrics['costOfGoodsSold'], 2, ',', '.')],
+            [__('report_export.summary.gross_profit'), number_format($this->metrics['grossProfit'], 2, ',', '.')],
+            [__('report_export.summary.operating_expenses'), number_format($this->metrics['totalExpenses'], 2, ',', '.')],
+            [__('report_export.summary.net_profit'), number_format($this->metrics['netProfit'], 2, ',', '.')],
             ['', ''],
 
             // Indicadores de Performance
-            ['INDICADORES DE PERFORMANCE', ''],
-            ['Margem Bruta (%)', number_format($this->metrics['grossMargin'], 2, ',', '.') . '%'],
-            ['Margem Líquida (%)', number_format($this->metrics['netMargin'], 2, ',', '.') . '%'],
-            ['Ticket Médio (MT)', number_format($this->metrics['averageTicket'], 2, ',', '.')],
-            ['Crescimento da Receita (%)', number_format($this->metrics['revenueGrowth'] ?? 0, 2, ',', '.') . '%'],
+            [__('report_export.summary.performance_indicators'), ''],
+            [__('report_export.summary.gross_margin_pct'), number_format($this->metrics['grossMargin'], 2, ',', '.') . '%'],
+            [__('report_export.summary.net_margin_pct'), number_format($this->metrics['netMargin'], 2, ',', '.') . '%'],
+            [__('report_export.summary.average_ticket'), number_format($this->metrics['averageTicket'], 2, ',', '.')],
+            [__('report_export.summary.revenue_growth_pct'), number_format($this->metrics['revenueGrowth'] ?? 0, 2, ',', '.') . '%'],
             ['', ''],
 
             // Análise de Eficiência
-            ['ANÁLISE DE EFICIÊNCIA', ''],
-            ['ROI - Return on Investment (%)', $this->metrics['costOfGoodsSold'] > 0 ? number_format(($this->metrics['netProfit'] / $this->metrics['costOfGoodsSold']) * 100, 2, ',', '.') . '%' : '0%'],
-            ['Giro de Estoque (estimado)', $this->metrics['totalRevenue'] > 0 ? number_format($this->metrics['costOfGoodsSold'] / ($this->metrics['totalRevenue'] / 12), 1, ',', '.') : '0'],
-            ['Eficiência Operacional (%)', $this->metrics['totalRevenue'] > 0 ? number_format((1 - ($this->metrics['totalExpenses'] / $this->metrics['totalRevenue'])) * 100, 1, ',', '.') . '%' : '0%'],
+            [__('report_export.summary.efficiency_analysis'), ''],
+            [__('report_export.summary.roi'), $this->metrics['costOfGoodsSold'] > 0 ? number_format(($this->metrics['netProfit'] / $this->metrics['costOfGoodsSold']) * 100, 2, ',', '.') . '%' : '0%'],
+            [__('report_export.summary.inventory_turnover'), $this->metrics['totalRevenue'] > 0 ? number_format($this->metrics['costOfGoodsSold'] / ($this->metrics['totalRevenue'] / 12), 1, ',', '.') : '0'],
+            [__('report_export.summary.operational_efficiency_pct'), $this->metrics['totalRevenue'] > 0 ? number_format((1 - ($this->metrics['totalExpenses'] / $this->metrics['totalRevenue'])) * 100, 1, ',', '.') . '%' : '0%'],
             ['', ''],
 
             // Status da Performance
-            ['STATUS DA PERFORMANCE', ''],
-            ['Margem Bruta', $this->getPerformanceStatus($this->metrics['grossMargin'], 30, 15)],
-            ['Margem Líquida', $this->getPerformanceStatus($this->metrics['netMargin'], 15, 5)],
-            ['Crescimento', $this->metrics['revenueGrowth'] >= 0 ? 'POSITIVO' : 'NEGATIVO'],
-            ['Resultado Geral', $this->metrics['netProfit'] >= 0 ? 'LUCRO' : 'PREJUÍZO']
+            [__('report_export.summary.performance_status'), ''],
+            [__('report_export.summary.gross_margin'), $this->getPerformanceStatus($this->metrics['grossMargin'], 30, 15)],
+            [__('report_export.summary.net_margin'), $this->getPerformanceStatus($this->metrics['netMargin'], 15, 5)],
+            [__('report_export.summary.growth'), $this->metrics['revenueGrowth'] >= 0 ? __('report_export.status.positive') : __('report_export.status.negative')],
+            [__('report_export.summary.overall_result'), $this->metrics['netProfit'] >= 0 ? __('report_export.status.profit') : __('report_export.status.loss')]
         ]);
     }
 
     private function getPerformanceStatus($value, $excellent, $good)
     {
-        if ($value >= $excellent) return 'EXCELENTE';
-        if ($value >= $good) return 'BOM';
-        return 'ATENÇÃO NECESSÁRIA';
+        if ($value >= $excellent) return __('report_export.status.excellent');
+        if ($value >= $good) return __('report_export.status.good');
+        return __('report_export.status.attention_needed');
     }
 
     public function headings(): array
     {
-        return ['Indicador', 'Valor'];
+        return [__('report_export.headings.indicator'), __('report_export.headings.value')];
     }
 
     public function title(): string
     {
-        return 'Resumo Executivo';
+        return __('report_export.titles.summary');
     }
 
     public function styles(Worksheet $sheet)
@@ -169,17 +169,17 @@ class SalesSheet implements FromCollection, WithHeadings, WithTitle, WithStyles,
     {
         return $this->sales->map(function ($sale) {
             return [
-                'ID' => $sale->id,
-                'Data' => \Carbon\Carbon::parse($sale->sale_date)->format('d/m/Y'),
-                'Cliente' => $sale->customer_name ?? 'N/A',
-                'Telefone' => $sale->customer_phone ?? 'N/A',
-                'Qtd Itens' => $sale->items->count(),
-                'Valor Total (MT)' => number_format($sale->total_amount, 2, ',', '.'),
-                'Custo (MT)' => number_format($sale->cost ?? 0, 2, ',', '.'),
-                'Lucro (MT)' => number_format($sale->profit ?? 0, 2, ',', '.'),
-                'Margem (%)' => number_format($sale->margin ?? 0, 1, ',', '.') . '%',
-                'Método Pagamento' => ucfirst($sale->payment_method),
-                'Vendedor' => $sale->user->name ?? 'N/A'
+                'id' => $sale->id,
+                'date' => \Carbon\Carbon::parse($sale->sale_date)->format('d/m/Y'),
+                'customer' => $sale->customer_name ?? 'N/A',
+                'phone' => $sale->customer_phone ?? 'N/A',
+                'items_qty' => $sale->items->count(),
+                'total_value' => number_format($sale->total_amount, 2, ',', '.'),
+                'cost' => number_format($sale->cost ?? 0, 2, ',', '.'),
+                'profit' => number_format($sale->profit ?? 0, 2, ',', '.'),
+                'margin' => number_format($sale->margin ?? 0, 1, ',', '.') . '%',
+                'payment_method' => ucfirst($sale->payment_method),
+                'seller' => $sale->user->name ?? 'N/A'
             ];
         });
     }
@@ -187,15 +187,15 @@ class SalesSheet implements FromCollection, WithHeadings, WithTitle, WithStyles,
     public function headings(): array
     {
         return [
-            'ID', 'Data', 'Cliente', 'Telefone', 'Qtd Itens', 
-            'Valor Total (MT)', 'Custo (MT)', 'Lucro (MT)', 'Margem (%)', 
-            'Método Pagamento', 'Vendedor'
+            'ID', __('report_export.sales.date'), __('report_export.sales.customer'), __('report_export.sales.phone'), __('report_export.sales.items_qty'),
+            __('report_export.sales.total_value'), __('report_export.sales.cost'), __('report_export.sales.profit'), __('report_export.sales.margin'),
+            __('report_export.sales.payment_method'), __('report_export.sales.seller')
         ];
     }
 
     public function title(): string
     {
-        return 'Vendas Detalhadas';
+        return __('report_export.titles.sales');
     }
 
     public function styles(Worksheet $sheet)
@@ -236,14 +236,14 @@ class ExpensesSheet implements FromCollection, WithHeadings, WithTitle, WithStyl
     {
         return $this->expenses->map(function ($expense) {
             return [
-                'ID' => $expense->id,
-                'Data' => \Carbon\Carbon::parse($expense->expense_date)->format('d/m/Y'),
-                'Categoria' => $expense->category->name ?? 'Sem Categoria',
-                'Descrição' => $expense->description,
-                'Valor (MT)' => number_format($expense->amount, 2, ',', '.'),
-                'Recibo' => $expense->receipt_number ?? 'N/A',
-                'Usuário' => $expense->user->name ?? 'N/A',
-                'Observações' => $expense->notes ?? ''
+                'id' => $expense->id,
+                'date' => \Carbon\Carbon::parse($expense->expense_date)->format('d/m/Y'),
+                'category' => $expense->category->name ?? __('report_export.expenses.no_category'),
+                'description' => $expense->description,
+                'value' => number_format($expense->amount, 2, ',', '.'),
+                'receipt' => $expense->receipt_number ?? 'N/A',
+                'user' => $expense->user->name ?? 'N/A',
+                'notes' => $expense->notes ?? ''
             ];
         });
     }
@@ -251,14 +251,14 @@ class ExpensesSheet implements FromCollection, WithHeadings, WithTitle, WithStyl
     public function headings(): array
     {
         return [
-            'ID', 'Data', 'Categoria', 'Descrição', 'Valor (MT)', 
-            'Recibo', 'Usuário', 'Observações'
+            'ID', __('report_export.expenses.date'), __('report_export.expenses.category'), __('report_export.expenses.description'), __('report_export.expenses.value'),
+            __('report_export.expenses.receipt'), __('report_export.expenses.user'), __('report_export.expenses.notes')
         ];
     }
 
     public function title(): string
     {
-        return 'Despesas';
+        return __('report_export.titles.expenses');
     }
 
     public function styles(Worksheet $sheet)
@@ -298,27 +298,27 @@ class ProductsSheet implements FromCollection, WithHeadings, WithTitle, WithStyl
             $stockStatus = 'N/A';
             if ($product->type === 'product') {
                 if ($product->stock_quantity <= 0) {
-                    $stockStatus = 'ESGOTADO';
+                    $stockStatus = __('report_export.products.stock_out');
                 } elseif ($product->stock_quantity <= $product->min_stock_level) {
-                    $stockStatus = 'BAIXO';
+                    $stockStatus = __('report_export.products.stock_low');
                 } else {
-                    $stockStatus = 'OK';
+                    $stockStatus = __('report_export.products.stock_ok');
                 }
             }
 
             return [
-                'Nome' => $product->name,
-                'Categoria' => $product->category->name ?? 'N/A',
-                'Tipo' => $product->type === 'product' ? 'Produto' : 'Serviço',
-                'Estoque Atual' => $product->type === 'product' ? $product->stock_quantity : '-',
-                'Estoque Mínimo' => $product->type === 'product' ? $product->min_stock_level : '-',
-                'Status Estoque' => $stockStatus,
-                'Preço Custo (MT)' => number_format($product->purchase_price ?? 0, 2, ',', '.'),
-                'Preço Venda (MT)' => number_format($product->selling_price, 2, ',', '.'),
-                'Markup (%)' => number_format($product->markup ?? 0, 1, ',', '.') . '%',
-                'Qtd Vendida' => $product->quantity_sold ?? 0,
-                'Receita Gerada (MT)' => number_format($product->revenue_generated ?? 0, 2, ',', '.'),
-                'Performance' => $this->getProductPerformance($product)
+                'name' => $product->name,
+                'category' => $product->category->name ?? 'N/A',
+                'type' => $product->type === 'product' ? __('report_export.products.type_product') : __('report_export.products.type_service'),
+                'current_stock' => $product->type === 'product' ? $product->stock_quantity : '-',
+                'min_stock' => $product->type === 'product' ? $product->min_stock_level : '-',
+                'stock_status' => $stockStatus,
+                'cost_price' => number_format($product->purchase_price ?? 0, 2, ',', '.'),
+                'selling_price' => number_format($product->selling_price, 2, ',', '.'),
+                'markup' => number_format($product->markup ?? 0, 1, ',', '.') . '%',
+                'qty_sold' => $product->quantity_sold ?? 0,
+                'revenue_generated' => number_format($product->revenue_generated ?? 0, 2, ',', '.'),
+                'performance' => $this->getProductPerformance($product)
             ];
         });
     }
@@ -327,26 +327,26 @@ class ProductsSheet implements FromCollection, WithHeadings, WithTitle, WithStyl
     {
         $quantitySold = $product->quantity_sold ?? 0;
         $markup = $product->markup ?? 0;
-        
-        if ($quantitySold === 0) return 'SEM VENDAS';
-        if ($quantitySold >= 50 && $markup >= 30) return 'EXCELENTE';
-        if ($quantitySold >= 20 && $markup >= 15) return 'BOM';
-        if ($quantitySold >= 10) return 'REGULAR';
-        return 'BAIXO';
+
+        if ($quantitySold === 0) return __('report_export.products.perf_no_sales');
+        if ($quantitySold >= 50 && $markup >= 30) return __('report_export.products.perf_excellent');
+        if ($quantitySold >= 20 && $markup >= 15) return __('report_export.products.perf_good');
+        if ($quantitySold >= 10) return __('report_export.products.perf_regular');
+        return __('report_export.products.perf_low');
     }
 
     public function headings(): array
     {
         return [
-            'Nome', 'Categoria', 'Tipo', 'Estoque Atual', 'Estoque Mínimo', 
-            'Status Estoque', 'Preço Custo (MT)', 'Preço Venda (MT)', 
-            'Markup (%)', 'Qtd Vendida', 'Receita Gerada (MT)', 'Performance'
+            __('report_export.products.name'), __('report_export.products.category'), __('report_export.products.type'), __('report_export.products.current_stock'), __('report_export.products.min_stock'),
+            __('report_export.products.stock_status'), __('report_export.products.cost_price'), __('report_export.products.selling_price'),
+            __('report_export.products.markup'), __('report_export.products.qty_sold'), __('report_export.products.revenue_generated'), __('report_export.products.performance')
         ];
     }
 
     public function title(): string
     {
-        return 'Produtos e Estoque';
+        return __('report_export.titles.products');
     }
 
     public function styles(Worksheet $sheet)

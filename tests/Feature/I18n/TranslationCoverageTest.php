@@ -66,6 +66,7 @@ class TranslationCoverageTest extends TestCase
             ['receipt_book.php'],
             ['document_templates.php'],
             ['reports.php'],
+            ['report_export.php'],
         ];
     }
 
