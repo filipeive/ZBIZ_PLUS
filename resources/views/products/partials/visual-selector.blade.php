@@ -2,24 +2,24 @@
     $currentIcon = old('icon', $product->icon ?? ($isPharmacy ?? false ? 'fa-solid fa-pills' : 'fa-solid fa-box'));
     $currentImageUrl = isset($product) ? $product->image_url : null;
     $presetIcons = [
-        ['class' => 'fa-solid fa-box',                'label' => 'Caixa / Geral'],
-        ['class' => 'fa-solid fa-pills',              'label' => 'Comprimidos'],
-        ['class' => 'fa-solid fa-capsules',           'label' => 'Cápsulas'],
-        ['class' => 'fa-solid fa-prescription-bottle-medical', 'label' => 'Xarope / Frasco'],
-        ['class' => 'fa-solid fa-syringe',            'label' => 'Injetável'],
-        ['class' => 'fa-solid fa-kit-medical',        'label' => 'Primeiros Socorros'],
-        ['class' => 'fa-solid fa-bottle-droplet',     'label' => 'Líquido / Óleo'],
-        ['class' => 'fa-solid fa-basket-shopping',    'label' => 'Mercearia'],
-        ['class' => 'fa-solid fa-apple-whole',        'label' => 'Frescos / Fruta'],
-        ['class' => 'fa-solid fa-wine-bottle',        'label' => 'Bebidas'],
-        ['class' => 'fa-solid fa-utensils',           'label' => 'Restaurante'],
-        ['class' => 'fa-solid fa-burger',             'label' => 'Lanche / Fast-Food'],
-        ['class' => 'fa-solid fa-mug-hot',            'label' => 'Cafetaria'],
-        ['class' => 'fa-solid fa-shirt',              'label' => 'Vestuário / Moda'],
-        ['class' => 'fa-solid fa-mobile-screen',      'label' => 'Eletrónica'],
-        ['class' => 'fa-solid fa-print',              'label' => 'Reprografia'],
-        ['class' => 'fa-solid fa-screwdriver-wrench', 'label' => 'Serviço Técnico'],
-        ['class' => 'fa-solid fa-tag',                'label' => 'Promocional'],
+        ['class' => 'fa-solid fa-box',                'label' => __('products.visual.icons.box')],
+        ['class' => 'fa-solid fa-pills',              'label' => __('products.visual.icons.pills')],
+        ['class' => 'fa-solid fa-capsules',           'label' => __('products.visual.icons.capsules')],
+        ['class' => 'fa-solid fa-prescription-bottle-medical', 'label' => __('products.visual.icons.syrup')],
+        ['class' => 'fa-solid fa-syringe',            'label' => __('products.visual.icons.injectable')],
+        ['class' => 'fa-solid fa-kit-medical',        'label' => __('products.visual.icons.first_aid')],
+        ['class' => 'fa-solid fa-bottle-droplet',     'label' => __('products.visual.icons.liquid')],
+        ['class' => 'fa-solid fa-basket-shopping',    'label' => __('products.visual.icons.grocery')],
+        ['class' => 'fa-solid fa-apple-whole',        'label' => __('products.visual.icons.fresh')],
+        ['class' => 'fa-solid fa-wine-bottle',        'label' => __('products.visual.icons.drinks')],
+        ['class' => 'fa-solid fa-utensils',           'label' => __('products.visual.icons.restaurant')],
+        ['class' => 'fa-solid fa-burger',             'label' => __('products.visual.icons.fastfood')],
+        ['class' => 'fa-solid fa-mug-hot',            'label' => __('products.visual.icons.cafe')],
+        ['class' => 'fa-solid fa-shirt',              'label' => __('products.visual.icons.clothing')],
+        ['class' => 'fa-solid fa-mobile-screen',      'label' => __('products.visual.icons.electronics')],
+        ['class' => 'fa-solid fa-print',              'label' => __('products.visual.icons.reprography')],
+        ['class' => 'fa-solid fa-screwdriver-wrench', 'label' => __('products.visual.icons.tech_service')],
+        ['class' => 'fa-solid fa-tag',                'label' => __('products.visual.icons.promo')],
     ];
 @endphp
 
@@ -35,7 +35,7 @@
              const file = event.target.files?.[0];
              if (!file) return;
              if (!file.type.startsWith('image/')) {
-                 this.errorMsg = 'Selecione um ficheiro de imagem válido (JPG, PNG ou WebP).';
+                 this.errorMsg = '{{ __('products.visual.err_invalid') }}';
                  return;
              }
              this.errorMsg = '';
@@ -58,10 +58,10 @@
                      event.target.files = dt.files;
                  }
 
-                 this.compressionInfo = `Otimizada automaticamente: ${originalKB} KB → ${finalKB} KB (≤ 128 KB)`;
+                 this.compressionInfo = `{{ __('products.visual.optimized') }}: ${originalKB} KB → ${finalKB} KB (≤ 128 KB)`;
              } catch (err) {
                  console.error('Erro na compressão automática:', err);
-                 this.errorMsg = 'Não foi possível otimizar a imagem selecionada.';
+                 this.errorMsg = '{{ __('products.visual.err_optimize') }}';
              } finally {
                  this.compressing = false;
              }
@@ -154,10 +154,10 @@
         <div>
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-2">
                 <i class="fa-solid fa-image text-sky-500"></i>
-                <span>Identidade Visual do Artigo (Ícone ou Fotografia ≤ 128 KB)</span>
+                <span>{{ __('products.visual.heading') }}</span>
             </h3>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Escolha um ícone representativo ou carregue uma foto — imagens grandes são otimizadas automaticamente para até 128 KB.
+                {{ __('products.visual.desc') }}
             </p>
         </div>
         <span x-show="compressionInfo" x-cloak
@@ -172,7 +172,7 @@
         <div class="lg:col-span-5 flex items-center gap-4 p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
             <div class="relative w-20 h-20 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
                 <template x-if="previewUrl">
-                    <img :src="previewUrl" alt="Preview do Produto" class="w-full h-full object-cover">
+                    <img :src="previewUrl" alt="{{ __('products.visual.preview_alt') }}" class="w-full h-full object-cover">
                 </template>
                 <template x-if="!previewUrl">
                     <i :class="selectedIcon" class="text-2xl text-sky-600 dark:text-sky-400"></i>
@@ -187,7 +187,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs cursor-pointer transition shadow-sm">
                         <i class="fa-solid fa-camera"></i>
-                        <span x-text="previewUrl ? 'Trocar Imagem' : 'Carregar Imagem'"></span>
+                        <span x-text="previewUrl ? '{{ __('products.visual.change_image') }}' : '{{ __('products.visual.upload_image') }}'"></span>
                         <input type="file"
                                name="image"
                                x-ref="fileInput"
@@ -201,13 +201,13 @@
                             x-cloak
                             @click="clearSelectedImage()"
                             class="px-2.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs font-bold transition"
-                            title="Remover fotografia e usar ícone">
+                            title="{{ __('products.visual.remove_title') }}">
                         <i class="fa-solid fa-trash-can"></i>
                     </button>
                 </div>
 
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
-                    Suporta fotos de telemóvel ou câmara (JPG, PNG, WebP). Conversor invisível integrado (máx. <strong>128 KB</strong>).
+                    {{ __('products.visual.supports_before') }} <strong>128 KB</strong>{{ __('products.visual.supports_after') }}
                 </p>
 
                 <p x-show="errorMsg" x-cloak x-text="errorMsg" class="text-[11px] font-bold text-rose-600 dark:text-rose-400"></p>
@@ -217,7 +217,7 @@
         {{-- Coluna Direita: Grelha de Ícones Rápidos --}}
         <div class="lg:col-span-7 space-y-2">
             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Ou escolha um Ícone Rápido do Catálogo:
+                {{ __('products.visual.choose_icon') }}
             </label>
             <div class="grid grid-cols-6 sm:grid-cols-9 gap-2">
                 @foreach($presetIcons as $preset)
