@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('page-title', 'Central de Notificações')
+@section('page-title', __('notifications.page_title'))
 @section('title-icon', 'fa-bell')
 
 @section('content')
@@ -13,20 +13,20 @@
                 <i class="fa-solid fa-bell"></i>
             </div>
             <div>
-                <h1 class="text-xl font-bold text-slate-800 dark:text-slate-100">Gestão de Notificações</h1>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Acompanhe alertas de vendas, inventário, validade de produtos e avisos do sistema.</p>
+                <h1 class="text-xl font-bold text-slate-800 dark:text-slate-100">{{ __('notifications.heading') }}</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400">{{ __('notifications.subtitle') }}</p>
             </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
             @if($unreadCount > 0)
                 <button onclick="markAllAsRead()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors flex items-center gap-2 shadow-xs">
-                    <i class="fa-solid fa-check-double"></i> Marcar todas como lidas
+                    <i class="fa-solid fa-check-double"></i> {{ __('notifications.mark_all_read') }}
                 </button>
             @endif
 
             <button onclick="clearAllNotifications()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors flex items-center gap-2">
-                <i class="fa-solid fa-trash-can"></i> Limpar Histórico
+                <i class="fa-solid fa-trash-can"></i> {{ __('notifications.clear_history') }}
             </button>
         </div>
     </div>
@@ -40,15 +40,15 @@
                 </div>
                 <div>
                     <h3 class="text-sm font-bold text-amber-900 dark:text-amber-200">
-                        {{ $expiringBatches->count() }} Lote(s) com Validade Próxima ou Expirados
+                        {{ $expiringBatches->count() }} {{ __('notifications.banner_title') }}
                     </h3>
                     <p class="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
-                        Produtos que requerem atenção imediata para evitar prejuízos na sua farmácia.
+                        {{ __('notifications.banner_text') }}
                     </p>
                 </div>
             </div>
             <a href="{{ route('reports.low-stock') }}?tab=expiring" class="px-4 py-2 text-xs font-semibold rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-colors shrink-0 shadow-xs flex items-center gap-2">
-                <i class="fa-solid fa-arrow-right"></i> Ver Relatório de Validade
+                <i class="fa-solid fa-arrow-right"></i> {{ __('notifications.banner_link') }}
             </a>
         </div>
     @endif
@@ -58,16 +58,16 @@
         <div class="border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-center gap-2 bg-">
                 <button id="btn-tab-notifications" onclick="switchTab('notifications')" class="px-4 py-2 text-xs font-bold rounded-xl transition-all text-success dark:bg-success/10 dark:text-success shadow-xs">
-                    <i class="fa-solid fa-inbox mr-1.5"></i> Notificações Do Usuário ({{ $notifications->total() }})
+                    <i class="fa-solid fa-inbox mr-1.5"></i> {{ __('notifications.tab_user') }} ({{ $notifications->total() }})
                 </button>
                 <button id="btn-tab-expiring" onclick="switchTab('expiring')" class="px-4 py-2 text-xs font-bold rounded-xl transition-all bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
-                    <i class="fa-solid fa-calendar-xmark mr-1.5"></i> Alertas de Validade ({{ $expiringBatches->count() }})
+                    <i class="fa-solid fa-calendar-xmark mr-1.5"></i> {{ __('notifications.tab_expiring') }} ({{ $expiringBatches->count() }})
                 </button>
             </div>
 
             @if($unreadCount > 0)
                 <span class="px-3 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                    {{ $unreadCount }} não lida(s)
+                    {{ $unreadCount }} {{ __('notifications.unread') }}
                 </span>
             @endif
         </div>
@@ -99,12 +99,12 @@
                             <div class="flex items-center gap-2 shrink-0">
                                 @if($n->action_url)
                                     <a href="{{ $n->action_url }}" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
-                                        Ver Detalhes
+                                        {{ __('notifications.action_details') }}
                                     </a>
                                 @endif
 
                                 @if(!$n->read)
-                                    <button onclick="markAsRead({{ $n->id }})" title="Marcar como lida" class="p-2 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                                    <button onclick="markAsRead({{ $n->id }})" title="{{ __('notifications.mark_read_title') }}" class="p-2 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
                                         <i class="fa-solid fa-check"></i>
                                     </button>
                                 @endif
@@ -121,8 +121,8 @@
                     <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center text-2xl mx-auto mb-3">
                         <i class="fa-regular fa-bell-slash"></i>
                     </div>
-                    <h3 class="text-base font-bold text-slate-700 dark:text-slate-300">Sem Notificações</h3>
-                    <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Você não possui notificações gravadas no momento.</p>
+                    <h3 class="text-base font-bold text-slate-700 dark:text-slate-300">{{ __('notifications.empty_notif_title') }}</h3>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">{{ __('notifications.empty_notif_text') }}</p>
                 </div>
             @endif
         </div>
@@ -134,12 +134,12 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                                <th class="py-3 px-4">Produto / Lote</th>
-                                <th class="py-3 px-4">Categoria</th>
-                                <th class="py-3 px-4">Qtd. Stock</th>
-                                <th class="py-3 px-4">Data de Validade</th>
-                                <th class="py-3 px-4">Status / Dias Restantes</th>
-                                <th class="py-3 px-4 text-right">Ação</th>
+                                <th class="py-3 px-4">{{ __('notifications.col_product_batch') }}</th>
+                                <th class="py-3 px-4">{{ __('notifications.col_category') }}</th>
+                                <th class="py-3 px-4">{{ __('notifications.col_stock') }}</th>
+                                <th class="py-3 px-4">{{ __('notifications.col_expiry') }}</th>
+                                <th class="py-3 px-4">{{ __('notifications.col_status_days') }}</th>
+                                <th class="py-3 px-4 text-right">{{ __('notifications.col_action') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
@@ -156,13 +156,13 @@
                                                 <i class="fa-solid fa-capsules"></i>
                                             </div>
                                             <div>
-                                                <div>{{ $batch->product?->name ?? 'N/A' }}</div>
-                                                <div class="text-[11px] font-normal text-slate-400">Lote: {{ $batch->batch_number ?: 'N/D' }}</div>
+                                                <div>{{ $batch->product?->name ?? __('notifications.product_na') }}</div>
+                                                <div class="text-[11px] font-normal text-slate-400">{{ __('notifications.batch_label') }} {{ $batch->batch_number ?: __('notifications.batch_na') }}</div>
                                             </div>
                                         </div>
                                     </td>
                                     <td class="py-3.5 px-4 text-slate-600 dark:text-slate-400">
-                                        {{ $batch->product?->category?->name ?? 'Geral' }}
+                                        {{ $batch->product?->category?->name ?? __('notifications.category_default') }}
                                     </td>
                                     <td class="py-3.5 px-4 font-bold text-slate-700 dark:text-slate-300">
                                         {{ number_format($batch->quantity, 0) }} un
@@ -173,21 +173,21 @@
                                     <td class="py-3.5 px-4">
                                         @if($isExpired)
                                             <span class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 inline-flex items-center gap-1">
-                                                <i class="fa-solid fa-circle-xmark"></i> Expirado há {{ abs($daysRemaining) }} dia(s)
+                                                <i class="fa-solid fa-circle-xmark"></i> {{ __('notifications.expired_prefix') }} {{ abs($daysRemaining) }} {{ __('notifications.days') }}
                                             </span>
                                         @elseif($isCritical)
                                             <span class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 inline-flex items-center gap-1">
-                                                <i class="fa-solid fa-clock"></i> Expira em {{ $daysRemaining }} dia(s)
+                                                <i class="fa-solid fa-clock"></i> {{ __('notifications.expires_prefix') }} {{ $daysRemaining }} {{ __('notifications.days') }}
                                             </span>
                                         @else
                                             <span class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 inline-flex items-center gap-1">
-                                                <i class="fa-solid fa-calendar"></i> Expira em {{ $daysRemaining }} dia(s)
+                                                <i class="fa-solid fa-calendar"></i> {{ __('notifications.expires_prefix') }} {{ $daysRemaining }} {{ __('notifications.days') }}
                                             </span>
                                         @endif
                                     </td>
                                     <td class="py-3.5 px-4 text-right">
                                         <a href="{{ route('products.edit', $batch->product_id) }}" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-colors">
-                                            Gerenciar Produto
+                                            {{ __('notifications.manage_product') }}
                                         </a>
                                     </td>
                                 </tr>
@@ -200,8 +200,8 @@
                     <div class="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-2xl mx-auto mb-3">
                         <i class="fa-solid fa-circle-check"></i>
                     </div>
-                    <h3 class="text-base font-bold text-slate-700 dark:text-slate-300">Tudo em Dia!</h3>
-                    <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Nenhum lote de produto com validade próxima ou vencido.</p>
+                    <h3 class="text-base font-bold text-slate-700 dark:text-slate-300">{{ __('notifications.empty_expiring_title') }}</h3>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">{{ __('notifications.empty_expiring_text') }}</p>
                 </div>
             @endif
         </div>
@@ -243,7 +243,7 @@ function markAsRead(id) {
     .then(r => r.json())
     .then(res => {
         if(res.success) {
-            showToast('Notificação marcada como lida', 'success');
+            showToast('{{ __('notifications.js_marked_read') }}', 'success');
             setTimeout(() => window.location.reload(), 400);
         }
     });
@@ -260,14 +260,14 @@ function markAllAsRead() {
     .then(r => r.json())
     .then(res => {
         if(res.success) {
-            showToast('Todas as notificações foram marcadas como lidas', 'success');
+            showToast('{{ __('notifications.js_all_marked_read') }}', 'success');
             setTimeout(() => window.location.reload(), 400);
         }
     });
 }
 
 function clearAllNotifications() {
-    if(!confirm('Tem certeza que deseja apagar todas as notificações?')) return;
+    if(!confirm('{{ __('notifications.js_confirm_clear') }}')) return;
     fetch('{{ url("notifications/clear-all") }}', {
         method: 'POST',
         headers: {
@@ -278,7 +278,7 @@ function clearAllNotifications() {
     .then(r => r.json())
     .then(res => {
         if(res.success) {
-            showToast('Histórico de notificações limpo com sucesso', 'success');
+            showToast('{{ __('notifications.js_history_cleared') }}', 'success');
             setTimeout(() => window.location.reload(), 400);
         }
     });
