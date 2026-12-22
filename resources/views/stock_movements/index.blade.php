@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Movimentações de Stock')
-@section('page-title', 'Histórico de Movimentações de Stock & Inventário')
+@section('title', __('stock_movements.page_title'))
+@section('page-title', __('stock_movements.page_heading'))
 
 @php
     $theme = tenant_theme();
@@ -29,8 +29,8 @@
 
     {{-- Page Header Padronizado --}}
     <x-ui.page-header
-        title="Movimentações de Stock"
-        subtitle="Histórico de entradas, saídas, quebras, vendas e acertos de inventário em armazém."
+        :title="__('stock_movements.header_title')"
+        :subtitle="__('stock_movements.header_subtitle')"
         icon="fa-solid fa-boxes-packing"
         :badge="current_branch() ? current_branch()->name : null"
     >
@@ -38,9 +38,9 @@
         <button type="button"
                 @click="toggleStats()"
                 class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition shadow-sm"
-                :title="showStats ? 'Ocultar cartões de métricas' : 'Mostrar cartões de métricas'">
+                :title="showStats ? __('stock_movements.hide_metric_cards') : __('stock_movements.show_metric_cards')">
             <i class="fa-solid text-sky-500" :class="showStats ? 'fa-eye-slash' : 'fa-chart-simple'"></i>
-            <span x-text="showStats ? 'Ocultar Métricas' : 'Ver Métricas'"></span>
+            <span x-text="showStats ? '{{ __('stock_movements.hide_metrics') }}' : '{{ __('stock_movements.show_metrics') }}'"></span>
             <i class="fa-solid fa-chevron-up text-[10px] text-slate-400 transition-transform duration-200" :class="!showStats && 'rotate-180'"></i>
         </button>
 
@@ -52,9 +52,9 @@
                         ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'"
                     class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5"
-                    title="Modo Cartão (Mobile / Tablet)">
+                    :title="__('stock_movements.view_cards_title')">
                 <i class="fa-solid fa-border-all"></i>
-                <span>Cartões</span>
+                <span>{{ __('stock_movements.view_cards') }}</span>
             </button>
             <button type="button"
                     @click="viewMode = 'table'; localStorage.setItem('preferredView_stock_movements', 'table')"
@@ -62,18 +62,18 @@
                         ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'"
                     class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5"
-                    title="Modo Tabela (Desktop)">
+                    :title="__('stock_movements.view_table_title')">
                 <i class="fa-solid fa-table-list"></i>
-                <span>Tabela</span>
+                <span>{{ __('stock_movements.view_table') }}</span>
             </button>
         </div>
 
-        <a href="{{ route('reports.inventory') }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-800 transition shadow-sm" title="Relatório de Inventário"><i class="fa-solid fa-boxes-stacked text-sky-500"></i> <span class="hidden sm:inline">Inventário</span></a>
+        <a href="{{ route('reports.inventory') }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-800 transition shadow-sm" :title="__('stock_movements.btn_inventory_title')"><i class="fa-solid fa-boxes-stacked text-sky-500"></i> <span class="hidden sm:inline">{{ __('stock_movements.btn_inventory') }}</span></a>
 
-        <a href="{{ route('reports.low-stock') }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-800 transition shadow-sm" title="Stock Baixo"><i class="fa-solid fa-triangle-exclamation text-amber-500"></i> <span class="hidden sm:inline">Stock Baixo</span></a>
+        <a href="{{ route('reports.low-stock') }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-800 transition shadow-sm" :title="__('stock_movements.btn_low_stock_title')"><i class="fa-solid fa-triangle-exclamation text-amber-500"></i> <span class="hidden sm:inline">{{ __('stock_movements.btn_low_stock') }}</span></a>
 
         @if(\App\Helpers\PermissionHelper::userCan('create_stock_movements') || \App\Helpers\PermissionHelper::userCan('manage_stock'))
-            <button type="button" @click="showModal = true" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm shadow-emerald-500/20 transition cursor-pointer" title="Novo Ajuste ou Entrada"><i class="fa-solid fa-plus-minus"></i> <span class="hidden sm:inline">Novo Ajuste</span></button>
+            <button type="button" @click="showModal = true" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm shadow-emerald-500/20 transition cursor-pointer" :title="__('stock_movements.btn_new_title')"><i class="fa-solid fa-plus-minus"></i> <span class="hidden sm:inline">{{ __('stock_movements.btn_new') }}</span></button>
         @endif
     </x-ui.page-header>
 
@@ -87,30 +87,30 @@
          x-transition:leave-end="opacity-0 -translate-y-2"
          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <x-ui.stat-card
-            title="Movimentações Listadas"
+            :title="__('stock_movements.stat_listed_title')"
             :value="number_format($totalMovementsCount, 0, ',', '.')"
-            :subtitle="$pageMovementsCount . ' registo(s) visíveis na página'"
+            :subtitle="$pageMovementsCount . ' ' . __('stock_movements.stat_listed_subtitle')"
             icon="fa-solid fa-timeline"
             color="sky"
         />
         <x-ui.stat-card
-            title="Entradas (Página)"
+            :title="__('stock_movements.stat_in_title')"
             :value="'+' . number_format($inCount, 0, ',', '.') . ' un'"
-            subtitle="Reposições e compras adicionadas"
+            :subtitle="__('stock_movements.stat_in_subtitle')"
             icon="fa-solid fa-arrow-down"
             color="emerald"
         />
         <x-ui.stat-card
-            title="Saídas (Página)"
+            :title="__('stock_movements.stat_out_title')"
             :value="'-' . number_format($outCount, 0, ',', '.') . ' un'"
-            subtitle="Vendas, quebras e baixas físicas"
+            :subtitle="__('stock_movements.stat_out_subtitle')"
             icon="fa-solid fa-arrow-up"
             color="rose"
         />
         <x-ui.stat-card
-            title="Ajustes de Inventário"
+            :title="__('stock_movements.stat_adj_title')"
             :value="number_format($adjCount, 0, ',', '.') . ' un'"
-            subtitle="Acertos manuais e contagens"
+            :subtitle="__('stock_movements.stat_adj_subtitle')"
             icon="fa-solid fa-sliders"
             color="amber"
         />
@@ -122,26 +122,26 @@
         <div class="flex flex-wrap items-center gap-4">
             <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                 <i class="fa-solid fa-timeline text-sky-500"></i>
-                <strong class="font-bold text-slate-900 dark:text-white">{{ $totalMovementsCount }}</strong> movimentos ({{ $pageMovementsCount }} na página)
+                <strong class="font-bold text-slate-900 dark:text-white">{{ $totalMovementsCount }}</strong> {{ __('stock_movements.summary_movements') }} ({{ $pageMovementsCount }} {{ __('stock_movements.summary_on_page') }})
             </span>
             <span class="text-slate-300 dark:text-slate-700">|</span>
             <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                 <i class="fa-solid fa-arrow-down text-emerald-500"></i>
-                Entradas: <strong class="font-mono font-bold text-emerald-600 dark:text-emerald-400">+{{ $inCount }} un</strong>
+                {{ __('stock_movements.summary_in') }} <strong class="font-mono font-bold text-emerald-600 dark:text-emerald-400">+{{ $inCount }} un</strong>
             </span>
             <span class="text-slate-300 dark:text-slate-700">|</span>
             <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                 <i class="fa-solid fa-arrow-up text-rose-500"></i>
-                Saídas: <strong class="font-mono font-bold text-rose-600 dark:text-rose-400">-{{ $outCount }} un</strong>
+                {{ __('stock_movements.summary_out') }} <strong class="font-mono font-bold text-rose-600 dark:text-rose-400">-{{ $outCount }} un</strong>
             </span>
             <span class="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
             <span class="hidden sm:inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                 <i class="fa-solid fa-sliders text-amber-500"></i>
-                Ajustes: <strong class="font-mono font-bold text-amber-600 dark:text-amber-400">{{ $adjCount }} un</strong>
+                {{ __('stock_movements.summary_adj') }} <strong class="font-mono font-bold text-amber-600 dark:text-amber-400">{{ $adjCount }} un</strong>
             </span>
         </div>
         <button type="button" @click="toggleStats()" class="text-[11px] font-bold text-sky-600 dark:text-sky-400 hover:underline">
-            Expandir métricas
+            {{ __('stock_movements.expand') }}
         </button>
     </div>
 
@@ -149,7 +149,7 @@
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm">
         <form method="GET" action="{{ route('stock-movements.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
             <div class="lg:col-span-1">
-                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Pesquisar Artigo</label>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">{{ __('stock_movements.filter_search_label') }}</label>
                 <div class="relative">
                     <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-xs">
                         <i class="fa-solid fa-magnifying-glass"></i>
@@ -157,25 +157,25 @@
                     <input type="text"
                            name="product"
                            value="{{ request('product') }}"
-                           placeholder="Nome do artigo..."
+                           placeholder="{{ __('stock_movements.filter_search_placeholder') }}"
                            class="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 outline-none focus:ring-2 {{ $theme['ring'] }} transition">
                 </div>
             </div>
 
             <div>
-                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Tipo de Movimento</label>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">{{ __('stock_movements.filter_type_label') }}</label>
                 <select name="movement_type"
                         onchange="this.form.submit()"
                         class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 {{ $theme['ring'] }} transition">
-                    <option value="">Todos os Tipos</option>
-                    <option value="in" @selected(request('movement_type') === 'in')>Entradas (+)</option>
-                    <option value="out" @selected(request('movement_type') === 'out')>Saídas (-)</option>
-                    <option value="adjustment" @selected(request('movement_type') === 'adjustment')>Ajustes de Inventário</option>
+                    <option value="">{{ __('stock_movements.filter_all_types') }}</option>
+                    <option value="in" @selected(request('movement_type') === 'in')>{{ __('stock_movements.filter_type_in') }}</option>
+                    <option value="out" @selected(request('movement_type') === 'out')>{{ __('stock_movements.filter_type_out') }}</option>
+                    <option value="adjustment" @selected(request('movement_type') === 'adjustment')>{{ __('stock_movements.filter_type_adj') }}</option>
                 </select>
             </div>
 
             <div>
-                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Data Inicial</label>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">{{ __('stock_movements.filter_date_from') }}</label>
                 <input type="date"
                        name="date_from"
                        value="{{ request('date_from') }}"
@@ -183,7 +183,7 @@
             </div>
 
             <div>
-                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Data Final</label>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">{{ __('stock_movements.filter_date_to') }}</label>
                 <input type="date"
                        name="date_to"
                        value="{{ request('date_to') }}"
@@ -194,13 +194,13 @@
                 <button type="submit"
                         class="flex-1 py-2.5 px-3.5 bg-slate-900 dark:bg-sky-600 hover:bg-slate-800 dark:hover:bg-sky-500 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
                     <i class="fa-solid fa-filter"></i>
-                    <span>Filtrar</span>
+                    <span>{{ __('stock_movements.filter_submit') }}</span>
                 </button>
                 @if(request()->hasAny(['product', 'movement_type', 'date_from', 'date_to', 'branch_id']))
                     <a href="{{ route('stock-movements.index') }}"
                        class="py-2.5 px-3 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl text-xs font-bold transition"
-                       title="Limpar filtros">
-                        Limpar
+                       :title="__('stock_movements.filter_clear_title')">
+                        {{ __('stock_movements.filter_clear') }}
                     </a>
                 @endif
             </div>
@@ -214,7 +214,7 @@
                 $isEntry = $m->movement_type === 'in';
                 $isExit  = $m->movement_type === 'out';
                 $badgeVariant = $isEntry ? 'success' : ($isExit ? 'danger' : 'warning');
-                $typeLabel    = $isEntry ? 'Entrada' : ($isExit ? 'Saída' : 'Ajuste');
+                $typeLabel    = $isEntry ? __('stock_movements.type_entry') : ($isExit ? __('stock_movements.type_exit') : __('stock_movements.type_adjustment'));
                 $typeIcon     = $isEntry ? 'fa-arrow-down' : ($isExit ? 'fa-arrow-up' : 'fa-sliders');
                 $qtySign      = $isEntry ? '+' : ($isExit ? '-' : '');
             @endphp
@@ -232,10 +232,10 @@
                     </div>
 
                     <h3 class="text-sm font-bold text-slate-900 dark:text-white line-clamp-1">
-                        {{ $m->product?->name ?? 'Artigo Desconhecido' }}
+                        {{ $m->product?->name ?? __('stock_movements.product_unknown') }}
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
-                        {{ $m->reason ?? 'Venda / Movimento Operacional' }}
+                        {{ $m->reason ?? __('stock_movements.reason_default') }}
                     </p>
                 </div>
 
@@ -247,12 +247,12 @@
                     <div class="flex items-center gap-2">
                         <span class="font-medium text-slate-700 dark:text-slate-300">
                             <i class="fa-solid fa-user-check text-slate-400 mr-1"></i>
-                            {{ $m->user?->name ?? 'Sistema' }}
+                            {{ $m->user?->name ?? __('stock_movements.user_system') }}
                         </span>
                         @if($m->product_id)
                             <a href="{{ route('products.stock-history', $m->product_id) }}"
                                class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-sky-500 hover:text-white flex items-center justify-center transition"
-                               title="Kardex deste produto">
+                               :title="__('stock_movements.kardex_title')">
                                 <i class="fa-solid fa-timeline text-[10px]"></i>
                             </a>
                         @endif
@@ -263,8 +263,8 @@
             <div class="col-span-full">
                 <x-ui.empty-state
                     icon="fa-solid fa-boxes-packing"
-                    title="Nenhuma movimentação de stock encontrada"
-                    description="Não existem registos de movimentos para o filtro selecionado."
+                    :title="__('stock_movements.empty_grid_title')"
+                    :description="__('stock_movements.empty_grid_description')"
                 />
             </div>
         @endforelse
@@ -276,13 +276,13 @@
             <x-ui.table wrapperClass="border-0 rounded-none">
                 <thead>
                     <tr class="bg-slate-50/80 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-[10px] tracking-wider font-bold">
-                        <th class="py-3.5 px-4">Data / Hora</th>
-                        <th class="py-3.5 px-4">Artigo / Medicamento</th>
-                        <th class="py-3.5 px-4">Tipo Movimento</th>
-                        <th class="py-3.5 px-4 text-center">Quantidade</th>
-                        <th class="py-3.5 px-4">Motivo / Documento</th>
-                        <th class="py-3.5 px-4">Operador</th>
-                        <th class="py-3.5 px-4 text-right">Ações</th>
+                        <th class="py-3.5 px-4">{{ __('stock_movements.col_datetime') }}</th>
+                        <th class="py-3.5 px-4">{{ __('stock_movements.col_product') }}</th>
+                        <th class="py-3.5 px-4">{{ __('stock_movements.col_type') }}</th>
+                        <th class="py-3.5 px-4 text-center">{{ __('stock_movements.col_quantity') }}</th>
+                        <th class="py-3.5 px-4">{{ __('stock_movements.col_reason') }}</th>
+                        <th class="py-3.5 px-4">{{ __('stock_movements.col_operator') }}</th>
+                        <th class="py-3.5 px-4 text-right">{{ __('stock_movements.col_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
@@ -291,7 +291,7 @@
                             $isEntry = $m->movement_type === 'in';
                             $isExit  = $m->movement_type === 'out';
                             $badgeVariant = $isEntry ? 'success' : ($isExit ? 'danger' : 'warning');
-                            $typeLabel    = $isEntry ? 'Entrada' : ($isExit ? 'Saída' : 'Ajuste');
+                            $typeLabel    = $isEntry ? __('stock_movements.type_entry') : ($isExit ? __('stock_movements.type_exit') : __('stock_movements.type_adjustment'));
                             $typeIcon     = $isEntry ? 'fa-arrow-down' : ($isExit ? 'fa-arrow-up' : 'fa-sliders');
                             $qtySign      = $isEntry ? '+' : ($isExit ? '-' : '');
                             $dtFormatted  = $m->created_at ? $m->created_at->format('d/m/Y H:i') : ($m->movement_date ? \Carbon\Carbon::parse($m->movement_date)->format('d/m/Y') : '-');
@@ -302,7 +302,7 @@
                             </td>
                             <td class="py-3.5 px-4">
                                 <div class="font-bold text-slate-900 dark:text-white">
-                                    {{ $m->product?->name ?? 'Artigo Desconhecido' }}
+                                    {{ $m->product?->name ?? __('stock_movements.product_unknown') }}
                                 </div>
                                 @if($m->product?->category)
                                     <span class="text-[10px] text-slate-400">
@@ -320,22 +320,22 @@
                                 {{ $qtySign }}{{ $m->quantity }} un
                             </td>
                             <td class="py-3.5 px-4 text-slate-700 dark:text-slate-300 text-xs">
-                                {{ $m->reason ?? 'Venda / Movimento Operacional' }}
+                                {{ $m->reason ?? __('stock_movements.reason_default') }}
                             </td>
                             <td class="py-3.5 px-4 text-slate-600 dark:text-slate-300 font-medium">
-                                {{ $m->user?->name ?? 'Sistema' }}
+                                {{ $m->user?->name ?? __('stock_movements.user_system') }}
                             </td>
                             <td class="py-3.5 px-4 text-right">
                                 <div class="flex items-center justify-end gap-1.5">
                                     <a href="{{ route('stock-movements.show', $m->id) }}"
                                        class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-sky-500 hover:text-white flex items-center justify-center transition"
-                                       title="Ver Detalhes">
+                                       :title="__('stock_movements.action_details')">
                                         <i class="fa-solid fa-eye text-xs"></i>
                                     </a>
                                     @if($m->product_id)
                                         <a href="{{ route('products.stock-history', $m->product_id) }}"
                                            class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-500 hover:text-white flex items-center justify-center transition"
-                                           title="Kardex deste produto">
+                                           :title="__('stock_movements.kardex_title')">
                                             <i class="fa-solid fa-timeline text-xs"></i>
                                         </a>
                                     @endif
@@ -349,8 +349,8 @@
             <div class="p-6">
                 <x-ui.empty-state
                     icon="fa-solid fa-boxes-packing"
-                    title="Nenhuma movimentação de stock registada"
-                    description="Não existem registos com os filtros selecionados."
+                    :title="__('stock_movements.empty_table_title')"
+                    :description="__('stock_movements.empty_table_description')"
                 />
             </div>
         @endif
@@ -380,7 +380,7 @@
             <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                 <h3 class="text-sm font-black text-slate-900 dark:text-white font-heading flex items-center gap-2">
                     <i class="fa-solid fa-boxes-packing text-emerald-500"></i>
-                    <span>Registar Movimentação de Stock</span>
+                    <span>{{ __('stock_movements.modal_title') }}</span>
                 </h3>
                 <button type="button" @click="showModal = false" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
@@ -390,45 +390,45 @@
             <form action="{{ route('stock-movements.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Artigo / Medicamento *</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">{{ __('stock_movements.modal_product_label') }}</label>
                     <select name="product_id" required class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
                         @foreach($products as $p)
-                            <option value="{{ $p->id }}">{{ $p->name }} (Atual: {{ $p->stock_quantity }} un)</option>
+                            <option value="{{ $p->id }}">{{ $p->name }} ({{ __('stock_movements.modal_current') }} {{ $p->stock_quantity }} un)</option>
                         @endforeach
                     </select>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Tipo de Movimento *</label>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">{{ __('stock_movements.modal_type_label') }}</label>
                         <select name="movement_type" required class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
-                            <option value="in">Entrada (+)</option>
-                            <option value="out">Saída (-)</option>
-                            <option value="adjustment">Ajuste de Inventário</option>
+                            <option value="in">{{ __('stock_movements.modal_type_in') }}</option>
+                            <option value="out">{{ __('stock_movements.modal_type_out') }}</option>
+                            <option value="adjustment">{{ __('stock_movements.modal_type_adj') }}</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Quantidade *</label>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">{{ __('stock_movements.modal_quantity_label') }}</label>
                         <input type="number" name="quantity" min="1" required placeholder="1"
                                class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 {{ $theme['ring'] }} outline-none font-mono font-bold">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Motivo / Justificação *</label>
-                    <input type="text" name="reason" required placeholder="Ex: Compra a fornecedor, quebra ou acerto de inventário"
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">{{ __('stock_movements.modal_reason_label') }}</label>
+                    <input type="text" name="reason" required placeholder="{{ __('stock_movements.modal_reason_placeholder') }}"
                            class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Data do Movimento</label>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">{{ __('stock_movements.modal_date_label') }}</label>
                     <input type="date" name="movement_date" value="{{ now()->toDateString() }}"
                            class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
                 </div>
 
                 <div class="flex gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-                    <button type="button" @click="showModal = false" class="w-1/3 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs cursor-pointer">Cancelar</button>
-                    <button type="submit" class="w-2/3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm transition cursor-pointer">Gravar Movimento</button>
+                    <button type="button" @click="showModal = false" class="w-1/3 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs cursor-pointer">{{ __('stock_movements.modal_cancel') }}</button>
+                    <button type="submit" class="w-2/3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm transition cursor-pointer">{{ __('stock_movements.modal_save') }}</button>
                 </div>
             </form>
         </div>
