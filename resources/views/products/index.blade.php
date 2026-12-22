@@ -11,8 +11,8 @@
     $lowStockTotal = $lowStockCount ?? 0;
 @endphp
 
-@section('title', $theme['catalog_title'] ?? 'Produtos & Catálogo')
-@section('page-title', $hasServices ? ($theme['catalog_title'] ?? 'Catálogo de Produtos & Serviços') : 'Catálogo de Produtos')
+@section('title', $theme['catalog_title'] ?? __('products.index.title_fallback'))
+@section('page-title', $hasServices ? ($theme['catalog_title'] ?? __('products.index.page_title_services')) : __('products.index.page_title_products'))
 
 @section('content')
 <div class="space-y-5"
@@ -27,8 +27,8 @@
 
     {{-- Page Header Padronizado --}}
     <x-ui.page-header
-        :title="$isPharmacy ? 'Catálogo de Medicamentos & Artigos' : 'Catálogo de Produtos & Serviços'"
-        subtitle="Gerencie preços, categorias, códigos de barras, fotografias/ícones, lotes e níveis de stock."
+        :title="$isPharmacy ? __('products.index.header_pharmacy') : __('products.index.header_general')"
+        :subtitle="__('products.index.subtitle')"
         :icon="$isPharmacy ? 'fa-solid fa-pills' : 'fa-solid fa-boxes-stacked'"
         :badge="current_branch() ? current_branch()->name : null"
     >
@@ -36,9 +36,9 @@
         <button type="button"
                 @click="toggleStats()"
                 class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition shadow-sm"
-                :title="showStats ? 'Ocultar cartões de métricas' : 'Mostrar cartões de métricas'">
+                :title="showStats ? __('products.index.hide_metrics_title') : __('products.index.show_metrics_title')">
             <i class="fa-solid text-sky-500" :class="showStats ? 'fa-eye-slash' : 'fa-chart-simple'"></i>
-            <span x-text="showStats ? 'Ocultar Métricas' : 'Ver Métricas'"></span>
+            <span x-text="showStats ? '{{ __('products.index.hide_metrics') }}' : '{{ __('products.index.show_metrics') }}'"></span>
             <i class="fa-solid fa-chevron-up text-[10px] text-slate-400 transition-transform duration-200" :class="!showStats && 'rotate-180'"></i>
         </button>
 
@@ -50,9 +50,9 @@
                         ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'"
                     class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5"
-                    title="Modo Cartão (Ideal para Mobile e Tablets)">
+                    title="{{ __('products.index.view_grid_title') }}">
                 <i class="fa-solid fa-border-all"></i>
-                <span>Cartões</span>
+                <span>{{ __('products.index.view_grid') }}</span>
             </button>
             <button type="button"
                     @click="viewMode = 'table'; localStorage.setItem('preferredView_products', 'table')"
@@ -60,16 +60,16 @@
                         ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'"
                     class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5"
-                    title="Modo Tabela (Ideal para Desktop)">
+                    title="{{ __('products.index.view_table_title') }}">
                 <i class="fa-solid fa-table-list"></i>
-                <span>Tabela</span>
+                <span>{{ __('products.index.view_table') }}</span>
             </button>
         </div>
 
-        <a href="{{ route('products.report') }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-800 transition shadow-sm" title="Relatórios"><i class="fa-solid fa-chart-pie text-emerald-500"></i> <span class="hidden sm:inline">Relatórios</span></a>
+        <a href="{{ route('products.report') }}" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-800 transition shadow-sm" title="{{ __('products.index.reports') }}"><i class="fa-solid fa-chart-pie text-emerald-500"></i> <span class="hidden sm:inline">{{ __('products.index.reports') }}</span></a>
 
         @if(auth()->user()->isStockManager() || auth()->user()->isManager() || auth()->user()->isAdmin())
-            <a href="{{ route('products.create') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm shadow-emerald-500/20 transition" title="{{ $isPharmacy ? 'Novo Medicamento' : 'Novo Artigo' }}"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">{{ $isPharmacy ? 'Novo Medicamento' : 'Novo Artigo' }}</span></a>
+            <a href="{{ route('products.create') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-sm shadow-emerald-500/20 transition" title="{{ $isPharmacy ? __('products.index.new_pharmacy') : __('products.index.new_general') }}"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">{{ $isPharmacy ? __('products.index.new_pharmacy') : __('products.index.new_general') }}</span></a>
         @endif
     </x-ui.page-header>
 
@@ -83,30 +83,30 @@
          x-transition:leave-end="opacity-0 -translate-y-2"
          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <x-ui.stat-card
-            title="Total no Catálogo"
+            :title="__('products.index.stat_catalog')"
             :value="number_format($totalCatalogCount, 0, ',', '.')"
-            subtitle="Artigos e serviços ativos/inativos"
+            :subtitle="__('products.index.stat_catalog_sub')"
             icon="fa-solid fa-boxes-stacked"
             color="sky"
         />
         <x-ui.stat-card
-            title="Produtos com Stock"
+            :title="__('products.index.stat_stock')"
             :value="number_format($physicalTotal, 0, ',', '.')"
-            subtitle="Itens físicos inventariáveis"
+            :subtitle="__('products.index.stat_stock_sub')"
             icon="fa-solid fa-box"
             color="emerald"
         />
         <x-ui.stat-card
-            title="Serviços Disponíveis"
+            :title="__('products.index.stat_services')"
             :value="number_format($servicesTotal, 0, ',', '.')"
-            subtitle="Prestações sem limite de stock"
+            :subtitle="__('products.index.stat_services_sub')"
             icon="fa-solid fa-screwdriver-wrench"
             color="teal"
         />
         <x-ui.stat-card
-            title="Stock Crítico / Alerta"
+            :title="__('products.index.stat_low')"
             :value="number_format($lowStockTotal, 0, ',', '.')"
-            subtitle="Abaixo ou igual ao stock mínimo"
+            :subtitle="__('products.index.stat_low_sub')"
             icon="fa-solid fa-triangle-exclamation"
             :color="$lowStockTotal > 0 ? 'rose' : 'amber'"
         />
@@ -118,26 +118,26 @@
         <div class="flex flex-wrap items-center gap-4">
             <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                 <i class="fa-solid fa-boxes-stacked text-sky-500"></i>
-                Catálogo: <strong class="font-bold text-slate-900 dark:text-white">{{ $totalCatalogCount }}</strong>
+                {{ __('products.index.sum_catalog') }} <strong class="font-bold text-slate-900 dark:text-white">{{ $totalCatalogCount }}</strong>
             </span>
             <span class="text-slate-300 dark:text-slate-700">|</span>
             <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                 <i class="fa-solid fa-box text-emerald-500"></i>
-                Produtos: <strong class="font-bold text-slate-900 dark:text-white">{{ $physicalTotal }}</strong>
+                {{ __('products.index.sum_products') }} <strong class="font-bold text-slate-900 dark:text-white">{{ $physicalTotal }}</strong>
             </span>
             <span class="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
             <span class="hidden sm:inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                 <i class="fa-solid fa-screwdriver-wrench text-teal-500"></i>
-                Serviços: <strong class="font-bold text-slate-900 dark:text-white">{{ $servicesTotal }}</strong>
+                {{ __('products.index.sum_services') }} <strong class="font-bold text-slate-900 dark:text-white">{{ $servicesTotal }}</strong>
             </span>
             <span class="text-slate-300 dark:text-slate-700">|</span>
             <span class="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400">
                 <i class="fa-solid fa-triangle-exclamation"></i>
-                Stock Crítico: <strong class="font-bold">{{ $lowStockTotal }}</strong>
+                {{ __('products.index.sum_low') }} <strong class="font-bold">{{ $lowStockTotal }}</strong>
             </span>
         </div>
         <button type="button" @click="toggleStats()" class="text-[11px] font-bold text-sky-600 dark:text-sky-400 hover:underline">
-            Expandir métricas
+            {{ __('products.index.expand_metrics') }}
         </button>
     </div>
 
@@ -152,14 +152,14 @@
                 <input type="text"
                        name="search"
                        value="{{ request('search') }}"
-                       placeholder="Pesquisar por nome, código de barras, SKU ou descrição..."
+                       placeholder="{{ __('products.index.search_placeholder') }}"
                        class="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:ring-2 {{ $theme['ring'] }} outline-none transition">
             </div>
 
             <select name="category_id"
                     onchange="this.form.submit()"
                     class="w-full sm:w-56 px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 {{ $theme['ring'] }} outline-none transition">
-                <option value="">Todas as Categorias</option>
+                <option value="">{{ __('products.index.all_categories') }}</option>
                 @foreach($categories as $cat)
                     <option value="{{ $cat->id }}" @selected(request('category_id') == $cat->id)>
                         {{ $cat->name }}
@@ -171,12 +171,12 @@
                 <button type="submit"
                         class="flex-1 sm:flex-none px-4 py-2.5 bg-slate-900 dark:bg-sky-600 hover:bg-slate-800 dark:hover:bg-sky-500 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
                     <i class="fa-solid fa-filter"></i>
-                    <span>Filtrar</span>
+                    <span>{{ __('products.index.filter') }}</span>
                 </button>
                 @if(request()->hasAny(['search', 'category_id', 'status', 'type']))
                     <a href="{{ route('products.index') }}"
                        class="px-3 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-xs font-bold flex items-center justify-center transition"
-                       title="Limpar Filtros">
+                       title="{{ __('products.index.clear_filters') }}">
                         <i class="fa-solid fa-xmark"></i>
                     </a>
                 @endif
@@ -188,14 +188,14 @@
             <a href="{{ route('products.index', array_merge(request()->except('type', 'page'), ['type' => 'all'])) }}"
                class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-2 shrink-0 {{ in_array($currentType, ['all', '']) ? 'bg-slate-900 dark:bg-sky-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
                 <i class="fa-solid fa-border-all text-[11px]"></i>
-                <span>Todos os Artigos</span>
+                <span>{{ __('products.index.tab_all') }}</span>
                 <span class="px-1.5 py-0.5 rounded-md bg-white/20 dark:bg-slate-950/50 text-[10px]">{{ $totalCatalogCount }}</span>
             </a>
 
             <a href="{{ route('products.index', array_merge(request()->except('type', 'page'), ['type' => 'physical'])) }}"
                class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-2 shrink-0 {{ $currentType === 'physical' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
                 <i class="fa-solid fa-box text-[11px]"></i>
-                <span>Produtos Físicos</span>
+                <span>{{ __('products.index.tab_physical') }}</span>
                 <span class="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-slate-950/50 text-[10px]">{{ $physicalTotal }}</span>
             </a>
 
@@ -203,7 +203,7 @@
                 <a href="{{ route('products.index', array_merge(request()->except('type', 'page'), ['type' => 'service'])) }}"
                    class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-2 shrink-0 {{ $currentType === 'service' ? 'bg-teal-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
                     <i class="fa-solid fa-screwdriver-wrench text-[11px]"></i>
-                    <span>Serviços Prestados</span>
+                    <span>{{ __('products.index.tab_services') }}</span>
                     <span class="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-slate-950/50 text-[10px]">{{ $servicesTotal }}</span>
                 </a>
             @endif
@@ -211,7 +211,7 @@
             <a href="{{ route('products.index', array_merge(request()->except('type', 'page'), ['type' => 'low-stock'])) }}"
                class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-2 shrink-0 {{ in_array($currentType, ['low-stock', 'low_stock']) ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
                 <i class="fa-solid fa-triangle-exclamation text-[11px]"></i>
-                <span>Stock Baixo / Alerta</span>
+                <span>{{ __('products.index.tab_low') }}</span>
                 <span class="px-1.5 py-0.5 rounded-md bg-black/10 dark:bg-slate-950/50 text-[10px] font-bold">{{ $lowStockTotal }}</span>
             </a>
         </div>
@@ -237,14 +237,14 @@
                         </a>
 
                         @if($product->type === 'service')
-                            <x-ui.badge variant="info" size="sm">Serviço</x-ui.badge>
+                            <x-ui.badge variant="info" size="sm">{{ __('products.index.badge_service') }}</x-ui.badge>
                         @elseif($isLow)
                             <x-ui.badge variant="danger" size="sm">
-                                {{ $product->stock_quantity }} {{ $product->unit ?? 'un' }}
+                                {{ $product->stock_quantity }} {{ $product->unit ?? __('products.index.unit_fallback') }}
                             </x-ui.badge>
                         @else
                             <x-ui.badge variant="success" size="sm">
-                                {{ $product->stock_quantity }} {{ $product->unit ?? 'un' }}
+                                {{ $product->stock_quantity }} {{ $product->unit ?? __('products.index.unit_fallback') }}
                             </x-ui.badge>
                         @endif
                     </div>
@@ -256,20 +256,20 @@
                         <a href="{{ route('products.show', $product->id) }}">{{ $product->name }}</a>
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
-                        {{ $product->category?->name ?? 'Geral' }}
+                        {{ $product->category?->name ?? __('products.index.category_fallback') }}
                     </p>
 
                     @if($isPharmacy && $earliestBatch)
                         <div class="mt-2.5 text-[10px] text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2 py-1 flex items-center gap-1.5">
                             <i class="fa-solid fa-calendar-day"></i>
-                            <span>Validade: {{ $earliestBatch->expiry_date->format('m/Y') }} ({{ $earliestBatch->batch_number }})</span>
+                            <span>{{ __('products.index.expiry_prefix') }} {{ $earliestBatch->expiry_date->format('m/Y') }} ({{ $earliestBatch->batch_number }})</span>
                         </div>
                     @endif
                 </div>
 
                 <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
                     <div>
-                        <span class="text-[10px] text-slate-400 dark:text-slate-500 font-bold block uppercase tracking-wider">Preço Venda</span>
+                        <span class="text-[10px] text-slate-400 dark:text-slate-500 font-bold block uppercase tracking-wider">{{ __('products.index.sell_price') }}</span>
                         <span class="text-base font-black text-slate-900 dark:text-white font-mono">
                             {{ number_format($product->selling_price, 2, ',', '.') }} MT
                         </span>
@@ -278,18 +278,18 @@
                     <div class="flex items-center gap-1.5">
                         <a href="{{ route('products.stock-history', $product->id) }}"
                            class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-500 hover:text-white flex items-center justify-center transition"
-                           title="Kardex / Histórico de Stock">
+                           title="{{ __('products.index.kardex_title') }}">
                             <i class="fa-solid fa-boxes-stacked text-xs"></i>
                         </a>
                         <a href="{{ route('products.show', $product->id) }}"
                            class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-sky-600 hover:text-white flex items-center justify-center transition"
-                           title="Ficha Técnica">
+                           title="{{ __('products.index.datasheet_title') }}">
                             <i class="fa-solid fa-eye text-xs"></i>
                         </a>
                         @if(auth()->user()->isStockManager() || auth()->user()->isManager() || auth()->user()->isAdmin())
                             <a href="{{ route('products.edit', $product->id) }}"
                                class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition"
-                               title="Editar Artigo">
+                               title="{{ __('products.index.edit_product_title') }}">
                                 <i class="fa-solid fa-pen-to-square text-xs"></i>
                             </a>
                         @endif
@@ -300,8 +300,8 @@
             <div class="col-span-full">
                 <x-ui.empty-state
                     icon="fa-solid fa-box-open"
-                    title="Nenhum artigo encontrado"
-                    description="Não existem produtos ou serviços para o filtro selecionado."
+                    :title="__('products.index.empty_filtered_title')"
+                    :description="__('products.index.empty_filtered_desc')"
                 />
             </div>
         @endforelse
@@ -313,15 +313,15 @@
             <x-ui.table wrapperClass="border-0 rounded-none">
                 <thead>
                     <tr class="bg-slate-50/80 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-[10px] tracking-wider font-bold">
-                        <th class="py-3.5 px-4">Código / SKU</th>
-                        <th class="py-3.5 px-4">{{ $isPharmacy ? 'Medicamento / Artigo' : 'Artigo / Serviço' }}</th>
-                        <th class="py-3.5 px-4">Categoria</th>
+                        <th class="py-3.5 px-4">{{ __('products.index.col_code') }}</th>
+                        <th class="py-3.5 px-4">{{ $isPharmacy ? __('products.index.col_item_pharmacy') : __('products.index.col_item_general') }}</th>
+                        <th class="py-3.5 px-4">{{ __('products.index.col_category') }}</th>
                         @if($isPharmacy)
-                            <th class="py-3.5 px-4">Validade (FEFO)</th>
+                            <th class="py-3.5 px-4">{{ __('products.index.col_expiry') }}</th>
                         @endif
-                        <th class="py-3.5 px-4 text-right">Preço Venda</th>
-                        <th class="py-3.5 px-4 text-center">Stock</th>
-                        <th class="py-3.5 px-4 text-right">Ações</th>
+                        <th class="py-3.5 px-4 text-right">{{ __('products.index.sell_price') }}</th>
+                        <th class="py-3.5 px-4 text-center">{{ __('products.index.col_stock') }}</th>
+                        <th class="py-3.5 px-4 text-right">{{ __('products.index.col_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800/70">
@@ -352,7 +352,7 @@
                             </td>
                             <td class="py-3.5 px-4">
                                 <span class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                                    {{ $product->category?->name ?? 'Geral' }}
+                                    {{ $product->category?->name ?? __('products.index.category_fallback') }}
                                 </span>
                             </td>
                             @if($isPharmacy)
@@ -370,7 +370,7 @@
                                             <span class="text-[10px] text-slate-500 font-mono">({{ $earliestBatch->batch_number }})</span>
                                         </div>
                                     @else
-                                        <span class="text-slate-400 dark:text-slate-500 text-[10px]">Sem lote</span>
+                                        <span class="text-slate-400 dark:text-slate-500 text-[10px]">{{ __('products.index.no_batch') }}</span>
                                     @endif
                                 </td>
                             @endif
@@ -379,14 +379,14 @@
                             </td>
                             <td class="py-3.5 px-4 text-center">
                                 @if($product->type === 'service')
-                                    <x-ui.badge variant="info" size="sm">Serviço</x-ui.badge>
+                                    <x-ui.badge variant="info" size="sm">{{ __('products.index.badge_service') }}</x-ui.badge>
                                 @elseif($isLow)
                                     <x-ui.badge variant="danger" size="sm">
-                                        {{ $product->stock_quantity }} {{ $product->unit ?? 'un' }}
+                                        {{ $product->stock_quantity }} {{ $product->unit ?? __('products.index.unit_fallback') }}
                                     </x-ui.badge>
                                 @else
                                     <x-ui.badge variant="success" size="sm">
-                                        {{ $product->stock_quantity }} {{ $product->unit ?? 'un' }}
+                                        {{ $product->stock_quantity }} {{ $product->unit ?? __('products.index.unit_fallback') }}
                                     </x-ui.badge>
                                 @endif
                             </td>
@@ -394,31 +394,31 @@
                                 <div class="flex items-center justify-end gap-1.5">
                                     <a href="{{ route('products.stock-history', $product->id) }}"
                                        class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-500 hover:text-white flex items-center justify-center transition"
-                                       title="Kardex / Histórico de Stock">
+                                       title="{{ __('products.index.kardex_title') }}">
                                         <i class="fa-solid fa-boxes-stacked text-xs"></i>
                                     </a>
                                     <a href="{{ route('products.show', $product->id) }}"
                                        class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-sky-600 hover:text-white flex items-center justify-center transition"
-                                       title="Ver Ficha Técnica">
+                                       title="{{ __('products.index.datasheet_view_title') }}">
                                         <i class="fa-solid fa-eye text-xs"></i>
                                     </a>
                                     @if(auth()->user()->isStockManager() || auth()->user()->isManager() || auth()->user()->isAdmin())
                                         <a href="{{ route('products.edit', $product->id) }}"
                                            class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition"
-                                           title="Editar">
+                                           title="{{ __('products.index.edit_title') }}">
                                             <i class="fa-solid fa-pen-to-square text-xs"></i>
                                         </a>
                                     @endif
                                     @if(auth()->user()->isAdmin() || auth()->user()->isSuperAdmin())
                                         <form action="{{ route('products.destroy', $product->id) }}"
                                               method="POST"
-                                              onsubmit="return confirm('Deseja realmente eliminar este artigo do catálogo?');"
+                                              onsubmit="return confirm('{{ __('products.index.delete_confirm') }}');"
                                               class="inline">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit"
                                                     class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:bg-rose-600 hover:text-white flex items-center justify-center transition"
-                                                    title="Eliminar">
+                                                    title="{{ __('products.index.delete_title') }}">
                                                 <i class="fa-solid fa-trash-can text-xs"></i>
                                             </button>
                                         </form>
@@ -433,8 +433,8 @@
             <div class="p-6">
                 <x-ui.empty-state
                     icon="fa-solid fa-box-open"
-                    title="Nenhum produto registado"
-                    description="Cadastre o primeiro artigo ou serviço no catálogo."
+                    :title="__('products.index.empty_title')"
+                    :description="__('products.index.empty_desc')"
                 />
             </div>
         @endif
