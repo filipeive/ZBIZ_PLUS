@@ -143,4 +143,22 @@ return [
         'js_add_item'         => 'Adicione pelo menos um item à encomenda antes de gravar.',
     ],
 
+    'edit' => [
+        'meta_title'          => 'Editar Pedido #',
+        'header_title'        => 'Editar Encomenda',
+        'subtitle'            => 'Atualize os itens da ordem de serviço, cliente e condições financeiras.',
+        'view_order'          => 'Ver Pedido',
+        'back'                => 'Voltar',
+        'description_label'   => 'Descrição / Ordem de Serviço *',
+        'customer_id_title'   => 'Identificação do Cliente',
+        'phone_label'         => 'Telefone de Contacto',
+        'delivery_date_label' => 'Prazo de Entrega',
+        'priority_label'      => 'Prioridade',
+        'financial_summary'   => 'Resumo Financeiro',
+        'total_estimated'     => 'Total Estimado:',
+        'advance_paid'        => 'Adiantamento Pago (MT)',
+        'pending_balance'     => 'Saldo Pendente:',
+        'js_no_items'         => 'Nenhum item adicionado à encomenda.',
+    ],
+
 ];

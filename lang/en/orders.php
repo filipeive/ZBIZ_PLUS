@@ -143,4 +143,22 @@ return [
         'js_add_item'         => 'Add at least one item to the order before saving.',
     ],
 
+    'edit' => [
+        'meta_title'          => 'Edit Order #',
+        'header_title'        => 'Edit Order',
+        'subtitle'            => 'Update the work order items, customer and financial terms.',
+        'view_order'          => 'View Order',
+        'back'                => 'Back',
+        'description_label'   => 'Description / Work Order *',
+        'customer_id_title'   => 'Customer Identification',
+        'phone_label'         => 'Contact Phone',
+        'delivery_date_label' => 'Delivery Deadline',
+        'priority_label'      => 'Priority',
+        'financial_summary'   => 'Financial Summary',
+        'total_estimated'     => 'Estimated Total:',
+        'advance_paid'        => 'Advance Paid (MT)',
+        'pending_balance'     => 'Pending Balance:',
+        'js_no_items'         => 'No items added to the order.',
+    ],
+
 ];

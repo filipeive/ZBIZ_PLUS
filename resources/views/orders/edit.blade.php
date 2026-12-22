@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
-@section('title', 'Editar Pedido #' . $order->id)
-@section('page-title', 'Editar Pedido #' . $order->id)
+@section('title', __('orders.edit.meta_title') . $order->id)
+@section('page-title', __('orders.edit.meta_title') . $order->id)
 
 @php
     $theme = tenant_theme();
     $cartItems = $order->items->map(function($it) {
         return [
             'product_id' => $it->product_id,
-            'name' => $it->item_name ?? ($it->product?->name ?? 'Artigo'),
+            'name' => $it->item_name ?? ($it->product?->name ?? __('sales.create.modals.th_article')),
             'quantity' => (float) $it->quantity,
             'price' => (float) $it->unit_price
         ];
@@ -22,16 +22,16 @@
         <div>
             <h2 class="text-lg font-black font-heading text-white flex items-center gap-2">
                 <i class="fa-solid fa-pen-to-square text-amber-400"></i>
-                Editar Encomenda #{{ str_pad($order->id, 5, '0', STR_PAD_LEFT) }}
+                {{ __('orders.edit.header_title') }} #{{ str_pad($order->id, 5, '0', STR_PAD_LEFT) }}
             </h2>
-            <p class="text-xs text-slate-400">Atualize os itens da ordem de serviço, cliente e condições financeiras.</p>
+            <p class="text-xs text-slate-400">{{ __('orders.edit.subtitle') }}</p>
         </div>
         <div class="flex items-center gap-2">
             <a href="{{ route('orders.show', $order->id) }}" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl flex items-center gap-2 transition">
-                <i class="fa-solid fa-eye"></i> Ver Pedido
+                <i class="fa-solid fa-eye"></i> {{ __('orders.edit.view_order') }}
             </a>
             <a href="{{ route('orders.index') }}" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl flex items-center gap-2 transition">
-                <i class="fa-solid fa-arrow-left"></i> Voltar
+                <i class="fa-solid fa-arrow-left"></i> {{ __('orders.edit.back') }}
             </a>
         </div>
     </div>
@@ -51,13 +51,13 @@
                         <div class="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 text-xs">
                             <i class="fa-solid fa-boxes-stacked"></i>
                         </div>
-                        <h3 class="text-sm font-black text-white font-heading">Itens da Encomenda</h3>
+                        <h3 class="text-sm font-black text-white font-heading">{{ __('orders.create.items_title') }}</h3>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-4">
                         <div class="md:col-span-9">
                             <select class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs focus:ring-1 focus:ring-emerald-500" id="product-select">
-                                <option value="">Selecione produto ou serviço a incluir...</option>
+                                <option value="">{{ __('orders.create.select_product') }}</option>
                                 @foreach ($products as $product)
                                     <option value="{{ $product->id }}" data-name="{{ $product->name }}" data-price="{{ $product->selling_price }}">
                                         {{ $product->name }} (MT {{ number_format($product->selling_price, 2, ',', '.') }})
@@ -67,7 +67,7 @@
                         </div>
                         <div class="md:col-span-3">
                             <button type="button" class="w-full py-2.5 rounded-xl {{ $theme['btn'] }} text-xs flex items-center justify-center gap-2" onclick="addItemToCart()">
-                                <i class="fa-solid fa-plus"></i> Adicionar
+                                <i class="fa-solid fa-plus"></i> {{ __('orders.create.add') }}
                             </button>
                         </div>
                     </div>
@@ -76,11 +76,11 @@
                         <table class="w-full text-left text-xs" id="cart-table">
                             <thead>
                                 <tr class="bg-slate-950 border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
-                                    <th class="p-3">Item / Artigo</th>
-                                    <th class="p-3 w-28 text-center">Quantidade</th>
-                                    <th class="p-3 text-right w-32">Preço Unit.</th>
-                                    <th class="p-3 text-right w-32">Subtotal</th>
-                                    <th class="p-3 text-center w-16">Ação</th>
+                                    <th class="p-3">{{ __('orders.create.th_item') }}</th>
+                                    <th class="p-3 w-28 text-center">{{ __('orders.create.th_quantity') }}</th>
+                                    <th class="p-3 text-right w-32">{{ __('orders.create.th_unit_price') }}</th>
+                                    <th class="p-3 text-right w-32">{{ __('orders.create.th_subtotal') }}</th>
+                                    <th class="p-3 text-center w-16">{{ __('orders.create.th_action') }}</th>
                                 </tr>
                             </thead>
                             <tbody id="cart-items" class="divide-y divide-slate-800/60 bg-transparent">
@@ -95,15 +95,15 @@
 
                 <!-- Detalhes & Descrição -->
                 <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl space-y-4">
-                    <h3 class="text-sm font-black text-white font-heading border-b border-slate-800 pb-3">Especificações do Pedido</h3>
+                    <h3 class="text-sm font-black text-white font-heading border-b border-slate-800 pb-3">{{ __('orders.create.specs_title') }}</h3>
                     
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 mb-1">Descrição / Ordem de Serviço *</label>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">{{ __('orders.edit.description_label') }}</label>
                         <textarea name="description" rows="3" required class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-1 focus:ring-emerald-500 outline-none">{{ old('description', $order->description) }}</textarea>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 mb-1">Notas Internas</label>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">{{ __('orders.create.internal_notes') }}</label>
                         <textarea name="notes" rows="2" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-1 focus:ring-emerald-500 outline-none">{{ old('notes', $order->notes) }}</textarea>
                     </div>
                 </div>
@@ -115,55 +115,55 @@
                 
                 <!-- Dados do Cliente -->
                 <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl space-y-4">
-                    <h3 class="text-sm font-black text-white font-heading border-b border-slate-800 pb-3">Identificação do Cliente</h3>
+                    <h3 class="text-sm font-black text-white font-heading border-b border-slate-800 pb-3">{{ __('orders.edit.customer_id_title') }}</h3>
                     
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 mb-1">Nome do Cliente *</label>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">{{ __('sales.create.modals.customer_name') }}</label>
                         <input type="text" name="customer_name" value="{{ old('customer_name', $order->customer_name) }}" required class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-1 focus:ring-emerald-500 outline-none">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 mb-1">Telefone de Contacto</label>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">{{ __('orders.edit.phone_label') }}</label>
                         <input type="text" name="customer_phone" value="{{ old('customer_phone', $order->customer_phone) }}" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-1 focus:ring-emerald-500 outline-none">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 mb-1">Prazo de Entrega</label>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">{{ __('orders.edit.delivery_date_label') }}</label>
                         <input type="date" name="delivery_date" value="{{ old('delivery_date', $order->delivery_date ? \Carbon\Carbon::parse($order->delivery_date)->format('Y-m-d') : '') }}" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-1 focus:ring-emerald-500 outline-none">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 mb-1">Prioridade</label>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">{{ __('orders.edit.priority_label') }}</label>
                         <select name="priority" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-1 focus:ring-emerald-500 outline-none">
-                            <option value="low" {{ old('priority', $order->priority) === 'low' ? 'selected' : '' }}>Baixa</option>
-                            <option value="medium" {{ old('priority', $order->priority) === 'medium' ? 'selected' : '' }}>Média</option>
-                            <option value="high" {{ old('priority', $order->priority) === 'high' ? 'selected' : '' }}>Alta</option>
-                            <option value="urgent" {{ old('priority', $order->priority) === 'urgent' ? 'selected' : '' }}>Urgente</option>
+                            <option value="low" {{ old('priority', $order->priority) === 'low' ? 'selected' : '' }}>{{ __('sales.create.modals.prio_low') }}</option>
+                            <option value="medium" {{ old('priority', $order->priority) === 'medium' ? 'selected' : '' }}>{{ __('sales.create.modals.prio_medium') }}</option>
+                            <option value="high" {{ old('priority', $order->priority) === 'high' ? 'selected' : '' }}>{{ __('sales.create.modals.prio_high') }}</option>
+                            <option value="urgent" {{ old('priority', $order->priority) === 'urgent' ? 'selected' : '' }}>{{ __('sales.create.modals.prio_urgent') }}</option>
                         </select>
                     </div>
                 </div>
 
                 <!-- Totais e Pagamento -->
                 <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl space-y-4">
-                    <h3 class="text-sm font-black text-white font-heading border-b border-slate-800 pb-3">Resumo Financeiro</h3>
+                    <h3 class="text-sm font-black text-white font-heading border-b border-slate-800 pb-3">{{ __('orders.edit.financial_summary') }}</h3>
                     
                     <div class="flex justify-between items-center text-xs">
-                        <span class="text-slate-400">Total Estimado:</span>
+                        <span class="text-slate-400">{{ __('orders.edit.total_estimated') }}</span>
                         <span class="text-lg font-black font-mono text-white" id="display-total">MT 0,00</span>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 mb-1">Adiantamento Pago (MT)</label>
+                        <label class="block text-xs font-bold text-slate-400 mb-1">{{ __('orders.edit.advance_paid') }}</label>
                         <input type="number" step="0.01" min="0" name="advance_payment" id="advance_payment" value="{{ old('advance_payment', $order->advance_payment) }}" oninput="updateTotals()" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-emerald-400 font-mono focus:ring-1 focus:ring-emerald-500 outline-none">
                     </div>
 
                     <div class="flex justify-between items-center text-xs pt-2 border-t border-slate-800">
-                        <span class="text-slate-400">Saldo Pendente:</span>
+                        <span class="text-slate-400">{{ __('orders.edit.pending_balance') }}</span>
                         <span class="text-base font-black font-mono text-amber-400" id="display-balance">MT 0,00</span>
                     </div>
 
                     <button type="submit" class="w-full py-3 rounded-2xl {{ $theme['btn'] }} text-sm hover:scale-105 active:scale-95 transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-check"></i> Salvar Alterações
+                        <i class="fa-solid fa-check"></i> {{ __('sales.create.modals.save_changes') }}
                     </button>
                 </div>
 
@@ -185,7 +185,7 @@
         tbody.innerHTML = '';
 
         if (cart.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-500">Nenhum item adicionado à encomenda.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-500">{{ __('orders.edit.js_no_items') }}</td></tr>`;
             updateTotals();
             return;
         }
