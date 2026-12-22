@@ -32,6 +32,12 @@ return [
         'date_from' => 'Data Inicial',
         'date_to' => 'Data Final',
         'filter_period' => 'Filtrar Período',
+        'filters_period' => 'Filtros de Período',
+        'filter' => 'Filtrar',
+        'export' => 'Exportar',
+        'back' => 'Voltar',
+        'total' => 'Total',
+        'total_revenue' => 'Receita Total',
     ],
 
     'export' => [
@@ -141,6 +147,27 @@ return [
         'view_invoices' => 'Ver Faturas',
         'empty' => 'Nenhuma venda registada no período selecionado.',
         'chart_label' => 'Faturamento Diário (MT)',
+    ],
+
+    'sales_by_product' => [
+        'title' => 'Vendas por Produto',
+        'header' => 'Relatório de Vendas por Produto',
+        'subtitle' => 'Análise detalhada de desempenho por produto',
+        'products_sold' => 'Produtos Vendidos',
+        'different_in_period' => 'diferentes no período',
+        'total_qty_sold' => 'Quantidade Total Vendida',
+        'units' => 'unidades',
+        'in_sales' => 'em vendas',
+        'avg_revenue_per_product' => 'Receita Média por Produto',
+        'per_product' => 'por produto',
+        'top10' => 'Top 10 Produtos por Receita',
+        'details' => 'Detalhes por Produto',
+        'qty_sold' => 'Qtd Vendida',
+        'avg_revenue' => 'Receita Média',
+        'pct_total' => '% do Total',
+        'empty' => 'Nenhum produto vendido no período.',
+        'chart_label' => 'Receita (MT)',
+        'revenue' => 'Receita',
     ],
 
 ];

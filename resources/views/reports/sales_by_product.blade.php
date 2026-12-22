@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Vendas por Produto')
-@section('page-title', 'Vendas por Produto')
+@section('title', __('reports.sales_by_product.title'))
+@section('page-title', __('reports.sales_by_product.title'))
 @section('title-icon', 'fa-box')
 @section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('reports.index') }}">Relatórios</a></li>
-    <li class="breadcrumb-item active">Vendas por Produto</li>
+    <li class="breadcrumb-item"><a href="{{ route('reports.index') }}">{{ __('reports.common.reports') }}</a></li>
+    <li class="breadcrumb-item active">{{ __('reports.sales_by_product.title') }}</li>
 @endsection
 
 @section('content')
@@ -14,12 +14,12 @@
         <div>
             <h2 class="h3 mb-1 text-primary fw-bold">
                 <i class="fas fa-box me-2"></i>
-                Relatório de Vendas por Produto
+                {{ __('reports.sales_by_product.header') }}
             </h2>
-            <p class="text-muted mb-0">Análise detalhada de desempenho por produto</p>
+            <p class="text-muted mb-0">{{ __('reports.sales_by_product.subtitle') }}</p>
         </div>
         <a href="{{ route('reports.index') }}" class="btn btn-secondary">
-            <i class="fas fa-arrow-left me-2"></i> Voltar
+            <i class="fas fa-arrow-left me-2"></i> {{ __('reports.common.back') }}
         </a>
     </div>
 
@@ -28,30 +28,30 @@
         <div class="card-header bg-white">
             <h5 class="card-title mb-0 d-flex align-items-center">
                 <i class="fas fa-filter me-2 text-primary"></i>
-                Filtros de Período
+                {{ __('reports.common.filters_period') }}
             </h5>
         </div>
         <div class="card-body">
             <form method="GET" action="{{ route('reports.sales-by-product') }}" id="filters-form">
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Data Inicial</label>
+                        <label class="form-label fw-semibold">{{ __('reports.common.date_from') }}</label>
                         <input type="date" class="form-control" name="date_from" value="{{ $dateFrom }}">
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Data Final</label>
+                        <label class="form-label fw-semibold">{{ __('reports.common.date_to') }}</label>
                         <input type="date" class="form-control" name="date_to" value="{{ $dateTo }}">
                     </div>
                     <div class="col-md-2">
                         <label class="form-label">&nbsp;</label>
                         <button type="submit" class="btn btn-primary w-100">
-                            <i class="fas fa-search me-1"></i> Filtrar
+                            <i class="fas fa-search me-1"></i> {{ __('reports.common.filter') }}
                         </button>
                     </div>
                     <div class="col-md-2">
                         <label class="form-label">&nbsp;</label>
                         <button type="button" class="btn btn-success w-100" onclick="exportReport()">
-                            <i class="fas fa-file-pdf me-1"></i> Exportar
+                            <i class="fas fa-file-pdf me-1"></i> {{ __('reports.common.export') }}
                         </button>
                     </div>
                 </div>
@@ -66,9 +66,9 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center justify-content-between">
                         <div>
-                            <h6 class="text-muted mb-2 fw-semibold">Produtos Vendidos</h6>
+                            <h6 class="text-muted mb-2 fw-semibold">{{ __('reports.sales_by_product.products_sold') }}</h6>
                             <h3 class="mb-0 text-primary fw-bold">{{ $sales->count() }}</h3>
-                            <small class="text-muted">diferentes no período</small>
+                            <small class="text-muted">{{ __('reports.sales_by_product.different_in_period') }}</small>
                         </div>
                         <div class="text-primary">
                             <i class="fas fa-box fa-2x"></i>
@@ -82,9 +82,9 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center justify-content-between">
                         <div>
-                            <h6 class="text-muted mb-2 fw-semibold">Quantidade Total Vendida</h6>
+                            <h6 class="text-muted mb-2 fw-semibold">{{ __('reports.sales_by_product.total_qty_sold') }}</h6>
                             <h3 class="mb-0 text-success fw-bold">{{ number_format($sales->sum('quantity_sold')) }}</h3>
-                            <small class="text-muted">unidades</small>
+                            <small class="text-muted">{{ __('reports.sales_by_product.units') }}</small>
                         </div>
                         <div class="text-success">
                             <i class="fas fa-shopping-cart fa-2x"></i>
@@ -98,9 +98,9 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center justify-content-between">
                         <div>
-                            <h6 class="text-muted mb-2 fw-semibold">Receita Total</h6>
+                            <h6 class="text-muted mb-2 fw-semibold">{{ __('reports.common.total_revenue') }}</h6>
                             <h3 class="mb-0 text-warning fw-bold">{{ number_format($sales->sum('total_revenue'), 2, ',', '.') }} MT</h3>
-                            <small class="text-muted">em vendas</small>
+                            <small class="text-muted">{{ __('reports.sales_by_product.in_sales') }}</small>
                         </div>
                         <div class="text-warning">
                             <i class="fas fa-dollar-sign fa-2x"></i>
@@ -114,9 +114,9 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center justify-content-between">
                         <div>
-                            <h6 class="text-muted mb-2 fw-semibold">Receita Média por Produto</h6>
+                            <h6 class="text-muted mb-2 fw-semibold">{{ __('reports.sales_by_product.avg_revenue_per_product') }}</h6>
                             <h3 class="mb-0 text-danger fw-bold">{{ number_format($sales->avg('total_revenue'), 2, ',', '.') }} MT</h3>
-                            <small class="text-muted">por produto</small>
+                            <small class="text-muted">{{ __('reports.sales_by_product.per_product') }}</small>
                         </div>
                         <div class="text-danger">
                             <i class="fas fa-chart-line fa-2x"></i>
@@ -132,7 +132,7 @@
         <div class="card-header bg-white">
             <h5 class="card-title mb-0 d-flex align-items-center">
                 <i class="fas fa-chart-bar me-2 text-success"></i>
-                Top 10 Produtos por Receita
+                {{ __('reports.sales_by_product.top10') }}
             </h5>
         </div>
         <div class="card-body">
@@ -146,9 +146,9 @@
             <div class="d-flex justify-content-between align-items-center">
                 <h5 class="card-title mb-0 d-flex align-items-center">
                     <i class="fas fa-table me-2 text-primary"></i>
-                    Detalhes por Produto
+                    {{ __('reports.sales_by_product.details') }}
                 </h5>
-                <span class="badge bg-primary">Total: {{ $sales->count() }}</span>
+                <span class="badge bg-primary">{{ __('reports.common.total') }}: {{ $sales->count() }}</span>
             </div>
         </div>
         <div class="card-body p-0">
@@ -156,11 +156,11 @@
                 <table class="table table-hover align-middle mb-0" id="products-table">
                     <thead class="table-light">
                         <tr>
-                            <th>Produto</th>
-                            <th class="text-center">Qtd Vendida</th>
-                            <th class="text-end">Receita Total</th>
-                            <th class="text-end">Receita Média</th>
-                            <th class="text-center">% do Total</th>
+                            <th>{{ __('reports.common.product') }}</th>
+                            <th class="text-center">{{ __('reports.sales_by_product.qty_sold') }}</th>
+                            <th class="text-end">{{ __('reports.common.total_revenue') }}</th>
+                            <th class="text-end">{{ __('reports.sales_by_product.avg_revenue') }}</th>
+                            <th class="text-center">{{ __('reports.sales_by_product.pct_total') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -186,7 +186,7 @@
                             <tr>
                                 <td colspan="5" class="text-center py-5 text-muted">
                                     <i class="fas fa-box fa-2x mb-3 opacity-50"></i>
-                                    <p>Nenhum produto vendido no período.</p>
+                                    <p>{{ __('reports.sales_by_product.empty') }}</p>
                                 </td>
                             </tr>
                         @endforelse
@@ -222,7 +222,7 @@
                 data: {
                     labels: topProducts,
                     datasets: [{
-                        label: 'Receita (MT)',
+                        label: '{{ __('reports.sales_by_product.chart_label') }}',
                          topProductsData,
                         backgroundColor: 'rgba(54, 162, 235, 0.5)',
                         borderColor: 'rgba(54, 162, 235, 1)',
@@ -235,7 +235,7 @@
                         legend: { display: false },
                         tooltip: {
                             callbacks: {
-                                label: (context) => `Receita: ${context.parsed.y.toLocaleString('pt-BR', { style: 'currency', currency: 'AOA' })}`
+                                label: (context) => `{{ __('reports.sales_by_product.revenue') }}: ${context.parsed.y.toLocaleString('pt-BR', { style: 'currency', currency: 'AOA' })}`
                             }
                         }
                     },

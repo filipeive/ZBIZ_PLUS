@@ -32,6 +32,12 @@ return [
         'date_from' => 'Start Date',
         'date_to' => 'End Date',
         'filter_period' => 'Filter Period',
+        'filters_period' => 'Period Filters',
+        'filter' => 'Filter',
+        'export' => 'Export',
+        'back' => 'Back',
+        'total' => 'Total',
+        'total_revenue' => 'Total Revenue',
     ],
 
     'export' => [
@@ -141,6 +147,27 @@ return [
         'view_invoices' => 'View Invoices',
         'empty' => 'No sales recorded in the selected period.',
         'chart_label' => 'Daily Billing (MT)',
+    ],
+
+    'sales_by_product' => [
+        'title' => 'Sales by Product',
+        'header' => 'Sales by Product Report',
+        'subtitle' => 'Detailed performance analysis by product',
+        'products_sold' => 'Products Sold',
+        'different_in_period' => 'distinct in the period',
+        'total_qty_sold' => 'Total Quantity Sold',
+        'units' => 'units',
+        'in_sales' => 'in sales',
+        'avg_revenue_per_product' => 'Average Revenue per Product',
+        'per_product' => 'per product',
+        'top10' => 'Top 10 Products by Revenue',
+        'details' => 'Details by Product',
+        'qty_sold' => 'Qty Sold',
+        'avg_revenue' => 'Average Revenue',
+        'pct_total' => '% of Total',
+        'empty' => 'No products sold in the period.',
+        'chart_label' => 'Revenue (MT)',
+        'revenue' => 'Revenue',
     ],
 
 ];
