@@ -1,8 +1,11 @@
+@php
+    app()->setLocale(tenant_document_locale($tenant));
+@endphp
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
-    <title>Livro de Recibos - Template Físico</title>
+    <title>{{ __('receipt_book.doc_title') }}</title>
     <style>
         @page {
             size: A4;
@@ -140,38 +143,38 @@
 
     <div class="page">
         <div class="header">
-            <h1>LIVRO DE RECIBOS</h1>
-            <div class="subtitle">Arrendamento Comercial - Reprosys</div>
+            <h1>{{ __('receipt_book.h1') }}</h1>
+            <div class="subtitle">{{ __('receipt_book.subtitle') }}</div>
         </div>
 
         <div class="info-row">
-            <span><strong>Arrendador:</strong> Filipe Domingos dos Santos</span>
-            <span><strong>Arrendatário:</strong> Minora Nhatambo Paquete</span>
+            <span><strong>{{ __('receipt_book.label_landlord') }}</strong> Filipe Domingos dos Santos</span>
+            <span><strong>{{ __('receipt_book.label_tenant') }}</strong> Minora Nhatambo Paquete</span>
         </div>
         <div class="info-row">
-            <span><strong>Morada:</strong> 1 de Maio B, Cidade de Quelimane</span>
-            <span><strong>Local do Imóvel:</strong> Avenida Eduardo Mondlane</span>
+            <span><strong>{{ __('receipt_book.label_address') }}</strong> 1 de Maio B, Cidade de Quelimane</span>
+            <span><strong>{{ __('receipt_book.label_property_location') }}</strong> Avenida Eduardo Mondlane</span>
         </div>
         <div class="info-row">
-            <span><strong>Atividade:</strong> Reprografia, Serigrafia & Escritório</span>
-            <span><strong>Renda Mensal:</strong> MT 5.000,00</span>
+            <span><strong>{{ __('receipt_book.label_activity') }}</strong> Reprografia, Serigrafia & Escritório</span>
+            <span><strong>{{ __('receipt_book.label_monthly_rent') }}</strong> MT 5.000,00</span>
         </div>
         
         <div class="instructions">
-            <strong>Instruções:</strong> Preencher cada linha com os dados do respectivo mês. 
-            O valor por extenso deve ser escrito manualmente. Manter este livro para fins fiscais e de arquivo.
+            <strong>{{ __('receipt_book.instructions_label') }}</strong> {{ __('receipt_book.instructions_body1') }} 
+            {{ __('receipt_book.instructions_body2') }}
         </div>
 
         <table width="100%">
             <thead class="table-header">
                 <tr>
-                    <th class="num">Nº</th>
-                    <th class="date">Data</th>
-                    <th class="payer">Pagador</th>
-                    <th class="address">Morada</th>
-                    <th class="description">Descrição</th>
-                    <th class="amount">Valor (MT)</th>
-                    <th class="sign">Assinatura</th>
+                    <th class="num">{{ __('receipt_book.col_num') }}</th>
+                    <th class="date">{{ __('receipt_book.col_date') }}</th>
+                    <th class="payer">{{ __('receipt_book.col_payer') }}</th>
+                    <th class="address">{{ __('receipt_book.col_address') }}</th>
+                    <th class="description">{{ __('receipt_book.col_description') }}</th>
+                    <th class="amount">{{ __('receipt_book.col_amount') }}</th>
+                    <th class="sign">{{ __('receipt_book.col_sign') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -181,13 +184,13 @@
                     <td class="date">01/2026</td>
                     <td class="payer">Minora N.</td>
                     <td class="address">17 Setembro</td>
-                    <td class="description">Renda mês Janeiro 2026</td>
+                    <td class="description">{{ __('receipt_book.rent_month') }} Janeiro 2026</td>
                     <td class="amount">5.000,00</td>
                     <td class="sign">
                         <div class="sign-box"></div>
                     </td>
                 </tr>
-                <tr><td colspan="7" class="amount-ext">POR EXTENSO: CINCO MIL METICAIS</td></tr>
+                <tr><td colspan="7" class="amount-ext">{{ __('receipt_book.in_words_label') }} CINCO MIL METICAIS</td></tr>
                 
                 <!-- Linha 2: Fevereiro -->
                 <tr class="receipt-row">
@@ -195,13 +198,13 @@
                     <td class="date">02/2026</td>
                     <td class="payer">Minora N.</td>
                     <td class="address">17 Setembro</td>
-                    <td class="description">Renda mês Fevereiro 2026</td>
+                    <td class="description">{{ __('receipt_book.rent_month') }} Fevereiro 2026</td>
                     <td class="amount">5.000,00</td>
                     <td class="sign">
                         <div class="sign-box"></div>
                     </td>
                 </tr>
-                <tr><td colspan="7" class="amount-ext">POR EXTENSO: CINCO MIL METICAIS</td></tr>
+                <tr><td colspan="7" class="amount-ext">{{ __('receipt_book.in_words_label') }} CINCO MIL METICAIS</td></tr>
                 
                 <!-- Linha 3: Março -->
                 <tr class="receipt-row">
@@ -209,13 +212,13 @@
                     <td class="date">03/2026</td>
                     <td class="payer">Minora N.</td>
                     <td class="address">17 Setembro</td>
-                    <td class="description">Renda mês Março 2026</td>
+                    <td class="description">{{ __('receipt_book.rent_month') }} Março 2026</td>
                     <td class="amount">5.000,00</td>
                     <td class="sign">
                         <div class="sign-box"></div>
                     </td>
                 </tr>
-                <tr><td colspan="7" class="amount-ext">POR EXTENSO: CINCO MIL METICAIS</td></tr>
+                <tr><td colspan="7" class="amount-ext">{{ __('receipt_book.in_words_label') }} CINCO MIL METICAIS</td></tr>
                 
                 <!-- Linha 4: Abril -->
                 <tr class="receipt-row">
@@ -223,13 +226,13 @@
                     <td class="date">04/2026</td>
                     <td class="payer">Minora N.</td>
                     <td class="address">17 Setembro</td>
-                    <td class="description">Renda mês Abril 2026</td>
+                    <td class="description">{{ __('receipt_book.rent_month') }} Abril 2026</td>
                     <td class="amount">5.000,00</td>
                     <td class="sign">
                         <div class="sign-box"></div>
                     </td>
                 </tr>
-                <tr><td colspan="7" class="amount-ext">POR EXTENSO: CINCO MIL METICAIS</td></tr>
+                <tr><td colspan="7" class="amount-ext">{{ __('receipt_book.in_words_label') }} CINCO MIL METICAIS</td></tr>
                 
                 <!-- Linha 5: Maio -->
                 <tr class="receipt-row">
@@ -237,13 +240,13 @@
                     <td class="date">05/2026</td>
                     <td class="payer">Minora N.</td>
                     <td class="address">17 Setembro</td>
-                    <td class="description">Renda mês Maio 2026</td>
+                    <td class="description">{{ __('receipt_book.rent_month') }} Maio 2026</td>
                     <td class="amount">5.000,00</td>
                     <td class="sign">
                         <div class="sign-box"></div>
                     </td>
                 </tr>
-                <tr><td colspan="7" class="amount-ext">POR EXTENSO: CINCO MIL METICAIS</td></tr>
+                <tr><td colspan="7" class="amount-ext">{{ __('receipt_book.in_words_label') }} CINCO MIL METICAIS</td></tr>
                 
                 <!-- Linha 6: Junho -->
                 <tr class="receipt-row">
@@ -251,13 +254,13 @@
                     <td class="date">06/2026</td>
                     <td class="payer">Minora N.</td>
                     <td class="address">17 Setembro</td>
-                    <td class="description">Renda mês Junho 2026</td>
+                    <td class="description">{{ __('receipt_book.rent_month') }} Junho 2026</td>
                     <td class="amount">5.000,00</td>
                     <td class="sign">
                         <div class="sign-box"></div>
                     </td>
                 </tr>
-                <tr><td colspan="7" class="amount-ext">POR EXTENSO: CINCO MIL METICAIS</td></tr>
+                <tr><td colspan="7" class="amount-ext">{{ __('receipt_book.in_words_label') }} CINCO MIL METICAIS</td></tr>
                 
                 <!-- Linha 7: Julho -->
                 <tr class="receipt-row">
@@ -265,13 +268,13 @@
                     <td class="date">07/2026</td>
                     <td class="payer">Minora N.</td>
                     <td class="address">17 Setembro</td>
-                    <td class="description">Renda mês Julho 2026</td>
+                    <td class="description">{{ __('receipt_book.rent_month') }} Julho 2026</td>
                     <td class="amount">5.000,00</td>
                     <td class="sign">
                         <div class="sign-box"></div>
                     </td>
                 </tr>
-                <tr><td colspan="7" class="amount-ext">POR EXTENSO: CINCO MIL METICAIS</td></tr>
+                <tr><td colspan="7" class="amount-ext">{{ __('receipt_book.in_words_label') }} CINCO MIL METICAIS</td></tr>
                 
                 <!-- Linha 8: Agosto -->
                 <tr class="receipt-row">
@@ -279,13 +282,13 @@
                     <td class="date">08/2026</td>
                     <td class="payer">Minora N.</td>
                     <td class="address">17 Setembro</td>
-                    <td class="description">Renda mês Agosto 2026</td>
+                    <td class="description">{{ __('receipt_book.rent_month') }} Agosto 2026</td>
                     <td class="amount">5.000,00</td>
                     <td class="sign">
                         <div class="sign-box"></div>
                     </td>
                 </tr>
-                <tr><td colspan="7" class="amount-ext">POR EXTENSO: CINCO MIL METICAIS</td></tr>
+                <tr><td colspan="7" class="amount-ext">{{ __('receipt_book.in_words_label') }} CINCO MIL METICAIS</td></tr>
                 
                 <!-- Linha 9: Setembro -->
                 <tr class="receipt-row">
@@ -293,13 +296,13 @@
                     <td class="date">09/2026</td>
                     <td class="payer">Minora N.</td>
                     <td class="address">17 Setembro</td>
-                    <td class="description">Renda mês Setembro 2026</td>
+                    <td class="description">{{ __('receipt_book.rent_month') }} Setembro 2026</td>
                     <td class="amount">5.000,00</td>
                     <td class="sign">
                         <div class="sign-box"></div>
                     </td>
                 </tr>
-                <tr><td colspan="7" class="amount-ext">POR EXTENSO: CINCO MIL METICAIS</td></tr>
+                <tr><td colspan="7" class="amount-ext">{{ __('receipt_book.in_words_label') }} CINCO MIL METICAIS</td></tr>
                 
                 <!-- Linha 10: Outubro -->
                 <tr class="receipt-row">
@@ -307,13 +310,13 @@
                     <td class="date">10/2026</td>
                     <td class="payer">Minora N.</td>
                     <td class="address">17 Setembro</td>
-                    <td class="description">Renda mês Outubro 2026</td>
+                    <td class="description">{{ __('receipt_book.rent_month') }} Outubro 2026</td>
                     <td class="amount">5.000,00</td>
                     <td class="sign">
                         <div class="sign-box"></div>
                     </td>
                 </tr>
-                <tr><td colspan="7" class="amount-ext">POR EXTENSO: CINCO MIL METICAIS</td></tr>
+                <tr><td colspan="7" class="amount-ext">{{ __('receipt_book.in_words_label') }} CINCO MIL METICAIS</td></tr>
                 
                 <!-- Linha 11: Novembro -->
                 <tr class="receipt-row">
@@ -321,13 +324,13 @@
                     <td class="date">11/2026</td>
                     <td class="payer">Minora N.</td>
                     <td class="address">17 Setembro</td>
-                    <td class="description">Renda mês Novembro 2026</td>
+                    <td class="description">{{ __('receipt_book.rent_month') }} Novembro 2026</td>
                     <td class="amount">5.000,00</td>
                     <td class="sign">
                         <div class="sign-box"></div>
                     </td>
                 </tr>
-                <tr><td colspan="7" class="amount-ext">POR EXTENSO: CINCO MIL METICAIS</td></tr>
+                <tr><td colspan="7" class="amount-ext">{{ __('receipt_book.in_words_label') }} CINCO MIL METICAIS</td></tr>
                 
                 <!-- Linha 12: Dezembro -->
                 <tr class="receipt-row">
@@ -335,24 +338,24 @@
                     <td class="date">12/2026</td>
                     <td class="payer">Minora N.</td>
                     <td class="address">17 Setembro</td>
-                    <td class="description">Renda mês Dezembro 2026</td>
+                    <td class="description">{{ __('receipt_book.rent_month') }} Dezembro 2026</td>
                     <td class="amount">5.000,00</td>
                     <td class="sign">
                         <div class="sign-box"></div>
                     </td>
                 </tr>
-                <tr><td colspan="7" class="amount-ext">POR EXTENSO: CINCO MIL METICAIS</td></tr>
+                <tr><td colspan="7" class="amount-ext">{{ __('receipt_book.in_words_label') }} CINCO MIL METICAIS</td></tr>
             </tbody>
         </table>
 
         <div class="page-number">
-            Página 1 de 1
+            {{ __('receipt_book.page_label') }}
         </div>
 
         <div class="footer-note">
-            Este documento serve como comprovativo de quitação de aluguer.
+            {{ __('receipt_book.footer1') }}
             <br>
-            Conservar para fins fiscais e legais.
+            {{ __('receipt_book.footer2') }}
         </div>
     </div>
 </body>
