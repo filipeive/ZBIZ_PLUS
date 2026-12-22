@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Fornecedores')
-@section('page-title', 'Gestão de Fornecedores & Parceiros')
+@section('title', __('suppliers.index.title'))
+@section('page-title', __('suppliers.index.page_title'))
 
 @php
     $theme = tenant_theme();
@@ -22,8 +22,8 @@
     
     <!-- Page Header D1/D2 -->
     <x-ui.page-header 
-        title="Fornecedores & Parceiros Comerciais" 
-        subtitle="Registo de entidades fornecedoras, coordenadas bancárias, compras e despesas associadas."
+        :title="__('suppliers.index.header')" 
+        :subtitle="__('suppliers.index.subtitle')"
     >
         <x-slot:actions>
             <!-- View Switcher -->
@@ -32,21 +32,21 @@
                         @click="viewMode = 'grid'; localStorage.setItem('supplierViewMode', 'grid')" 
                         :class="viewMode === 'grid' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" 
                         class="px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5"
-                        title="Modo Grelha">
+                        :title="__('suppliers.index.view_grid_title')">
                     <i class="fa-solid fa-border-all text-[11px]"></i>
-                    <span class="hidden sm:inline">Grelha</span>
+                    <span class="hidden sm:inline">{{ __('suppliers.index.view_grid') }}</span>
                 </button>
                 <button type="button"
                         @click="viewMode = 'table'; localStorage.setItem('supplierViewMode', 'table')" 
                         :class="viewMode === 'table' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" 
                         class="px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5"
-                        title="Modo Tabela">
+                        :title="__('suppliers.index.view_table_title')">
                     <i class="fa-solid fa-list text-[11px]"></i>
-                    <span class="hidden sm:inline">Tabela</span>
+                    <span class="hidden sm:inline">{{ __('suppliers.index.view_table') }}</span>
                 </button>
             </div>
 
-            <a href="{{ route('suppliers.create') }}" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center gap-2 active:scale-95" title="Novo Fornecedor"><i class="fa-solid fa-truck"></i> <span class="hidden sm:inline">Novo Fornecedor</span></a>
+            <a href="{{ route('suppliers.create') }}" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center gap-2 active:scale-95" :title="__('suppliers.index.new_supplier_title')"><i class="fa-solid fa-truck"></i> <span class="hidden sm:inline">{{ __('suppliers.index.new_supplier') }}</span></a>
         </x-slot:actions>
     </x-ui.page-header>
 
@@ -55,13 +55,13 @@
         <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
                 <i class="fa-solid fa-chart-simple text-indigo-500"></i>
-                Indicadores de Fornecimento
+                {{ __('suppliers.index.indicators') }}
             </span>
             <button type="button"
                     @click="toggleMetrics()"
                     class="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm transition flex items-center gap-1.5">
                 <i class="fa-solid text-[10px]" :class="metricsCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
-                <span x-text="metricsCollapsed ? 'Ver Métricas' : 'Ocultar Métricas'"></span>
+                <span x-text="metricsCollapsed ? '{{ __('suppliers.index.show_metrics') }}' : '{{ __('suppliers.index.hide_metrics') }}'"></span>
             </button>
         </div>
 
@@ -72,22 +72,22 @@
              x-transition:enter-end="opacity-100 translate-y-0"
              class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm flex items-center justify-between flex-wrap gap-3 text-xs">
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Total Fornecedores:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('suppliers.index.compact_total') }}</span>
                 <span class="font-bold font-mono text-slate-800 dark:text-slate-200">{{ $totalSuppliers }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Ativos:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('suppliers.index.compact_active') }}</span>
                 <span class="font-bold font-mono text-emerald-600 dark:text-emerald-400">{{ $activeSuppliers }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Inativos:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('suppliers.index.compact_inactive') }}</span>
                 <span class="font-bold font-mono text-amber-600 dark:text-amber-400">{{ $inactiveSuppliers }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Artigos Vinculados:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('suppliers.index.compact_products') }}</span>
                 <span class="font-bold font-mono text-teal-600 dark:text-teal-400">{{ $totalSuppliedProducts }}</span>
             </div>
         </div>
@@ -100,35 +100,35 @@
              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             
             <x-ui.stat-card 
-                label="Total de Fornecedores" 
+                :label="__('suppliers.index.stat_total')" 
                 value="{{ $totalSuppliers }}"
                 icon="fa-solid fa-truck-ramp-box"
                 color="sky"
-                description="Parceiros comerciais cadastrados"
+                :description="__('suppliers.index.stat_total_desc')"
             />
 
             <x-ui.stat-card 
-                label="Fornecedores Ativos" 
+                :label="__('suppliers.index.stat_active')" 
                 value="{{ $activeSuppliers }}"
                 icon="fa-solid fa-circle-check"
                 color="emerald"
-                description="Habilitados para compras e despesas"
+                :description="__('suppliers.index.stat_active_desc')"
             />
 
             <x-ui.stat-card 
-                label="Fornecedores Inativos" 
+                :label="__('suppliers.index.stat_inactive')" 
                 value="{{ $inactiveSuppliers }}"
                 icon="fa-solid fa-ban"
                 color="amber"
-                description="Desabilitados temporariamente"
+                :description="__('suppliers.index.stat_inactive_desc')"
             />
 
             <x-ui.stat-card 
-                label="Artigos em Catálogo" 
+                :label="__('suppliers.index.stat_products')" 
                 value="{{ $totalSuppliedProducts }}"
                 icon="fa-solid fa-boxes-stacked"
                 color="teal"
-                description="Produtos vinculados a fornecedores"
+                :description="__('suppliers.index.stat_products_desc')"
             />
         </div>
     </div>
@@ -145,7 +145,7 @@
                 <input type="text" 
                        name="search" 
                        value="{{ request('search') }}" 
-                       placeholder="Buscar por fornecedor, pessoa de contacto, NUIT ou telefone..."
+                       placeholder="{{ __('suppliers.index.search_ph') }}"
                        class="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none transition">
             </div>
 
@@ -154,9 +154,9 @@
                 <select name="status" 
                         onchange="this.form.submit()" 
                         class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 outline-none transition">
-                    <option value="">Todos os Estados</option>
-                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Ativos (Habilitados)</option>
-                    <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Inativos (Desabilitados)</option>
+                    <option value="">{{ __('suppliers.index.filter_all_status') }}</option>
+                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('suppliers.index.status_active') }}</option>
+                    <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('suppliers.index.status_inactive') }}</option>
                 </select>
             </div>
 
@@ -165,12 +165,12 @@
                 <button type="submit" 
                         class="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-filter text-[10px]"></i>
-                    <span>Filtrar</span>
+                    <span>{{ __('suppliers.index.filter_submit') }}</span>
                 </button>
                 @if(request()->hasAny(['search', 'status']))
                     <a href="{{ route('suppliers.index') }}" 
                        class="p-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl text-xs transition flex items-center justify-center"
-                       title="Limpar Filtros">
+                       :title="__('suppliers.index.filter_clear_title')">
                         <i class="fa-solid fa-xmark"></i>
                     </a>
                 @endif
@@ -194,7 +194,7 @@
                                     {{ $supplier->name }}
                                 </h3>
                                 <div class="text-[11px] text-slate-400 font-mono mt-0.5">
-                                    NUIT: {{ $supplier->nuit ?? 'N/D' }}
+                                    {{ __('suppliers.index.nuit_label') }} {{ $supplier->nuit ?? __('suppliers.index.nd') }}
                                 </div>
                             </div>
                         </div>
@@ -204,7 +204,7 @@
                             @method('PATCH')
                             <button type="submit" 
                                     class="w-3 h-3 rounded-full {{ $supplier->is_active ? 'bg-emerald-500 ring-4 ring-emerald-500/20' : 'bg-slate-300 dark:bg-slate-600 ring-4 ring-slate-400/20' }} transition" 
-                                    title="{{ $supplier->is_active ? 'Ativo (clique para desabilitar)' : 'Inativo (clique para habilitar)' }}"></button>
+                                    title="{{ $supplier->is_active ? __('suppliers.index.toggle_active') : __('suppliers.index.toggle_inactive') }}"></button>
                         </form>
                     </div>
 
@@ -218,7 +218,7 @@
                         @endif
                         <div class="flex items-center gap-2 font-mono">
                             <i class="fa-solid fa-phone text-slate-400 w-4 text-[11px]"></i> 
-                            <span>{{ $supplier->phone ?? 'Sem contacto' }}</span>
+                            <span>{{ $supplier->phone ?? __('suppliers.index.no_contact') }}</span>
                         </div>
                         @if($supplier->bank_details)
                             <div class="flex items-center gap-2 font-mono text-[11px] text-slate-500 dark:text-slate-400">
@@ -231,11 +231,11 @@
                     <!-- Products / Expenses Stats -->
                     <div class="grid grid-cols-2 gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 text-xs my-3 text-center">
                         <div>
-                            <div class="text-[10px] uppercase font-bold text-slate-400">Produtos</div>
+                            <div class="text-[10px] uppercase font-bold text-slate-400">{{ __('suppliers.index.stat_products_label') }}</div>
                             <div class="font-bold font-mono text-slate-800 dark:text-white text-sm mt-0.5">{{ $supplier->products_count }}</div>
                         </div>
                         <div>
-                            <div class="text-[10px] uppercase font-bold text-slate-400">Despesas</div>
+                            <div class="text-[10px] uppercase font-bold text-slate-400">{{ __('suppliers.index.stat_expenses_label') }}</div>
                             <div class="font-bold font-mono text-slate-800 dark:text-white text-sm mt-0.5">{{ $supplier->expenses_count }}</div>
                         </div>
                     </div>
@@ -248,27 +248,27 @@
                         @method('PATCH')
                         <button type="submit" 
                                 class="text-xs font-bold {{ $supplier->is_active ? 'text-amber-600 dark:text-amber-400 hover:underline' : 'text-emerald-600 dark:text-emerald-400 hover:underline' }} transition">
-                            {{ $supplier->is_active ? 'Desabilitar' : 'Habilitar' }}
+                            {{ $supplier->is_active ? __('suppliers.index.disable') : __('suppliers.index.enable') }}
                         </button>
                     </form>
 
                     <a href="{{ route('suppliers.edit', $supplier->id) }}" 
                        class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
                         <i class="fa-solid fa-pen-to-square text-xs"></i>
-                        <span>Editar</span>
+                        <span>{{ __('suppliers.index.edit') }}</span>
                     </a>
                 </div>
             </div>
         @empty
             <div class="col-span-full">
                 <x-ui.empty-state 
-                    title="Nenhum fornecedor encontrado"
-                    description="Não existem parceiros comerciais registados com os parâmetros de pesquisa."
+                    :title="__('suppliers.index.empty_grid_title')"
+                    :description="__('suppliers.index.empty_grid_desc')"
                     icon="fa-solid fa-truck"
                 >
                     <x-slot:actions>
                         <a href="{{ route('suppliers.create') }}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition">
-                            Registar Novo Fornecedor
+                            {{ __('suppliers.index.empty_cta') }}
                         </a>
                     </x-slot:actions>
                 </x-ui.empty-state>
@@ -282,13 +282,13 @@
             <x-ui.table wrapperClass="border-0 rounded-none">
                 <thead>
                     <tr class="bg-slate-50/80 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-[10px] tracking-wider font-bold">
-                        <th class="py-3.5 px-4">Fornecedor</th>
-                        <th class="py-3.5 px-4">Contacto / NUIT</th>
-                        <th class="py-3.5 px-4">Coordenadas Bancárias</th>
-                        <th class="py-3.5 px-4 text-center">Produtos</th>
-                        <th class="py-3.5 px-4 text-center">Despesas</th>
-                        <th class="py-3.5 px-4 text-center">Estado</th>
-                        <th class="py-3.5 px-4 text-right">Ações</th>
+                        <th class="py-3.5 px-4">{{ __('suppliers.index.th_supplier') }}</th>
+                        <th class="py-3.5 px-4">{{ __('suppliers.index.th_contact') }}</th>
+                        <th class="py-3.5 px-4">{{ __('suppliers.index.th_bank') }}</th>
+                        <th class="py-3.5 px-4 text-center">{{ __('suppliers.index.th_products') }}</th>
+                        <th class="py-3.5 px-4 text-center">{{ __('suppliers.index.th_expenses') }}</th>
+                        <th class="py-3.5 px-4 text-center">{{ __('suppliers.index.th_status') }}</th>
+                        <th class="py-3.5 px-4 text-right">{{ __('suppliers.index.th_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -304,16 +304,16 @@
                             </td>
                             <td class="py-3.5 px-4">
                                 <div class="text-slate-700 dark:text-slate-300 font-mono text-xs">
-                                    <i class="fa-solid fa-phone text-slate-400 mr-1 text-[10px]"></i>{{ $supplier->phone ?? 'N/D' }}
+                                    <i class="fa-solid fa-phone text-slate-400 mr-1 text-[10px]"></i>{{ $supplier->phone ?? __('suppliers.index.nd') }}
                                 </div>
                                 @if($supplier->nuit)
-                                    <div class="text-[10px] text-slate-400 font-mono mt-0.5">NUIT: {{ $supplier->nuit }}</div>
+                                    <div class="text-[10px] text-slate-400 font-mono mt-0.5">{{ __('suppliers.index.nuit_label') }} {{ $supplier->nuit }}</div>
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-slate-500 dark:text-slate-400 max-w-xs">
-                                <div class="truncate text-xs font-mono">{{ $supplier->bank_details ?? 'N/D' }}</div>
+                                <div class="truncate text-xs font-mono">{{ $supplier->bank_details ?? __('suppliers.index.nd') }}</div>
                                 @if($supplier->payment_terms)
-                                    <div class="text-[10px] text-slate-400 mt-0.5">Termos: {{ $supplier->payment_terms }}</div>
+                                    <div class="text-[10px] text-slate-400 mt-0.5">{{ __('suppliers.index.terms_label') }} {{ $supplier->payment_terms }}</div>
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-center font-mono font-bold text-slate-800 dark:text-slate-200">
@@ -332,9 +332,9 @@
                                     @method('PATCH')
                                     <button type="submit" 
                                             class="cursor-pointer transition"
-                                            title="Clique para alternar estado">
+                                            :title="__('suppliers.index.toggle_title')">
                                         <x-ui.badge variant="{{ $supplier->is_active ? 'success' : 'neutral' }}" size="sm">
-                                            {{ $supplier->is_active ? 'Habilitado' : 'Desabilitado' }}
+                                            {{ $supplier->is_active ? __('suppliers.index.badge_enabled') : __('suppliers.index.badge_disabled') }}
                                         </x-ui.badge>
                                     </button>
                                 </form>
@@ -343,7 +343,7 @@
                                 <div class="flex items-center justify-end gap-1.5">
                                     <a href="{{ route('suppliers.edit', $supplier->id) }}" 
                                        class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition" 
-                                       title="Editar Fornecedor">
+                                       :title="__('suppliers.index.edit_supplier')">
                                         <i class="fa-solid fa-pen-to-square text-xs"></i>
                                     </a>
                                 </div>
@@ -353,8 +353,8 @@
                         <tr>
                             <td colspan="7" class="p-8">
                                 <x-ui.empty-state 
-                                    title="Nenhum fornecedor cadastrado"
-                                    description="Não existem fornecedores correspondentes aos critérios de pesquisa."
+                                    :title="__('suppliers.index.empty_table_title')"
+                                    :description="__('suppliers.index.empty_table_desc')"
                                     icon="fa-solid fa-truck"
                                 />
                             </td>
