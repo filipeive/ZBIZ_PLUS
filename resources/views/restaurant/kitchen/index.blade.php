@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Cozinha (KDS)')
-@section('page-title', 'Monitor de Cozinha & Bar (KDS)')
+@section('title', __('restaurant_kitchen.page_title'))
+@section('page-title', __('restaurant_kitchen.page_heading'))
 
 @php
     $theme = tenant_theme();
@@ -22,14 +22,14 @@
     
     <!-- Page Header D1/D2 -->
     <x-ui.page-header 
-        title="Ecran de Cozinha (KDS)" 
-        subtitle="Gestão de comandas, pedidos em produção e expedição em tempo real para cozinha e bar."
+        :title="__('restaurant_kitchen.header_title')" 
+        :subtitle="__('restaurant_kitchen.header_subtitle')"
     >
         <x-slot:actions>
             <!-- Live Indicator Badge -->
             <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>AO VIVO</span>
+                <span>{{ __('restaurant_kitchen.live') }}</span>
             </div>
 
             <!-- Auto-Refresh Toggle Button -->
@@ -38,14 +38,14 @@
                     :class="autoRefresh ? 'bg-emerald-600 text-white shadow-emerald-600/20' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'"
                     class="px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm active:scale-95">
                 <i class="fa-solid fa-rotate text-[11px]" :class="autoRefresh ? 'spin-slow' : ''"></i>
-                <span x-text="autoRefresh ? 'Auto-Refresh (Ativo)' : 'Auto-Refresh (Pausado)'"></span>
+                <span x-text="autoRefresh ? '{{ __('restaurant_kitchen.autorefresh_on') }}' : '{{ __('restaurant_kitchen.autorefresh_off') }}'"></span>
             </button>
 
             <!-- Link to Tables Map -->
             <a href="{{ route('restaurant.tables.index') }}" 
                class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-xs transition flex items-center gap-2 shadow-sm">
                 <i class="fa-solid fa-chair text-amber-500"></i>
-                <span>Mapa de Mesas</span>
+                <span>{{ __('restaurant_kitchen.tables_map') }}</span>
             </a>
         </x-slot:actions>
     </x-ui.page-header>
@@ -55,13 +55,13 @@
         <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
                 <i class="fa-solid fa-fire-burner text-amber-500"></i>
-                Fila de Produção da Cozinha
+                {{ __('restaurant_kitchen.queue_heading') }}
             </span>
             <button type="button"
                     @click="toggleMetrics()"
                     class="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm transition flex items-center gap-1.5">
                 <i class="fa-solid text-[10px]" :class="metricsCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
-                <span x-text="metricsCollapsed ? 'Ver Métricas' : 'Ocultar Métricas'"></span>
+                <span x-text="metricsCollapsed ? '{{ __('restaurant_kitchen.show_metrics') }}' : '{{ __('restaurant_kitchen.hide_metrics') }}'"></span>
             </button>
         </div>
 
@@ -72,22 +72,22 @@
              x-transition:enter-end="opacity-100 translate-y-0"
              class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm flex items-center justify-between flex-wrap gap-3 text-xs">
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Total Fila:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('restaurant_kitchen.compact_total') }}</span>
                 <span class="font-bold font-mono text-slate-800 dark:text-slate-200">{{ $stats['total'] }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Aguardando:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('restaurant_kitchen.compact_pending') }}</span>
                 <span class="font-bold font-mono text-amber-600 dark:text-amber-400">{{ $stats['pending'] }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Em Confeção:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('restaurant_kitchen.compact_in_progress') }}</span>
                 <span class="font-bold font-mono text-sky-600 dark:text-sky-400">{{ $stats['in_progress'] }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Prontos para Servir:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('restaurant_kitchen.compact_ready') }}</span>
                 <span class="font-bold font-mono text-emerald-600 dark:text-emerald-400">{{ $stats['ready'] }}</span>
             </div>
         </div>
@@ -100,35 +100,35 @@
              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             
             <x-ui.stat-card 
-                label="Fila Total" 
+                :label="__('restaurant_kitchen.card_total_label')" 
                 value="{{ $stats['total'] }}"
                 icon="fa-solid fa-list-check"
                 color="indigo"
-                description="Comandas ativas no monitor"
+                :description="__('restaurant_kitchen.card_total_desc')"
             />
 
             <x-ui.stat-card 
-                label="Aguardando Preparo" 
+                :label="__('restaurant_kitchen.card_pending_label')" 
                 value="{{ $stats['pending'] }}"
                 icon="fa-solid fa-clock"
                 color="amber"
-                description="Novos pedidos na fila de espera"
+                :description="__('restaurant_kitchen.card_pending_desc')"
             />
 
             <x-ui.stat-card 
-                label="Em Confeção / Fogo" 
+                :label="__('restaurant_kitchen.card_in_progress_label')" 
                 value="{{ $stats['in_progress'] }}"
                 icon="fa-solid fa-fire-burner"
                 color="rose"
-                description="Pratos e bebidas a serem preparados"
+                :description="__('restaurant_kitchen.card_in_progress_desc')"
             />
 
             <x-ui.stat-card 
-                label="Prontos para Servir" 
+                :label="__('restaurant_kitchen.card_ready_label')" 
                 value="{{ $stats['ready'] }}"
                 icon="fa-solid fa-bell-concierge"
                 color="emerald"
-                description="Aguardando entrega na mesa"
+                :description="__('restaurant_kitchen.card_ready_desc')"
             />
         </div>
     </div>
@@ -137,13 +137,13 @@
     <x-ui.card>
         <div class="flex items-center justify-between flex-wrap gap-3">
             <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mr-2">Filtrar:</span>
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mr-2">{{ __('restaurant_kitchen.filter_label') }}</span>
                 
                 <button type="button" 
                         @click="filterStatus = 'all'"
                         :class="filterStatus === 'all' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold shadow-sm' : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'"
                         class="px-3 py-1.5 rounded-lg text-xs transition">
-                    Todos ({{ $stats['total'] }})
+                    {{ __('restaurant_kitchen.filter_all') }} ({{ $stats['total'] }})
                 </button>
 
                 <button type="button" 
@@ -151,7 +151,7 @@
                         :class="filterStatus === 'pending' ? 'bg-amber-600 text-white font-bold shadow-sm' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 hover:bg-amber-100'"
                         class="px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                    <span>Aguardando ({{ $stats['pending'] }})</span>
+                    <span>{{ __('restaurant_kitchen.filter_pending') }} ({{ $stats['pending'] }})</span>
                 </button>
 
                 <button type="button" 
@@ -159,7 +159,7 @@
                         :class="filterStatus === 'in_progress' ? 'bg-sky-600 text-white font-bold shadow-sm' : 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 hover:bg-sky-100'"
                         class="px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-                    <span>Em Preparo ({{ $stats['in_progress'] }})</span>
+                    <span>{{ __('restaurant_kitchen.filter_in_progress') }} ({{ $stats['in_progress'] }})</span>
                 </button>
 
                 <button type="button" 
@@ -167,12 +167,12 @@
                         :class="filterStatus === 'ready' ? 'bg-emerald-600 text-white font-bold shadow-sm' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100'"
                         class="px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span>Prontos ({{ $stats['ready'] }})</span>
+                    <span>{{ __('restaurant_kitchen.filter_ready') }} ({{ $stats['ready'] }})</span>
                 </button>
             </div>
 
             <div class="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                Ciclo de atualização: <strong class="text-slate-700 dark:text-slate-300">30 segundos</strong>
+                {{ __('restaurant_kitchen.refresh_cycle') }} <strong class="text-slate-700 dark:text-slate-300">{{ __('restaurant_kitchen.refresh_cycle_value') }}</strong>
             </div>
         </div>
     </x-ui.card>
@@ -203,11 +203,11 @@
                             </span>
                             <div>
                                 <h3 class="text-base font-black text-slate-900 dark:text-white font-heading leading-tight">
-                                    {{ $order->restaurantTable ? $order->restaurantTable->name : ($order->customer_name ?? 'Consumo Local') }}
+                                    {{ $order->restaurantTable ? $order->restaurantTable->name : ($order->customer_name ?? __('restaurant_kitchen.customer_fallback')) }}
                                 </h3>
                                 <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
                                     <i class="fa-solid fa-user text-[11px] text-slate-400"></i> 
-                                    <span>{{ $order->user ? $order->user->name : 'Atendente' }}</span>
+                                    <span>{{ $order->user ? $order->user->name : __('restaurant_kitchen.user_fallback') }}</span>
                                 </p>
                             </div>
                         </div>
@@ -245,7 +245,7 @@
                                 </div>
                             </div>
                         @empty
-                            <p class="text-xs text-slate-400 dark:text-slate-500 italic text-center py-4">Sem itens detalhados no pedido.</p>
+                            <p class="text-xs text-slate-400 dark:text-slate-500 italic text-center py-4">{{ __('restaurant_kitchen.no_items') }}</p>
                         @endforelse
                     </div>
                 </div>
@@ -259,7 +259,7 @@
                             <button type="submit" 
                                     class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow-md shadow-sky-600/20 active:scale-95">
                                 <i class="fa-solid fa-fire"></i>
-                                <span>Iniciar Preparo</span>
+                                <span>{{ __('restaurant_kitchen.btn_start') }}</span>
                             </button>
                         </form>
                     @elseif($order->status === 'in_progress')
@@ -269,7 +269,7 @@
                             <button type="submit" 
                                     class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 active:scale-95">
                                 <i class="fa-solid fa-circle-check"></i>
-                                <span>Marcar como PRONTO</span>
+                                <span>{{ __('restaurant_kitchen.btn_ready') }}</span>
                             </button>
                         </form>
                     @elseif($order->status === 'ready')
@@ -279,7 +279,7 @@
                             <button type="submit" 
                                     class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow-md shadow-indigo-600/20 active:scale-95">
                                 <i class="fa-solid fa-bell-concierge"></i>
-                                <span>Entregue à Mesa / Cliente</span>
+                                <span>{{ __('restaurant_kitchen.btn_deliver') }}</span>
                             </button>
                         </form>
                     @endif
@@ -291,8 +291,8 @@
                 <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center text-2xl shadow-inner">
                     <i class="fa-solid fa-utensils"></i>
                 </div>
-                <h3 class="text-base font-bold text-slate-800 dark:text-white">Sem pedidos pendentes na cozinha</h3>
-                <p class="text-xs text-slate-500 max-w-sm mx-auto">Todos os pratos e bebidas foram atendidos. Novos pedidos de mesas ou do balcão aparecerão automaticamente nesta fila.</p>
+                <h3 class="text-base font-bold text-slate-800 dark:text-white">{{ __('restaurant_kitchen.empty_title') }}</h3>
+                <p class="text-xs text-slate-500 max-w-sm mx-auto">{{ __('restaurant_kitchen.empty_text') }}</p>
             </div>
         @endforelse
     </div>
