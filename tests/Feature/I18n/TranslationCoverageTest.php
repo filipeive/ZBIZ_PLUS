@@ -62,6 +62,7 @@ class TranslationCoverageTest extends TestCase
             ['rent_contract.php'],
             ['cash_shift_pdf.php'],
             ['invoice_pdf.php'],
+            ['quotation_pdf.php'],
         ];
     }
 
