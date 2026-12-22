@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Consultas de Produto entre Filiais')
-@section('page-title', 'Consultas de Produto entre Filiais')
+@section('title', __('branch_product_inquiries.page_title'))
+@section('page-title', __('branch_product_inquiries.page_title'))
 
 @php
     $theme = tenant_theme();
@@ -17,8 +17,8 @@
                 <i class="fa-solid fa-exchange-alt text-lg"></i>
             </div>
             <div>
-                <h2 class="text-lg font-black font-heading text-white">Consultas entre Filiais</h2>
-                <p class="text-xs text-slate-400">Envie, receba e responda consultas de produtos entre filiais.</p>
+                <h2 class="text-lg font-black font-heading text-white">{{ __('branch_product_inquiries.header_title') }}</h2>
+                <p class="text-xs text-slate-400">{{ __('branch_product_inquiries.header_subtitle') }}</p>
             </div>
         </div>
     </div>
@@ -31,7 +31,7 @@
             </div>
             <div>
                 <div class="text-lg font-black text-white">{{ $receivedCount }}</div>
-                <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Pendentes</div>
+                <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">{{ __('branch_product_inquiries.stat_pending') }}</div>
             </div>
         </div>
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center gap-3">
@@ -40,7 +40,7 @@
             </div>
             <div>
                 <div class="text-lg font-black text-white">{{ $inquiries->where('status', 'responded')->count() }}</div>
-                <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Respondidas</div>
+                <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">{{ __('branch_product_inquiries.stat_responded') }}</div>
             </div>
         </div>
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center gap-3">
@@ -49,7 +49,7 @@
             </div>
             <div>
                 <div class="text-lg font-black text-white">{{ $unreadCount }}</div>
-                <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Não Lidas</div>
+                <div class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">{{ __('branch_product_inquiries.stat_unread') }}</div>
             </div>
         </div>
     </div>
@@ -60,19 +60,19 @@
             <div class="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400">
                 <i class="fa-solid fa-paper-plane"></i>
             </div>
-            <h3 class="text-base font-black font-heading text-white">Nova Consulta de Produto</h3>
+            <h3 class="text-base font-black font-heading text-white">{{ __('branch_product_inquiries.form_title') }}</h3>
         </div>
 
-        <form method="POST" action="{{ route('branch-product-inquiries.store') }}" class="space-y-5" aria-label="Formulário de nova consulta">
+        <form method="POST" action="{{ route('branch-product-inquiries.store') }}" class="space-y-5" aria-label="__('branch_product_inquiries.form_aria')">
             @csrf
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                    <label for="inquiry-recipient" class="block text-xs font-bold text-slate-300 mb-1.5">Filial Destinatária *</label>
+                    <label for="inquiry-recipient" class="block text-xs font-bold text-slate-300 mb-1.5">{{ __('branch_product_inquiries.label_recipient') }}</label>
                     <select id="inquiry-recipient" name="recipient_branch_id" required
                             class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none"
                             aria-required="true" aria-describedby="err-recipient">
-                        <option value="">Selecione a filial...</option>
+                        <option value="">{{ __('branch_product_inquiries.option_select_branch') }}</option>
                         @foreach($branches as $branch)
                             @if($branch->id !== current_branch_id())
                                 <option value="{{ $branch->id }}">{{ $branch->name }}</option>
@@ -83,7 +83,7 @@
                 </div>
 
                 <div>
-                    <label for="inquiry-product" class="block text-xs font-bold text-slate-300 mb-1.5">Produto *</label>
+                    <label for="inquiry-product" class="block text-xs font-bold text-slate-300 mb-1.5">{{ __('branch_product_inquiries.label_product') }}</label>
                     <select id="inquiry-product" name="product_id" required
                             class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none"
                             aria-required="true" aria-describedby="err-product"
@@ -91,7 +91,7 @@
                             hx-get="/api/products?branch_id={{ current_branch_id() }}"
                             hx-target="#inquiry-product"
                             hx-trigger="load">
-                        <option value="">Selecione o produto...</option>
+                        <option value="">{{ __('branch_product_inquiries.option_select_product') }}</option>
                         @foreach($branches as $b)
                         @endforeach
                     </select>
@@ -99,18 +99,18 @@
                 </div>
 
                 <div>
-                    <label for="inquiry-name" class="block text-xs font-bold text-slate-300 mb-1.5">Nome do Produto *</label>
+                    <label for="inquiry-name" class="block text-xs font-bold text-slate-300 mb-1.5">{{ __('branch_product_inquiries.label_product_name') }}</label>
                     <input type="text" id="inquiry-name" name="product_name" value="{{ old('product_name') }}" required
-                           placeholder="Ex: Arroz Premium 5kg" maxlength="255"
+                           placeholder="__('branch_product_inquiries.placeholder_product_name')" maxlength="255"
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none"
                            aria-required="true" aria-describedby="err-name">
                     @error('product_name') <p id="err-name" class="text-rose-400 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <label for="inquiry-quantity" class="block text-xs font-bold text-slate-300 mb-1.5">Quantidade *</label>
+                    <label for="inquiry-quantity" class="block text-xs font-bold text-slate-300 mb-1.5">{{ __('branch_product_inquiries.label_quantity') }}</label>
                     <input type="number" id="inquiry-quantity" name="quantity" value="{{ old('quantity') }}" required min="1"
-                           placeholder="Ex: 10"
+                           placeholder="__('branch_product_inquiries.placeholder_quantity')"
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none"
                            aria-required="true" aria-describedby="err-quantity">
                     @error('quantity') <p id="err-quantity" class="text-rose-400 text-xs mt-1">{{ $message }}</p> @enderror
@@ -118,9 +118,9 @@
             </div>
 
             <div>
-                <label for="inquiry-message" class="block text-xs font-bold text-slate-300 mb-1.5">Mensagem / Detalhes *</label>
+                <label for="inquiry-message" class="block text-xs font-bold text-slate-300 mb-1.5">{{ __('branch_product_inquiries.label_message') }}</label>
                 <textarea id="inquiry-message" name="message" rows="3" required maxlength="2000"
-                          placeholder="Descreva o que precisa (especificações, urgência, etc.)"
+                          placeholder="__('branch_product_inquiries.placeholder_message')"
                           class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none resize-y"
                           aria-required="true" aria-describedby="err-message"></textarea>
                 <div class="flex justify-between mt-1">
@@ -131,10 +131,10 @@
 
             <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-800/60">
                 <a href="#lista-consultas" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl transition flex items-center gap-2">
-                    <i class="fa-solid fa-list"></i> Ver Lista
+                    <i class="fa-solid fa-list"></i> {{ __('branch_product_inquiries.btn_view_list') }}
                 </a>
                 <button type="submit" class="px-5 py-2.5 rounded-xl text-white font-bold text-xs shadow-lg transition flex items-center gap-2 hover:scale-[1.02] active:scale-[0.98]" style="background: {{ $theme['hex'] }};">
-                    <i class="fa-solid fa-paper-plane"></i> Enviar Consulta
+                    <i class="fa-solid fa-paper-plane"></i> {{ __('branch_product_inquiries.btn_send') }}
                 </button>
             </div>
         </form>
@@ -147,39 +147,39 @@
                 <div class="w-8 h-8 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-400">
                     <i class="fa-solid fa-inbox"></i>
                 </div>
-                <h3 class="text-base font-black font-heading text-white">Lista de Consultas</h3>
+                <h3 class="text-base font-black font-heading text-white">{{ __('branch_product_inquiries.list_title') }}</h3>
             </div>
             <div class="flex items-center gap-2">
                 <a href="{{ route('branch-product-inquiries.index', ['filter' => 'pending']) }}"
                    class="px-3 py-1.5 rounded-xl text-[11px] font-bold border transition {{ request('filter') === 'pending' ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700' }}"
-                   aria-label="Filtrar consultas pendentes">
-                    <i class="fa-solid fa-clock mr-1"></i> Pendentes
+                   aria-label="__('branch_product_inquiries.filter_pending_aria')">
+                    <i class="fa-solid fa-clock mr-1"></i> {{ __('branch_product_inquiries.filter_pending') }}
                 </a>
                 <a href="{{ route('branch-product-inquiries.index', ['filter' => 'responded']) }}"
                    class="px-3 py-1.5 rounded-xl text-[11px] font-bold border transition {{ request('filter') === 'responded' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700' }}"
-                   aria-label="Filtrar consultas respondidas">
-                    <i class="fa-solid fa-check mr-1"></i> Respondidas
+                   aria-label="__('branch_product_inquiries.filter_responded_aria')">
+                    <i class="fa-solid fa-check mr-1"></i> {{ __('branch_product_inquiries.filter_responded') }}
                 </a>
                 <a href="{{ route('branch-product-inquiries.index', ['filter' => 'cancelled']) }}"
                    class="px-3 py-1.5 rounded-xl text-[11px] font-bold border transition {{ request('filter') === 'cancelled' ? 'bg-rose-500/10 text-rose-400 border-rose-500/30' : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700' }}"
-                   aria-label="Filtrar consultas canceladas">
-                    <i class="fa-solid fa-ban mr-1"></i> Canceladas
+                   aria-label="__('branch_product_inquiries.filter_cancelled_aria')">
+                    <i class="fa-solid fa-ban mr-1"></i> {{ __('branch_product_inquiries.filter_cancelled') }}
                 </a>
             </div>
         </div>
 
         @if($inquiries->isNotEmpty())
-            <div class="overflow-x-auto -mx-2 px-2" role="region" aria-label="Tabela de consultas">
-                <table class="w-full min-w-[700px]" aria-label="Lista de consultas de produto entre filiais">
+            <div class="overflow-x-auto -mx-2 px-2" role="region" aria-label="__('branch_product_inquiries.table_aria')">
+                <table class="w-full min-w-[700px]" aria-label="__('branch_product_inquiries.table_full_aria')">
                     <thead>
                         <tr class="border-b border-slate-800">
-                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">Data</th>
-                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">Filial Remetente</th>
-                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">Filial Destinatária</th>
-                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">Produto</th>
-                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">Qtd</th>
-                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">Estado</th>
-                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">Ações</th>
+                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">{{ __('branch_product_inquiries.col_date') }}</th>
+                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">{{ __('branch_product_inquiries.col_sender') }}</th>
+                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">{{ __('branch_product_inquiries.col_recipient') }}</th>
+                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">{{ __('branch_product_inquiries.col_product') }}</th>
+                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">{{ __('branch_product_inquiries.col_qty') }}</th>
+                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">{{ __('branch_product_inquiries.col_status') }}</th>
+                            <th scope="col" class="text-left px-3 py-3 text-[10px] uppercase font-bold tracking-wider text-slate-500">{{ __('branch_product_inquiries.col_actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-800/60">
@@ -195,7 +195,7 @@
                                             <span class="w-2 h-2 rounded-full bg-sky-400"></span>
                                             <span class="text-xs font-semibold text-slate-300">{{ $inquiry->senderBranch->name }}</span>
                                         @else
-                                            <span class="text-xs text-slate-500 italic">N/D</span>
+                                            <span class="text-xs text-slate-500 italic">{{ __('branch_product_inquiries.na') }}</span>
                                         @endif
                                     </div>
                                 </td>
@@ -205,7 +205,7 @@
                                             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
                                             <span class="text-xs font-semibold text-slate-300">{{ $inquiry->recipientBranch->name }}</span>
                                         @else
-                                            <span class="text-xs text-slate-500 italic">N/D</span>
+                                            <span class="text-xs text-slate-500 italic">{{ __('branch_product_inquiries.na') }}</span>
                                         @endif
                                     </div>
                                 </td>
@@ -225,19 +225,19 @@
                                 <td class="px-3 py-3">
                                     @if($inquiry->isPending())
                                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Pendente
+                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> {{ __('branch_product_inquiries.badge_pending') }}
                                         </span>
                                     @elseif($inquiry->isResponded())
                                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                                            <i class="fa-solid fa-check text-[8px]"></i> Respondida
+                                            <i class="fa-solid fa-check text-[8px]"></i> {{ __('branch_product_inquiries.badge_responded') }}
                                         </span>
                                     @elseif($inquiry->isCancelled())
                                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/30">
-                                            <i class="fa-solid fa-ban text-[8px]"></i> Cancelada
+                                            <i class="fa-solid fa-ban text-[8px]"></i> {{ __('branch_product_inquiries.badge_cancelled') }}
                                         </span>
                                     @endif
                                     @if($inquiry->isUnread() && $inquiry->isPending())
-                                        <span class="block mt-1 text-[9px] font-bold text-rose-400" aria-label="Não lida">● Não lida</span>
+                                        <span class="block mt-1 text-[9px] font-bold text-rose-400" aria-label="__('branch_product_inquiries.unread_aria')">● {{ __('branch_product_inquiries.unread_label') }}</span>
                                     @endif
                                 </td>
                                 <td class="px-3 py-3">
@@ -245,28 +245,28 @@
                                         @if($inquiry->isUnread())
                                             <form action="{{ route('branch-product-inquiries.mark-as-read', $inquiry) }}" method="POST" class="inline">
                                                 @csrf
-                                                <button type="submit" class="p-1.5 bg-slate-800 hover:bg-sky-500/20 text-slate-400 hover:text-sky-400 rounded-lg transition" title="Marcar como lida" aria-label="Marcar consulta como lida">
+                                                <button type="submit" class="p-1.5 bg-slate-800 hover:bg-sky-500/20 text-slate-400 hover:text-sky-400 rounded-lg transition" title="__('branch_product_inquiries.mark_read_title')" aria-label="__('branch_product_inquiries.mark_read_aria')">
                                                     <i class="fa-solid fa-eye text-xs"></i>
                                                 </button>
                                             </form>
                                         @endif
 
                                         @if($inquiry->isPending())
-                                            <button type="button" onclick="document.getElementById('response-{{ $inquiry->id }}').scrollIntoView({behavior:'smooth',block:'center'})" class="p-1.5 bg-slate-800 hover:bg-emerald-500/20 text-slate-400 hover:text-emerald-400 rounded-lg transition" title="Responder" aria-label="Responder consulta">
+                                            <button type="button" onclick="document.getElementById('response-{{ $inquiry->id }}').scrollIntoView({behavior:'smooth',block:'center'})" class="p-1.5 bg-slate-800 hover:bg-emerald-500/20 text-slate-400 hover:text-emerald-400 rounded-lg transition" title="__('branch_product_inquiries.reply_title')" aria-label="__('branch_product_inquiries.reply_aria')">
                                                 <i class="fa-solid fa-reply text-xs"></i>
                                             </button>
 
-                                            <form action="{{ route('branch-product-inquiries.cancel', $inquiry) }}" method="POST" class="inline" onsubmit="return confirm('Tem a certeza que deseja cancelar esta consulta?');">
+                                            <form action="{{ route('branch-product-inquiries.cancel', $inquiry) }}" method="POST" class="inline" onsubmit="return confirm('{{ __('branch_product_inquiries.confirm_cancel') }}');">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="p-1.5 bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 rounded-lg transition" title="Cancelar" aria-label="Cancelar consulta">
+                                                <button type="submit" class="p-1.5 bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 rounded-lg transition" title="__('branch_product_inquiries.cancel_title')" aria-label="__('branch_product_inquiries.cancel_aria')">
                                                     <i class="fa-solid fa-xmark text-xs"></i>
                                                 </button>
                                             </form>
                                         @endif
 
                                         @if($inquiry->response)
-                                            <button type="button" onclick="document.getElementById('response-{{ $inquiry->id }}').scrollIntoView({behavior:'smooth',block:'center'})" class="p-1.5 bg-slate-800 hover:bg-sky-500/20 text-slate-400 hover:text-sky-400 rounded-lg transition" title="Ver resposta" aria-label="Ver resposta">
+                                            <button type="button" onclick="document.getElementById('response-{{ $inquiry->id }}').scrollIntoView({behavior:'smooth',block:'center'})" class="p-1.5 bg-slate-800 hover:bg-sky-500/20 text-slate-400 hover:text-sky-400 rounded-lg transition" title="__('branch_product_inquiries.view_response_title')" aria-label="__('branch_product_inquiries.view_response_aria')">
                                                 <i class="fa-solid fa-comment text-xs"></i>
                                             </button>
                                         @endif
@@ -280,7 +280,7 @@
                                         <div class="bg-slate-950/80 border-l-2 border-indigo-500 rounded-r-xl p-4 ml-2">
                                             <div class="flex items-center justify-between mb-2">
                                                 <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-400">
-                                                    <i class="fa-solid fa-reply mr-1"></i> Resposta de {{ $inquiry->responseBy?->name ?? 'Desconhecido' }}
+                                                    <i class="fa-solid fa-reply mr-1"></i> {{ __('branch_product_inquiries.response_from') }} {{ $inquiry->responseBy?->name ?? __('branch_product_inquiries.unknown') }}
                                                 </span>
                                                 <span class="text-[10px] text-slate-500">{{ $inquiry->responseBy?->getRoleDisplayAttribute() ?? '' }} · {{ $inquiry->updated_at->format('d/m/Y H:i') }}</span>
                                             </div>
@@ -305,24 +305,24 @@
                 </div>
                 <h3 class="text-base font-bold text-white mb-2">
                     @if(request('filter') === 'pending')
-                        Nenhuma consulta pendente
+                        {{ __('branch_product_inquiries.empty_pending') }}
                     @elseif(request('filter') === 'responded')
-                        Nenhuma consulta respondida
+                        {{ __('branch_product_inquiries.empty_responded') }}
                     @elseif(request('filter') === 'cancelled')
-                        Nenhuma consulta cancelada
+                        {{ __('branch_product_inquiries.empty_cancelled') }}
                     @else
-                        Nenhuma consulta recebida
+                        {{ __('branch_product_inquiries.empty_received') }}
                     @endif
                 </h3>
                 <p class="text-xs text-slate-400 max-w-sm mb-5">
                     @if(request('filter'))
-                        Não existem consultas com este filtro. Volte ao filtro "Pendentes" para ver consultas em aberto.
+                        {{ __('branch_product_inquiries.empty_filtered_text') }}
                     @else
-                        As consultas recebidas da sua filial aparecerão aqui. Use o formulário acima para enviar consultas a outras filiais.
+                        {{ __('branch_product_inquiries.empty_default_text') }}
                     @endif
                 </p>
                 <a href="#nova-consulta" class="px-5 py-2.5 rounded-xl text-white font-bold text-xs shadow-lg transition flex items-center gap-2 hover:scale-[1.02] active:scale-[0.98]" style="background: {{ $theme['hex'] }};">
-                    <i class="fa-solid fa-plus"></i> Criar Nova Consulta
+                    <i class="fa-solid fa-plus"></i> {{ __('branch_product_inquiries.btn_create') }}
                 </a>
             </div>
         @endif
