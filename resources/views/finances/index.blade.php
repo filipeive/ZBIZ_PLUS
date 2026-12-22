@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Livro-Razão & Finanças')
-@section('page-title', 'Gestão Financeira, Contas & Livro-Razão')
+@section('title', __('finances.page_title'))
+@section('page-title', __('finances.page_heading'))
 
 @php
     $theme = tenant_theme();
@@ -98,7 +98,7 @@
         <div>
             <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-lg font-black font-heading text-white flex items-center gap-2">
-                    <i class="fa-solid fa-wallet text-emerald-400"></i> Painel de Gestão Financeira & Caixa
+                    <i class="fa-solid fa-wallet text-emerald-400"></i> {{ __('finances.header_title') }}
                 </h2>
                 @if(current_branch())
                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
@@ -106,26 +106,26 @@
                     </span>
                 @else
                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/10 text-sky-400 border border-sky-500/30">
-                        <i class="fa-solid fa-globe mr-1"></i> Todas as Filiais
+                        <i class="fa-solid fa-globe mr-1"></i> {{ __('finances.all_branches') }}
                     </span>
                 @endif
             </div>
-            <p class="text-xs text-slate-400 mt-1">Visão consolidada de liquidez em caixa, contas ativas, carteiras móveis e extrato de movimentos auditados.</p>
+            <p class="text-xs text-slate-400 mt-1">{{ __('finances.header_subtitle') }}</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('sales.index') }}" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-sm" title="Vendas"><i class="fa-solid fa-cart-shopping text-emerald-400"></i> <span class="hidden sm:inline">Vendas</span></a>
-            <a href="{{ route('expenses.index') }}" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-sm" title="Despesas"><i class="fa-solid fa-money-bill-wave text-rose-400"></i> <span class="hidden sm:inline">Despesas</span></a>
-            <a href="{{ route('debts.index') }}" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-sm" title="Dívidas"><i class="fa-solid fa-hand-holding-dollar text-amber-400"></i> <span class="hidden sm:inline">Dívidas</span></a>
+            <a href="{{ route('sales.index') }}" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-sm" :title="__('finances.nav_sales')"><i class="fa-solid fa-cart-shopping text-emerald-400"></i> <span class="hidden sm:inline">{{ __('finances.nav_sales') }}</span></a>
+            <a href="{{ route('expenses.index') }}" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-sm" :title="__('finances.nav_expenses')"><i class="fa-solid fa-money-bill-wave text-rose-400"></i> <span class="hidden sm:inline">{{ __('finances.nav_expenses') }}</span></a>
+            <a href="{{ route('debts.index') }}" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-sm" :title="__('finances.nav_debts')"><i class="fa-solid fa-hand-holding-dollar text-amber-400"></i> <span class="hidden sm:inline">{{ __('finances.nav_debts') }}</span></a>
             @if(App\Helpers\PermissionHelper::userCan('view_reports'))
-                <a href="{{ route('reports.cash-flow') }}" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-sm" title="Fluxo de Caixa"><i class="fa-solid fa-chart-pie text-sky-400"></i> <span class="hidden sm:inline">Fluxo Caixa</span></a>
+                <a href="{{ route('reports.cash-flow') }}" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-sm" :title="__('finances.nav_cashflow_title')"><i class="fa-solid fa-chart-pie text-sky-400"></i> <span class="hidden sm:inline">{{ __('finances.nav_cashflow') }}</span></a>
             @endif
 
             @if(App\Helpers\PermissionHelper::userCan('manage_finances') || auth()->user()?->isAdmin() || auth()->user()?->isManager())
                 <!-- Botão Nova Conta -->
-                <button type="button" @click="openCreateAccount()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5" title="Nova Conta"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Nova Conta</span></button>
+                <button type="button" @click="openCreateAccount()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5" :title="__('finances.new_account')"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">{{ __('finances.new_account') }}</span></button>
                 <!-- Botão Novo Lançamento -->
-                <button type="button" @click="showTransactionModal = true" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition flex items-center gap-2" title="Novo Lançamento"><i class="fa-solid fa-plus-circle"></i> <span class="hidden sm:inline">Novo Lançamento</span></button>
+                <button type="button" @click="showTransactionModal = true" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition flex items-center gap-2" :title="__('finances.new_transaction')"><i class="fa-solid fa-plus-circle"></i> <span class="hidden sm:inline">{{ __('finances.new_transaction') }}</span></button>
             @endif
         </div>
     </div>
@@ -134,38 +134,38 @@
     <div class="space-y-2">
         <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-400 flex items-center gap-1.5">
-                <i class="fa-solid fa-chart-simple text-slate-500"></i> Indicadores de Liquidez & Desempenho
+                <i class="fa-solid fa-chart-simple text-slate-500"></i> {{ __('finances.kpi_heading') }}
             </span>
             <button @click="toggleMetrics()" type="button" class="text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60">
                 <i class="fa-solid" :class="metricsCollapsed ? 'fa-eye' : 'fa-eye-slash'"></i>
-                <span x-text="metricsCollapsed ? 'Ver Métricas' : 'Ocultar Métricas'"></span>
+                <span x-text="metricsCollapsed ? '{{ __('finances.show_metrics') }}' : '{{ __('finances.hide_metrics') }}'"></span>
             </button>
         </div>
 
         <!-- 1-Line Compact Summary Bar (When Collapsed) -->
         <div x-show="metricsCollapsed" x-cloak class="bg-slate-900/90 border border-slate-800 rounded-2xl px-5 py-3 shadow-lg flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-2">
-                <span class="text-slate-400">Valor Real:</span>
+                <span class="text-slate-400">{{ __('finances.compact_real_value') }}</span>
                 <span class="font-black text-blue-400 font-mono">{{ number_format($totalRealValue ?? ($currentCapital + $receivables), 2, ',', '.') }} MT</span>
             </div>
             <div class="hidden sm:block text-slate-700">|</div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-400">Liquidez Atual:</span>
+                <span class="text-slate-400">{{ __('finances.compact_liquidity') }}</span>
                 <span class="font-black text-emerald-400 font-mono">{{ number_format($currentCapital ?? 0, 2, ',', '.') }} MT</span>
             </div>
             <div class="hidden sm:block text-slate-700">|</div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-400">A Receber:</span>
+                <span class="text-slate-400">{{ __('finances.compact_receivable') }}</span>
                 <span class="font-black text-amber-400 font-mono">{{ number_format($receivables ?? 0, 2, ',', '.') }} MT</span>
             </div>
             <div class="hidden sm:block text-slate-700">|</div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-400">Entradas Mês:</span>
+                <span class="text-slate-400">{{ __('finances.compact_inflows') }}</span>
                 <span class="font-black text-emerald-400 font-mono">+{{ number_format($monthSummary['inflows'] ?? 0, 2, ',', '.') }} MT</span>
             </div>
             <div class="hidden sm:block text-slate-700">|</div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-400">Saídas Mês:</span>
+                <span class="text-slate-400">{{ __('finances.compact_outflows') }}</span>
                 <span class="font-black text-rose-400 font-mono">-{{ number_format($monthSummary['outflows'] ?? 0, 2, ',', '.') }} MT</span>
             </div>
         </div>
@@ -176,7 +176,7 @@
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl backdrop-blur-xl relative overflow-hidden group">
                 <div class="w-1.5 h-full absolute left-0 top-0 bg-blue-500"></div>
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Valor Real do Negócio</span>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">{{ __('finances.card_real_value') }}</span>
                     <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center text-xs">
                         <i class="fa-solid fa-building-columns"></i>
                     </div>
@@ -184,14 +184,14 @@
                 <div class="text-xl font-black font-heading text-blue-400 font-mono">
                     {{ number_format($totalRealValue ?? ($currentCapital + $receivables), 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
                 </div>
-                <span class="text-[10px] text-slate-500 block mt-1">Capital em Caixa + A Receber</span>
+                <span class="text-[10px] text-slate-500 block mt-1">{{ __('finances.card_real_value_sub') }}</span>
             </div>
 
             <!-- Liquidez Atual -->
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl backdrop-blur-xl relative overflow-hidden group">
                 <div class="w-1.5 h-full absolute left-0 top-0 bg-emerald-500"></div>
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Liquidez Atual</span>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">{{ __('finances.card_liquidity') }}</span>
                     <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xs">
                         <i class="fa-solid fa-vault"></i>
                     </div>
@@ -199,14 +199,14 @@
                 <div class="text-xl font-black font-heading text-emerald-400 font-mono">
                     {{ number_format($currentCapital ?? 0, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
                 </div>
-                <span class="text-[10px] text-slate-500 block mt-1">Contas operacionais e carteiras ativas</span>
+                <span class="text-[10px] text-slate-500 block mt-1">{{ __('finances.card_liquidity_sub') }}</span>
             </div>
 
             <!-- A Receber (Dívidas) -->
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl backdrop-blur-xl relative overflow-hidden group">
                 <div class="w-1.5 h-full absolute left-0 top-0 bg-amber-500"></div>
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">A Receber (Dívidas)</span>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">{{ __('finances.card_receivable') }}</span>
                     <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center text-xs">
                         <i class="fa-solid fa-hand-holding-dollar"></i>
                     </div>
@@ -214,14 +214,14 @@
                 <div class="text-xl font-black font-heading text-amber-400 font-mono">
                     {{ number_format($receivables ?? 0, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
                 </div>
-                <span class="text-[10px] text-slate-500 block mt-1">Total pendente de fiados e créditos</span>
+                <span class="text-[10px] text-slate-500 block mt-1">{{ __('finances.card_receivable_sub') }}</span>
             </div>
 
             <!-- Entradas do Mês -->
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl backdrop-blur-xl relative overflow-hidden group">
                 <div class="w-1.5 h-full absolute left-0 top-0 bg-teal-400"></div>
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Entradas do Mês</span>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">{{ __('finances.card_inflows') }}</span>
                     <div class="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center text-xs">
                         <i class="fa-solid fa-arrow-trend-up"></i>
                     </div>
@@ -229,14 +229,14 @@
                 <div class="text-xl font-black font-heading text-teal-400 font-mono">
                     {{ number_format($monthSummary['inflows'] ?? 0, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
                 </div>
-                <span class="text-[10px] text-slate-500 block mt-1">Mês vigente acumulado</span>
+                <span class="text-[10px] text-slate-500 block mt-1">{{ __('finances.card_inflows_sub') }}</span>
             </div>
 
             <!-- Saídas do Mês -->
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl backdrop-blur-xl relative overflow-hidden group">
                 <div class="w-1.5 h-full absolute left-0 top-0 bg-rose-500"></div>
                 <div class="flex items-center justify-between mb-2">
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Saídas do Mês</span>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">{{ __('finances.card_outflows') }}</span>
                     <div class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center text-xs">
                         <i class="fa-solid fa-arrow-trend-down"></i>
                     </div>
@@ -244,7 +244,7 @@
                 <div class="text-xl font-black font-heading text-rose-400 font-mono">
                     {{ number_format($monthSummary['outflows'] ?? 0, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
                 </div>
-                <span class="text-[10px] text-slate-500 block mt-1">Despesas e custos operacionais</span>
+                <span class="text-[10px] text-slate-500 block mt-1">{{ __('finances.card_outflows_sub') }}</span>
             </div>
         </div>
     </div>
@@ -254,9 +254,9 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
             <div>
                 <h3 class="text-sm font-black font-heading text-white flex items-center gap-2">
-                    <i class="fa-solid fa-university text-blue-400"></i> Contas Financeiras & Carteiras Móveis
+                    <i class="fa-solid fa-university text-blue-400"></i> {{ __('finances.accounts_title') }}
                 </h3>
-                <p class="text-xs text-slate-400">Caixas físicos de balcão, contas bancárias e carteiras eletrónicas</p>
+                <p class="text-xs text-slate-400">{{ __('finances.accounts_subtitle') }}</p>
             </div>
 
             <div class="flex items-center gap-2.5">
@@ -264,11 +264,11 @@
                 <a href="{{ request()->fullUrlWithQuery(['show_inactive' => $showInactiveParam ? null : 1]) }}" 
                    class="px-3 py-1.5 rounded-xl border text-xs font-bold transition flex items-center gap-1.5 {{ $showInactiveParam ? 'bg-amber-500/10 border-amber-500/30 text-amber-400' : 'bg-slate-800/80 border-slate-700/60 text-slate-400 hover:text-white' }}">
                     <i class="fa-solid {{ $showInactiveParam ? 'fa-toggle-on' : 'fa-toggle-off' }}"></i>
-                    <span>{{ $showInactiveParam ? 'Mostrando Inativas' : 'Mostrar Inativas' }}</span>
+                    <span>{{ $showInactiveParam ? __('finances.showing_inactive') : __('finances.show_inactive') }}</span>
                 </a>
 
                 @if(App\Helpers\PermissionHelper::userCan('manage_finances') || auth()->user()?->isAdmin() || auth()->user()?->isManager())
-                    <button type="button" @click="openCreateAccount()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5" title="Nova Conta"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Nova Conta</span></button>
+                    <button type="button" @click="openCreateAccount()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5" :title="__('finances.new_account')"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">{{ __('finances.new_account') }}</span></button>
                 @endif
             </div>
         </div>
@@ -284,10 +284,10 @@
                         default => 'fa-vault text-purple-400',
                     };
                     $typeLabel = match($account->type) {
-                        'bank' => 'Conta Bancária',
-                        'mobile_money' => 'Carteira Móvel',
-                        'cash' => 'Caixa Físico',
-                        default => 'Outra',
+                        'bank' => __('finances.acc_type_bank'),
+                        'mobile_money' => __('finances.acc_type_mobile'),
+                        'cash' => __('finances.acc_type_cash'),
+                        default => __('finances.acc_type_other'),
                     };
                 @endphp
                 <div class="bg-slate-950 border {{ $account->is_active ? 'border-slate-800' : 'border-rose-900/40 opacity-75' }} rounded-2xl p-4 flex flex-col justify-between hover:border-slate-700 transition relative group">
@@ -305,10 +305,10 @@
                             </div>
                             <div class="flex flex-col items-end gap-1 shrink-0">
                                 <span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase {{ $isPos ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20' }}">
-                                    {{ $isPos ? 'Positivo' : 'Negativo' }}
+                                    {{ $isPos ? __('finances.positive') : __('finances.negative') }}
                                 </span>
                                 @if(!$account->is_active)
-                                    <span class="px-1.5 py-0.2 rounded text-[8px] font-bold uppercase bg-slate-800 text-slate-400 border border-slate-700">Inativa</span>
+                                    <span class="px-1.5 py-0.2 rounded text-[8px] font-bold uppercase bg-slate-800 text-slate-400 border border-slate-700">{{ __('finances.inactive') }}</span>
                                 @endif
                             </div>
                         </div>
@@ -322,8 +322,8 @@
                     <!-- Rodapé do Card & Ações -->
                     <div class="mt-4 pt-3 border-t border-slate-800/80 space-y-2">
                         <div class="flex items-center justify-between text-[10px] text-slate-400">
-                            <span>Inicial: {{ number_format($account->opening_balance ?? 0, 2, ',', '.') }} MT</span>
-                            <span>{{ $account->branch?->name ?? 'Geral' }}</span>
+                            <span>{{ __('finances.initial_label') }} {{ number_format($account->opening_balance ?? 0, 2, ',', '.') }} MT</span>
+                            <span>{{ $account->branch?->name ?? __('finances.branch_default') }}</span>
                         </div>
 
                         @if(App\Helpers\PermissionHelper::userCan('manage_finances') || auth()->user()?->isAdmin() || auth()->user()?->isManager())
@@ -332,23 +332,23 @@
                                 <button type="button" 
                                         @click="openAdjustAccount({{ json_encode($account) }})" 
                                         class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-[11px] font-bold transition flex items-center gap-1"
-                                        title="Ajustar Saldo da Conta">
-                                    <i class="fa-solid fa-sliders text-xs text-amber-400"></i> Ajustar
+                                        :title="__('finances.adjust_balance_label')">
+                                    <i class="fa-solid fa-sliders text-xs text-amber-400"></i> {{ __('finances.btn_adjust') }}
                                 </button>
 
                                 <!-- Botão Editar -->
                                 <button type="button" 
                                         @click="openEditAccount({{ json_encode($account) }})" 
                                         class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-[11px] font-bold transition flex items-center gap-1"
-                                        title="Editar Conta">
-                                    <i class="fa-solid fa-pen-to-square text-xs text-blue-400"></i> Editar
+                                        :title="__('finances.edit_account_title')">
+                                    <i class="fa-solid fa-pen-to-square text-xs text-blue-400"></i> {{ __('finances.btn_edit') }}
                                 </button>
 
                                 <!-- Botão Apagar / Desativar -->
-                                <form method="POST" action="{{ route('finances.accounts.destroy', $account->id) }}" onsubmit="return confirm('Deseja realmente remover ou desativar a conta {{ addslashes($account->name) }}? Se houver histórico de transações, a conta será apenas desativada com segurança.');" class="inline">
+                                <form method="POST" action="{{ route('finances.accounts.destroy', $account->id) }}" onsubmit="return confirm('{{ __('finances.confirm_delete_prefix') }} {{ addslashes($account->name) }}{{ __('finances.confirm_delete_suffix') }}');" class="inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-800 flex items-center justify-center transition text-xs" title="Excluir ou Desativar Conta">
+                                    <button type="submit" class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-800 flex items-center justify-center transition text-xs" :title="__('finances.delete_account_title')">
                                         <i class="fa-solid fa-trash"></i>
                                     </button>
                                 </form>
@@ -359,7 +359,7 @@
             @empty
                 <div class="col-span-full py-8 text-center text-slate-500 bg-slate-950 rounded-2xl border border-slate-800">
                     <i class="fa-solid fa-vault text-2xl text-slate-600 mb-2"></i>
-                    <p class="text-xs">Nenhuma conta financeira registrada.</p>
+                    <p class="text-xs">{{ __('finances.accounts_empty') }}</p>
                 </div>
             @endforelse
         </div>
@@ -371,13 +371,13 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
             <div>
                 <h3 class="text-sm font-black font-heading text-white flex items-center gap-2">
-                    <i class="fa-solid fa-list-check text-slate-400"></i> Histórico de Movimentos & Extrato Auditado
+                    <i class="fa-solid fa-list-check text-slate-400"></i> {{ __('finances.ledger_title') }}
                 </h3>
-                <p class="text-xs text-slate-400">Registos de fluxo financeiro em tempo real com dupla entrada</p>
+                <p class="text-xs text-slate-400">{{ __('finances.ledger_subtitle') }}</p>
             </div>
 
             <button @click="filterOpen = !filterOpen" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition flex items-center gap-1.5 self-start sm:self-auto">
-                <i class="fa-solid fa-filter"></i> <span class="hidden sm:inline">Filtros</span>
+                <i class="fa-solid fa-filter"></i> <span class="hidden sm:inline">{{ __('finances.filters') }}</span>
             </button>
         </div>
 
@@ -385,7 +385,7 @@
         <div x-show="filterOpen" x-transition class="p-4 bg-slate-950 rounded-2xl border border-slate-800">
             <form method="GET" action="{{ route('finances.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Período de Datas</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">{{ __('finances.filter_period') }}</label>
                     <div class="grid grid-cols-2 gap-1.5">
                         <input type="date" name="date_from" value="{{ $filters['date_from'] ?? '' }}" class="px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-1 focus:ring-emerald-500">
                         <input type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}" class="px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-1 focus:ring-emerald-500">
@@ -393,30 +393,30 @@
                 </div>
 
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Conta & Direção</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">{{ __('finances.filter_account_direction') }}</label>
                     <div class="grid grid-cols-2 gap-1.5">
                         <select name="financial_account_id" class="px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-1 focus:ring-emerald-500">
-                            <option value="">Todas Contas</option>
+                            <option value="">{{ __('finances.filter_all_accounts') }}</option>
                             @foreach($accounts ?? [] as $acc)
                                 <option value="{{ $acc->id }}" @selected((string)($filters['financial_account_id'] ?? '') === (string)$acc->id)>{{ $acc->name }}</option>
                             @endforeach
                         </select>
                         <select name="direction" class="px-2.5 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-1 focus:ring-emerald-500">
-                            <option value="">Fluxo</option>
-                            <option value="in" @selected(($filters['direction'] ?? '') === 'in')>Entradas</option>
-                            <option value="out" @selected(($filters['direction'] ?? '') === 'out')>Saídas</option>
+                            <option value="">{{ __('finances.filter_flow') }}</option>
+                            <option value="in" @selected(($filters['direction'] ?? '') === 'in')>{{ __('finances.filter_in') }}</option>
+                            <option value="out" @selected(($filters['direction'] ?? '') === 'out')>{{ __('finances.filter_out') }}</option>
                         </select>
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Pesquisar Descrição</label>
-                    <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Procurar transação..." class="w-full px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-1 focus:ring-emerald-500">
+                    <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">{{ __('finances.filter_search') }}</label>
+                    <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="__('finances.filter_search_placeholder')" class="w-full px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-1 focus:ring-emerald-500">
                 </div>
 
                 <div class="flex items-end gap-2">
-                    <button type="submit" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition shadow-sm">Filtrar</button>
-                    <a href="{{ route('finances.index') }}" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl transition">Limpar</a>
+                    <button type="submit" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition shadow-sm">{{ __('finances.filter_submit') }}</button>
+                    <a href="{{ route('finances.index') }}" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl transition">{{ __('finances.filter_clear') }}</a>
                 </div>
             </form>
         </div>
@@ -425,14 +425,14 @@
             <table class="w-full text-left text-xs">
                 <thead>
                     <tr class="border-b border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
-                        <th class="pb-3">Data / Hora</th>
-                        <th class="pb-3">Descrição / Operação</th>
-                        <th class="pb-3">Conta Financeira</th>
-                        <th class="pb-3">Operador</th>
-                        <th class="pb-3">Fluxo</th>
-                        <th class="pb-3 text-right">Montante (MT)</th>
-                        <th class="pb-3 text-right">Saldo Após (MT)</th>
-                        <th class="pb-3 text-center">Ações</th>
+                        <th class="pb-3">{{ __('finances.col_datetime') }}</th>
+                        <th class="pb-3">{{ __('finances.col_description') }}</th>
+                        <th class="pb-3">{{ __('finances.col_account') }}</th>
+                        <th class="pb-3">{{ __('finances.col_operator') }}</th>
+                        <th class="pb-3">{{ __('finances.col_flow') }}</th>
+                        <th class="pb-3 text-right">{{ __('finances.col_amount') }}</th>
+                        <th class="pb-3 text-right">{{ __('finances.col_balance_after') }}</th>
+                        <th class="pb-3 text-center">{{ __('finances.col_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-800/60">
@@ -449,19 +449,19 @@
                                     {{ $tx->description }}
                                 </a>
                                 @if($tx->isReversed())
-                                    <span class="ml-2 px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">Revertida</span>
+                                    <span class="ml-2 px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">{{ __('finances.reversed') }}</span>
                                 @endif
                             </td>
                             <td class="py-3.5 text-slate-400 whitespace-nowrap">
-                                {{ $tx->account?->name ?? 'Caixa Principal' }}
+                                {{ $tx->account?->name ?? __('finances.account_fallback') }}
                             </td>
                             <td class="py-3.5 text-slate-400 whitespace-nowrap">
-                                {{ $tx->user?->name ?? 'Sistema' }}
+                                {{ $tx->user?->name ?? __('finances.user_system') }}
                             </td>
                             <td class="py-3.5 whitespace-nowrap">
                                 <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase {{ $isIn ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/10 text-rose-400 border border-rose-500/30' }}">
                                     <i class="fa-solid {{ $isIn ? 'fa-arrow-down-left mr-1' : 'fa-arrow-up-right mr-1' }}"></i>
-                                    {{ $isIn ? 'Entrada' : 'Saída' }}
+                                    {{ $isIn ? __('finances.flow_in') : __('finances.flow_out') }}
                                 </span>
                             </td>
                             <td class="py-3.5 text-right font-black font-mono whitespace-nowrap {{ $isIn ? 'text-emerald-400' : 'text-rose-400' }}">
@@ -471,7 +471,7 @@
                                 {{ number_format($tx->balance_after ?? 0, 2, ',', '.') }} MT
                             </td>
                             <td class="py-3.5 text-center whitespace-nowrap">
-                                <a href="{{ route('finances.transactions.show', $tx) }}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition" title="Ver Detalhes">
+                                <a href="{{ route('finances.transactions.show', $tx) }}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition" :title="__('finances.view_details')">
                                     <i class="fa-solid fa-eye text-xs"></i>
                                 </a>
                             </td>
@@ -480,7 +480,7 @@
                         <tr>
                             <td colspan="8" class="py-12 text-center text-slate-500">
                                 <i class="fa-solid fa-scale-balanced text-3xl mb-2 text-slate-600"></i>
-                                <p>Nenhuma transação financeira registada para o período selecionado.</p>
+                                <p>{{ __('finances.ledger_empty') }}</p>
                             </td>
                         </tr>
                     @endforelse
@@ -502,7 +502,7 @@
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                 <h3 class="text-base font-black text-white font-heading flex items-center gap-2">
                     <i class="fa-solid fa-university text-blue-400"></i>
-                    <span x-text="accountModalMode === 'create' ? 'Nova Conta Financeira' : 'Editar Conta Financeira'"></span>
+                    <span x-text="accountModalMode === 'create' ? '{{ __('finances.modal_new_account') }}' : '{{ __('finances.modal_edit_account') }}'"></span>
                 </h3>
                 <button type="button" @click="showAccountModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -514,24 +514,24 @@
                 </template>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Nome da Conta / Identificador *</label>
-                    <input type="text" name="name" x-model="accountFormData.name" required placeholder="Ex: BCI Principal, M-Pesa Caixa 1, Gaveta Balcão"
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.label_account_name') }}</label>
+                    <input type="text" name="name" x-model="accountFormData.name" required placeholder="__('finances.placeholder_account_name')"
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">Tipo de Conta *</label>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.label_account_type') }}</label>
                         <select name="type" x-model="accountFormData.type" required class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="cash">Caixa Físico</option>
-                            <option value="bank">Conta Bancária</option>
-                            <option value="mobile_money">Carteira Móvel (M-Pesa/e-Mola)</option>
-                            <option value="other">Outra</option>
+                            <option value="cash">{{ __('finances.opt_cash') }}</option>
+                            <option value="bank">{{ __('finances.opt_bank') }}</option>
+                            <option value="mobile_money">{{ __('finances.opt_mobile') }}</option>
+                            <option value="other">{{ __('finances.opt_other') }}</option>
                         </select>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">Saldo Inicial (MT) *</label>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.label_opening_balance') }}</label>
                         <input type="number" step="0.01" min="0" name="opening_balance" x-model="accountFormData.opening_balance" required placeholder="0.00"
                                class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-blue-500 font-mono">
                     </div>
@@ -539,9 +539,9 @@
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">Filial Vinculada</label>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.label_linked_branch') }}</label>
                         <select name="branch_id" x-model="accountFormData.branch_id" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="">Geral / Todas as Filiais</option>
+                            <option value="">{{ __('finances.opt_general_branch') }}</option>
                             @foreach($branches ?? [] as $b)
                                 <option value="{{ $b->id }}">{{ $b->name }}</option>
                             @endforeach
@@ -549,7 +549,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">Ordem de Exibição</label>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.label_sort_order') }}</label>
                         <input type="number" name="sort_order" x-model="accountFormData.sort_order" min="0" placeholder="0"
                                class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-blue-500 font-mono">
                     </div>
@@ -557,13 +557,13 @@
 
                 <div class="flex items-center gap-2 pt-1">
                     <input type="checkbox" id="account_is_active" name="is_active" value="1" x-model="accountFormData.is_active" class="rounded bg-slate-950 border-slate-800 text-blue-600 focus:ring-blue-500">
-                    <label for="account_is_active" class="text-xs text-slate-300 font-medium">Conta ativa para recebimentos e pagamentos</label>
+                    <label for="account_is_active" class="text-xs text-slate-300 font-medium">{{ __('finances.label_is_active') }}</label>
                 </div>
 
                 <div class="flex gap-3 pt-3">
-                    <button type="button" @click="showAccountModal = false" class="w-1/3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition">Cancelar</button>
+                    <button type="button" @click="showAccountModal = false" class="w-1/3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition">{{ __('finances.cancel') }}</button>
                     <button type="submit" class="w-2/3 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl text-xs shadow-md transition">
-                        <span x-text="accountModalMode === 'create' ? 'Criar Conta' : 'Salvar Alterações'"></span>
+                        <span x-text="accountModalMode === 'create' ? '{{ __('finances.btn_create_account') }}' : '{{ __('finances.btn_save_changes') }}'"></span>
                     </button>
                 </div>
             </form>
@@ -576,9 +576,9 @@
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div>
                     <h3 class="text-base font-black text-white font-heading flex items-center gap-2">
-                        <i class="fa-solid fa-sliders text-amber-400"></i> Ajustar Saldo da Conta
+                        <i class="fa-solid fa-sliders text-amber-400"></i> {{ __('finances.adjust_balance_label') }}
                     </h3>
-                    <p class="text-xs text-slate-400 mt-0.5">Conta: <strong class="text-white" x-text="adjustAccountData.name"></strong> (Saldo Atual: <span class="text-emerald-400 font-mono font-bold" x-text="adjustAccountData.current_balance"></span> MT)</p>
+                    <p class="text-xs text-slate-400 mt-0.5">{{ __('finances.account_label') }} <strong class="text-white" x-text="adjustAccountData.name"></strong> ({{ __('finances.current_balance_label') }} <span class="text-emerald-400 font-mono font-bold" x-text="adjustAccountData.current_balance"></span> MT)</p>
                 </div>
                 <button type="button" @click="showAdjustModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -586,37 +586,37 @@
             <form :action="adjustFormAction" method="POST" class="space-y-4">
                 @csrf
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Modo de Ajuste *</label>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.label_adjust_mode') }}</label>
                     <select name="mode" x-model="adjustFormData.mode" required class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-amber-500">
-                        <option value="add">Adicionar ao Saldo (+ Acréscimo)</option>
-                        <option value="remove">Subtrair do Saldo (- Redução)</option>
-                        <option value="set">Definir Saldo Exato (= Ajuste Total)</option>
+                        <option value="add">{{ __('finances.opt_adjust_add') }}</option>
+                        <option value="remove">{{ __('finances.opt_adjust_remove') }}</option>
+                        <option value="set">{{ __('finances.opt_adjust_set') }}</option>
                     </select>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">Montante (MT) *</label>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.amount_label') }}</label>
                         <input type="number" step="0.01" min="0.01" name="amount" x-model="adjustFormData.amount" required placeholder="0.00"
                                class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-amber-500 font-mono">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">Data do Ajuste *</label>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.label_adjust_date') }}</label>
                         <input type="date" name="transaction_date" x-model="adjustFormData.transaction_date" required
                                class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-amber-500">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Motivo / Justificativa do Ajuste</label>
-                    <textarea name="notes" x-model="adjustFormData.notes" rows="2" placeholder="Ex: Regularização após conferência física de caixa..."
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.label_adjust_notes') }}</label>
+                    <textarea name="notes" x-model="adjustFormData.notes" rows="2" placeholder="__('finances.placeholder_adjust_notes')"
                               class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-amber-500"></textarea>
                 </div>
 
                 <div class="flex gap-3 pt-2">
-                    <button type="button" @click="showAdjustModal = false" class="w-1/3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition">Cancelar</button>
-                    <button type="submit" class="w-2/3 py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs shadow-md transition">Confirmar Ajuste</button>
+                    <button type="button" @click="showAdjustModal = false" class="w-1/3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition">{{ __('finances.cancel') }}</button>
+                    <button type="submit" class="w-2/3 py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs shadow-md transition">{{ __('finances.btn_confirm_adjust') }}</button>
                 </div>
             </form>
         </div>
@@ -627,7 +627,7 @@
         <div @click.away="showTransactionModal = false" class="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                 <h3 class="text-base font-black text-white font-heading flex items-center gap-2">
-                    <i class="fa-solid fa-plus-circle text-emerald-400"></i> Novo Lançamento Financeiro Manual
+                    <i class="fa-solid fa-plus-circle text-emerald-400"></i> {{ __('finances.modal_new_transaction') }}
                 </h3>
                 <button type="button" @click="showTransactionModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -635,17 +635,17 @@
             <form action="{{ route('finances.transactions.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Conta Financeira *</label>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.label_tx_account') }}</label>
                     <select name="financial_account_id" required class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-emerald-500">
                         @foreach($accounts ?? [] as $acc)
-                            <option value="{{ $acc->id }}">{{ $acc->name }} (Saldo: {{ number_format($acc->current_balance, 2, ',', '.') }} MT)</option>
+                            <option value="{{ $acc->id }}">{{ $acc->name }} ({{ __('finances.balance_label') }} {{ number_format($acc->current_balance, 2, ',', '.') }} MT)</option>
                         @endforeach
                     </select>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">Tipo de Operação *</label>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.label_tx_type') }}</label>
                         <select name="type" required class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-emerald-500">
                             @foreach($manualTransactionTypes ?? [] as $key => $tInfo)
                                 <option value="{{ $key }}">{{ $tInfo['label'] }}</option>
@@ -654,33 +654,33 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 mb-1">Montante (MT) *</label>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.amount_label') }}</label>
                         <input type="number" step="0.01" name="amount" min="0.01" required placeholder="0.00"
                                class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-emerald-500 font-mono">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Data da Operação *</label>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.label_tx_date') }}</label>
                     <input type="date" name="transaction_date" value="{{ date('Y-m-d') }}" required
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Descrição / Justificativa *</label>
-                    <input type="text" name="description" required placeholder="Ex: Suprimento inicial de caixa, sangria ou despesa miúda"
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.label_tx_description') }}</label>
+                    <input type="text" name="description" required placeholder="__('finances.placeholder_tx_description')"
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Observações Internas (Opcional)</label>
-                    <textarea name="notes" rows="2" placeholder="Notas adicionais de auditoria..."
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('finances.label_tx_notes') }}</label>
+                    <textarea name="notes" rows="2" placeholder="__('finances.placeholder_tx_notes')"
                               class="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
                 </div>
 
                 <div class="flex gap-3 pt-2">
-                    <button type="button" @click="showTransactionModal = false" class="w-1/3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition">Cancelar</button>
-                    <button type="submit" class="w-2/3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow-md transition">Registar Lançamento</button>
+                    <button type="button" @click="showTransactionModal = false" class="w-1/3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition">{{ __('finances.cancel') }}</button>
+                    <button type="submit" class="w-2/3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow-md transition">{{ __('finances.btn_register_tx') }}</button>
                 </div>
             </form>
         </div>
