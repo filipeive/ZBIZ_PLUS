@@ -1,5 +1,6 @@
+@php app()->setLocale(tenant_document_locale($sale->tenant)); @endphp
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -55,8 +56,8 @@
 </head>
 <body>
     <div class="no-print">
-        <button class="btn-print" onclick="window.print()">🖨️ IMPRIMIR COMPROVANTE (80mm)</button>
-        <button class="btn-close" onclick="window.close()">✖ FECHAR JANELA</button>
+        <button class="btn-print" onclick="window.print()">🖨️ {{ __('sales.print.print_button') }}</button>
+        <button class="btn-close" onclick="window.close()">✖ {{ __('sales.print.close_window') }}</button>
     </div>
 
     <!-- Cabeçalho Oficial do Tenant -->
@@ -67,12 +68,12 @@
             </div>
         @endif
         <h2 style="margin: 0; font-size: 15px; font-weight: bold;">{{ $sale->tenant?->name ?? config('app.name', 'ZBIZ+') }}</h2>
-        <div style="font-size: 11px;">{{ $sale->branch?->name ?? 'Loja Principal' }}</div>
+        <div style="font-size: 11px;">{{ $sale->branch?->name ?? __('sales.show.main_store') }}</div>
         @if($sale->tenant?->nuit)
-            <div style="font-size: 11px;">NUIT: {{ $sale->tenant->nuit }}</div>
+            <div style="font-size: 11px;">{{ __('sales.show.nuit') }} {{ $sale->tenant->nuit }}</div>
         @endif
         @if($sale->branch?->phone)
-            <div style="font-size: 11px;">Tel: {{ $sale->branch->phone }}</div>
+            <div style="font-size: 11px;">{{ __('sales.print.tel') }} {{ $sale->branch->phone }}</div>
         @endif
         @if($sale->branch?->address)
             <div style="font-size: 10px; color: #333;">{{ $sale->branch->address }}</div>
@@ -82,16 +83,16 @@
     <div class="divider"></div>
 
     <!-- Dados do Documento Fiscal/Comercial -->
-    <div><strong>Doc:</strong> {{ $sale->official_invoice_title }}</div>
-    <div><strong>Nº:</strong> {{ $sale->invoice_number ?? ('#' . str_pad($sale->id, 6, '0', STR_PAD_LEFT)) }}</div>
-    <div><strong>Data:</strong> {{ $sale->sale_date ? $sale->sale_date->format('d/m/Y H:i') : $sale->created_at->format('d/m/Y H:i') }}</div>
-    <div><strong>Operador:</strong> {{ $sale->user?->name ?? 'Caixa' }}</div>
-    <div><strong>Cliente:</strong> {{ $sale->customer_display_name }}</div>
+    <div><strong>{{ __('sales.print.doc') }}</strong> {{ $sale->official_invoice_title }}</div>
+    <div><strong>{{ __('sales.print.num') }}</strong> {{ $sale->invoice_number ?? ('#' . str_pad($sale->id, 6, '0', STR_PAD_LEFT)) }}</div>
+    <div><strong>{{ __('sales.print.date') }}</strong> {{ $sale->sale_date ? $sale->sale_date->format('d/m/Y H:i') : $sale->created_at->format('d/m/Y H:i') }}</div>
+    <div><strong>{{ __('sales.print.operator') }}</strong> {{ $sale->user?->name ?? __('sales.print.cashier') }}</div>
+    <div><strong>{{ __('sales.print.customer') }}</strong> {{ $sale->customer_display_name }}</div>
     @if($sale->customer?->nuit || $sale->customer_nuit)
-        <div><strong>NUIT Cliente:</strong> {{ $sale->customer?->nuit ?? $sale->customer_nuit }}</div>
+        <div><strong>{{ __('sales.print.customer_nuit') }}</strong> {{ $sale->customer?->nuit ?? $sale->customer_nuit }}</div>
     @endif
     @if($sale->customer?->phone || $sale->customer_phone)
-        <div><strong>Telefone:</strong> {{ $sale->customer?->phone ?? $sale->customer_phone }}</div>
+        <div><strong>{{ __('sales.print.phone') }}</strong> {{ $sale->customer?->phone ?? $sale->customer_phone }}</div>
     @endif
 
     <div class="divider"></div>
@@ -100,15 +101,15 @@
     <table class="table">
         <thead>
             <tr>
-                <th style="text-align: left;">Item</th>
-                <th class="text-center">Qtd</th>
-                <th class="text-right">Total</th>
+                <th style="text-align: left;">{{ __('sales.print.th_item') }}</th>
+                <th class="text-center">{{ __('sales.create.modals.th_qty') }}</th>
+                <th class="text-right">{{ __('sales.print.th_total') }}</th>
             </tr>
         </thead>
         <tbody>
             @foreach($sale->items as $item)
                 <tr>
-                    <td colspan="3" style="font-weight: bold;">{{ $item->product_name ?? $item->product?->name ?? 'Artigo' }}</td>
+                    <td colspan="3" style="font-weight: bold;">{{ $item->product_name ?? $item->product?->name ?? __('sales.create.modals.th_article') }}</td>
                 </tr>
                 <tr>
                     <td>{{ number_format($item->unit_price, 2, ',', '.') }} MT</td>
@@ -118,7 +119,7 @@
                 @if($item->discount_amount > 0)
                 <tr>
                     <td colspan="3" style="font-size: 10px; color: #444;">
-                        Desc. Item: -{{ number_format($item->discount_amount, 2, ',', '.') }} MT
+                        {{ __('sales.print.item_discount') }} -{{ number_format($item->discount_amount, 2, ',', '.') }} MT
                     </td>
                 </tr>
                 @endif
@@ -131,35 +132,35 @@
     <!-- Totais e Discriminação de IVA -->
     <table class="table">
         <tr>
-            <td>Subtotal:</td>
+            <td>{{ __('sales.print.subtotal') }}</td>
             <td class="text-right">{{ number_format($sale->subtotal, 2, ',', '.') }} MT</td>
         </tr>
         @if($sale->discount_amount > 0)
         <tr>
-            <td>Desconto:</td>
+            <td>{{ __('sales.print.discount') }}</td>
             <td class="text-right">-{{ number_format($sale->discount_amount, 2, ',', '.') }} MT</td>
         </tr>
         @endif
 
         @if($sale->tax_amount > 0)
         <tr>
-            <td>IVA ({{ number_format($sale->tax_rate, 0) }}%):</td>
+            <td>{{ __('sales.print.vat') }} ({{ number_format($sale->tax_rate, 0) }}%):</td>
             <td class="text-right">{{ number_format($sale->tax_amount, 2, ',', '.') }} MT</td>
         </tr>
         @elseif($sale->tax_regime === 'exempt')
         <tr>
-            <td style="font-size: 10px;">Regime de IVA:</td>
-            <td class="text-right" style="font-size: 10px;">Isento (Artigo 9º do CIVA)</td>
+            <td style="font-size: 10px;">{{ __('sales.print.vat_regime') }}</td>
+            <td class="text-right" style="font-size: 10px;">{{ __('sales.print.vat_exempt') }}</td>
         </tr>
         @endif
 
         <tr style="font-size: 14px; font-weight: bold; border-top: 1px dashed #000;">
-            <td>TOTAL:</td>
+            <td>{{ __('sales.print.total_label') }}</td>
             <td class="text-right">{{ number_format($sale->total_amount, 2, ',', '.') }} MT</td>
         </tr>
 
         <tr>
-            <td>Pagamento ({{ $sale->formatted_payment_method }}):</td>
+            <td>{{ __('sales.print.payment') }} ({{ $sale->formatted_payment_method }}):</td>
             <td class="text-right">{{ number_format($sale->display_amount_paid, 2, ',', '.') }} MT</td>
         </tr>
 
@@ -168,18 +169,18 @@
                 $debtBalance = max(0, $sale->total_amount - $sale->display_amount_paid);
             @endphp
             <tr style="font-weight: bold; color: #b91c1c;">
-                <td>Saldo Devedor:</td>
+                <td>{{ __('sales.print.debt_balance') }}</td>
                 <td class="text-right">{{ number_format($debtBalance, 2, ',', '.') }} MT</td>
             </tr>
             @if($sale->due_date)
             <tr>
-                <td style="font-size: 10px;">Data Vencimento:</td>
+                <td style="font-size: 10px;">{{ __('sales.print.due_date') }}</td>
                 <td class="text-right" style="font-size: 10px;">{{ $sale->due_date->format('d/m/Y') }}</td>
             </tr>
             @endif
         @else
             <tr>
-                <td>Troco:</td>
+                <td>{{ __('sales.print.change') }}</td>
                 <td class="text-right">{{ number_format($sale->display_change_amount, 2, ',', '.') }} MT</td>
             </tr>
         @endif
@@ -188,12 +189,12 @@
     <div class="divider"></div>
 
     <div class="text-center" style="font-size: 10px; margin-top: 5px;">
-        <div>{{ $sale->tenant?->settings['receipt_footer'] ?? 'Obrigado pela preferência!' }}</div>
+        <div>{{ $sale->tenant?->settings['receipt_footer'] ?? __('sales.print.thanks') }}</div>
         <div style="font-size: 9px; color: #555; margin-top: 4px;">
-            Software certificado ZBIZ+ • Fdsmultiservices
+            {{ __('sales.print.certified') }} ZBIZ+ • Fdsmultiservices
         </div>
         <div style="font-size: 8px; color: #777; margin-top: 2px;">
-            Original para o Cliente • {{ now()->format('d/m/Y H:i:s') }}
+            {{ __('sales.print.original_customer') }} • {{ now()->format('d/m/Y H:i:s') }}
         </div>
     </div>
 
