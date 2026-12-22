@@ -1,8 +1,11 @@
+@php
+    app()->setLocale('pt');
+@endphp
 <!DOCTYPE html>
 <html lang="pt">
 <head>
     <meta charset="UTF-8">
-    <title>Apuramento de IVA - {{ $startDate->format('m/Y') }} - {{ $tenant?->name ?? 'ZBIZ' }}</title>
+    <title>{{ __('reports.tax_iva_pdf.doc_title_prefix') }} - {{ $startDate->format('m/Y') }} - {{ $tenant?->name ?? 'ZBIZ' }}</title>
     <style>
         @page {
             margin: 10mm 12mm 12mm 12mm;
@@ -157,21 +160,21 @@
                     @endif
                     <div class="company-name">{{ $tenant?->name ?? 'ZBIZ PLUS EMPRESA' }}</div>
                     <div class="company-info">
-                        <strong>NUIT:</strong> <span class="font-mono">{{ $tenant?->nuit ?? '999999999' }}</span><br>
-                        <strong>Endereço:</strong> {{ $tenant?->address ?? 'Moçambique' }}<br>
-                        <strong>Email / Tel:</strong> {{ $tenant?->email ?? '-' }} | {{ $tenant?->phone ?? '-' }}<br>
-                        <strong>Enquadramento:</strong> Regime Geral do IVA (CIVA - 16%)
+                        <strong>{{ __('reports.tax_iva_pdf.nuit_label') }}</strong> <span class="font-mono">{{ $tenant?->nuit ?? '999999999' }}</span><br>
+                        <strong>{{ __('reports.tax_iva_pdf.address_label') }}</strong> {{ $tenant?->address ?? 'Moçambique' }}<br>
+                        <strong>{{ __('reports.tax_iva_pdf.email_tel_label') }}</strong> {{ $tenant?->email ?? '-' }} | {{ $tenant?->phone ?? '-' }}<br>
+                        <strong>{{ __('reports.tax_iva_pdf.framework_label') }}</strong> {{ __('reports.tax_iva_pdf.framework_value') }}
                     </div>
                 </td>
                 <td style="width: 42%;">
                     <div class="doc-badge">
-                        <div class="doc-title">DECLARAÇÃO DE IVA</div>
-                        <div class="doc-subtitle">APURAMENTO PERIÓDICO • MODELO A</div>
+                        <div class="doc-title">{{ __('reports.tax_iva_pdf.doc_badge_title') }}</div>
+                        <div class="doc-subtitle">{{ __('reports.tax_iva_pdf.doc_badge_sub') }}</div>
                         <div style="font-size: 11px; font-weight: bold; margin-top: 5px;">
-                            MÊS: <span class="font-mono">{{ str_pad($month, 2, '0', STR_PAD_LEFT) }}/{{ $year }}</span>
+                            {{ __('reports.tax_iva_pdf.month_label') }} <span class="font-mono">{{ str_pad($month, 2, '0', STR_PAD_LEFT) }}/{{ $year }}</span>
                         </div>
                         <div style="font-size: 8.5px; color: #94a3b8; margin-top: 2px;">
-                            Período: {{ $startDate->format('d/m/Y') }} a {{ $endDate->format('d/m/Y') }}
+                            {{ __('reports.tax_iva_pdf.period_label') }} {{ $startDate->format('d/m/Y') }} {{ __('reports.tax_iva_pdf.date_sep') }} {{ $endDate->format('d/m/Y') }}
                         </div>
                     </div>
                 </td>
@@ -180,46 +183,46 @@
     </div>
 
     <!-- QUADRO I & II: DEMONSTRAÇÃO DO APURAMENTO FISCAL (CAMPOS DA AT) -->
-    <div class="section-title">I. Quadro Resumo de Apuramento do IVA (Modelo A - Autoridade Tributária)</div>
+    <div class="section-title">{{ __('reports.tax_iva_pdf.section1_title') }}</div>
     <table class="kpi-table" style="margin-bottom: 10px;">
         <tr style="background-color: #f8fafc;">
-            <th style="width: 50%; text-align: left; padding: 6px 8px; font-size: 9px; text-transform: uppercase;">Descrição da Rubrica Fiscal</th>
-            <th style="width: 15%; text-align: center; padding: 6px 8px; font-size: 9px; text-transform: uppercase;">Campo AT</th>
-            <th style="width: 15%; text-align: center; padding: 6px 8px; font-size: 9px; text-transform: uppercase;">Taxa</th>
-            <th style="width: 20%; text-align: right; padding: 6px 8px; font-size: 9px; text-transform: uppercase;">Montante (MT)</th>
+            <th style="width: 50%; text-align: left; padding: 6px 8px; font-size: 9px; text-transform: uppercase;">{{ __('reports.tax_iva_pdf.th_description') }}</th>
+            <th style="width: 15%; text-align: center; padding: 6px 8px; font-size: 9px; text-transform: uppercase;">{{ __('reports.tax_iva_pdf.th_field') }}</th>
+            <th style="width: 15%; text-align: center; padding: 6px 8px; font-size: 9px; text-transform: uppercase;">{{ __('reports.tax_iva_pdf.th_rate') }}</th>
+            <th style="width: 20%; text-align: right; padding: 6px 8px; font-size: 9px; text-transform: uppercase;">{{ __('reports.tax_iva_pdf.th_amount') }}</th>
         </tr>
         <tr>
-            <td>Volume Global de Negócios / Faturação Total</td>
+            <td>{{ __('reports.tax_iva_pdf.row_turnover') }}</td>
             <td class="text-center font-mono">C-00</td>
             <td class="text-center">-</td>
             <td class="text-right font-mono font-bold">{{ number_format($totalGrossRevenue, 2, ',', '.') }} MT</td>
         </tr>
         <tr>
-            <td>Transmissões de Bens e Serviços Isentos (Artigo 9º do CIVA)</td>
+            <td>{{ __('reports.tax_iva_pdf.row_exempt') }}</td>
             <td class="text-center font-mono">C-01</td>
             <td class="text-center font-mono">0%</td>
             <td class="text-right font-mono">{{ number_format($exemptSalesTotal, 2, ',', '.') }} MT</td>
         </tr>
         <tr>
-            <td>Base de Incidência Tributável à Taxa Normal</td>
+            <td>{{ __('reports.tax_iva_pdf.row_taxable_base') }}</td>
             <td class="text-center font-mono">C-03</td>
             <td class="text-center font-mono">16%</td>
             <td class="text-right font-mono">{{ number_format($taxableBase, 2, ',', '.') }} MT</td>
         </tr>
         <tr style="background-color: #f0fdf4;">
-            <td><strong>TOTAL DO IVA LIQUIDADO (Cobrado nas Vendas)</strong></td>
+            <td><strong>{{ __('reports.tax_iva_pdf.row_iva_liquidado') }}</strong></td>
             <td class="text-center font-mono font-bold">C-10</td>
             <td class="text-center font-mono font-bold">16%</td>
             <td class="text-right font-mono font-bold" style="color: #15803d;">{{ number_format($ivaLiquidado, 2, ',', '.') }} MT</td>
         </tr>
         <tr>
-            <td>Total de Aquisições / Despesas Documentadas do Período</td>
+            <td>{{ __('reports.tax_iva_pdf.row_acquisitions') }}</td>
             <td class="text-center font-mono">C-15</td>
             <td class="text-center">-</td>
             <td class="text-right font-mono">{{ number_format($deductibleExpenseTotal, 2, ',', '.') }} MT</td>
         </tr>
         <tr style="background-color: #faf5ff;">
-            <td><strong>TOTAL DO IVA DEDUTÍVEL (Suportado em Aquisições)</strong></td>
+            <td><strong>{{ __('reports.tax_iva_pdf.row_iva_dedutivel') }}</strong></td>
             <td class="text-center font-mono font-bold">C-20</td>
             <td class="text-center font-mono font-bold">16%</td>
             <td class="text-right font-mono font-bold" style="color: #7e22ce;">{{ number_format($ivaDedutivel, 2, ',', '.') }} MT</td>
@@ -233,10 +236,10 @@
             <tr>
                 <td style="width: 70%;">
                     <div style="font-size: 11px; font-weight: bold; text-transform: uppercase;">
-                        SALDO DEVEDOR: IMPOSTO A PAGAR AO ESTADO (CAMPO 30 / MODELO A)
+                        {{ __('reports.tax_iva_pdf.result_payable_title') }}
                     </div>
                     <div style="font-size: 8.5px; margin-top: 3px;">
-                        Montante exigível a pagar à Fazenda Pública / Autoridade Tributária de Moçambique até ao dia 15/20 do mês seguinte através da respetiva Guia DAR-B.
+                        {{ __('reports.tax_iva_pdf.result_payable_desc') }}
                     </div>
                 </td>
                 <td style="width: 30%; text-align: right;">
@@ -253,10 +256,10 @@
             <tr>
                 <td style="width: 70%;">
                     <div style="font-size: 11px; font-weight: bold; text-transform: uppercase;">
-                        SALDO CREDOR: CRÉDITO FISCAL A REPORTAR (CAMPO 31 / MODELO A)
+                        {{ __('reports.tax_iva_pdf.result_credit_title') }}
                     </div>
                     <div style="font-size: 8.5px; margin-top: 3px;">
-                        Excesso de imposto suportado dedutível a reportar para dedução em períodos fiscais subsequentes nos termos do Código do IVA.
+                        {{ __('reports.tax_iva_pdf.result_credit_desc') }}
                     </div>
                 </td>
                 <td style="width: 30%; text-align: right;">
@@ -269,22 +272,22 @@
     </div>
     @else
     <div class="result-box" style="background-color: #f1f5f9; border: 1px solid #94a3b8;">
-        <strong>SALDO NULO:</strong> Não há valor a pagar nem crédito a reportar para o período fiscal.
+        <strong>{{ __('reports.tax_iva_pdf.result_zero_title') }}</strong> {{ __('reports.tax_iva_pdf.result_zero_desc') }}
     </div>
     @endif
 
     <!-- QUADRO IV: RELAÇÃO DE DOCUMENTOS FISCAIS EMITIDOS (AMOSTRA / RESUMO) -->
-    <div class="section-title">II. Relação de Faturas e Vendas Emitidas no Período (IVA Liquidado)</div>
+    <div class="section-title">{{ __('reports.tax_iva_pdf.section2_title') }}</div>
     <table class="table-data">
         <thead>
             <tr>
-                <th style="width: 13%;">Data</th>
-                <th style="width: 15%;">Documento</th>
-                <th style="width: 28%;">Cliente / Entidade</th>
-                <th style="width: 12%;">NUIT</th>
-                <th style="width: 10%; text-align: center;">Regime</th>
-                <th style="width: 11%; text-align: right;">Base</th>
-                <th style="width: 11%; text-align: right;">IVA (MT)</th>
+                <th style="width: 13%;">{{ __('reports.tax_iva_pdf.th_date') }}</th>
+                <th style="width: 15%;">{{ __('reports.tax_iva_pdf.th_document') }}</th>
+                <th style="width: 28%;">{{ __('reports.tax_iva_pdf.th_customer_entity') }}</th>
+                <th style="width: 12%;">{{ __('reports.tax_iva_pdf.th_nuit') }}</th>
+                <th style="width: 10%; text-align: center;">{{ __('reports.tax_iva_pdf.th_regime') }}</th>
+                <th style="width: 11%; text-align: right;">{{ __('reports.tax_iva_pdf.th_base') }}</th>
+                <th style="width: 11%; text-align: right;">{{ __('reports.tax_iva_pdf.th_iva_mt') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -297,15 +300,15 @@
                 <tr>
                     <td class="font-mono">{{ $sale->created_at->format('d/m/Y') }}</td>
                     <td class="font-mono font-bold">{{ $sale->invoice_number ?? ('VD#' . $sale->id) }}</td>
-                    <td>{{ Str::limit($sale->customer_name ?? 'Consumidor Final', 24) }}</td>
+                    <td>{{ Str::limit($sale->customer_name ?? __('reports.tax_iva_pdf.consumer_final'), 24) }}</td>
                     <td class="font-mono">{{ $sale->customer_nuit ?? '-' }}</td>
-                    <td class="text-center">{{ $isExempt ? 'Isento' : '16%' }}</td>
+                    <td class="text-center">{{ $isExempt ? __('reports.tax_iva_pdf.regime_exempt') : '16%' }}</td>
                     <td class="text-right font-mono">{{ number_format($calcBase, 2, ',', '.') }}</td>
                     <td class="text-right font-mono font-bold">{{ number_format($taxAmount, 2, ',', '.') }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="text-center" style="padding: 10px; color: #64748b;">Sem faturas registadas no período.</td>
+                    <td colspan="7" class="text-center" style="padding: 10px; color: #64748b;">{{ __('reports.tax_iva_pdf.empty_sales') }}</td>
                 </tr>
             @endforelse
         </tbody>
@@ -313,7 +316,7 @@
 
     @if($sales->count() > 25)
     <div style="font-size: 8px; color: #64748b; margin-top: -4px; margin-bottom: 10px;">
-        * Apresentadas 25 de {{ $sales->count() }} faturas emitidas. Os totais refletem o apuramento integral de todos os documentos.
+        {{ __('reports.tax_iva_pdf.sample_note_prefix') }} {{ $sales->count() }} {{ __('reports.tax_iva_pdf.sample_note_suffix') }}
     </div>
     @endif
 
@@ -322,21 +325,21 @@
         <tr>
             <td style="width: 50%; vertical-align: top;">
                 <div class="signature-box">
-                    <strong>TÉCNICO DE CONTAS / CONTABILISTA CERTIFICADO</strong><br>
-                    <span style="font-size: 8px; color: #64748b;">Assinatura & N.º da Ordem dos Contabilistas</span>
+                    <strong>{{ __('reports.tax_iva_pdf.sig_accountant') }}</strong><br>
+                    <span style="font-size: 8px; color: #64748b;">{{ __('reports.tax_iva_pdf.sig_accountant_sub') }}</span>
                 </div>
             </td>
             <td style="width: 50%; vertical-align: top;">
                 <div class="signature-box">
-                    <strong>GERÊNCIA / TITULAR DO SUJEITO PASSIVO</strong><br>
-                    <span style="font-size: 8px; color: #64748b;">Assinatura & Carimbo Oficial</span>
+                    <strong>{{ __('reports.tax_iva_pdf.sig_management') }}</strong><br>
+                    <span style="font-size: 8px; color: #64748b;">{{ __('reports.tax_iva_pdf.sig_management_sub') }}</span>
                 </div>
             </td>
         </tr>
     </table>
 
     <div class="footer-note">
-        Documento extraído através do ZBIZ+ ERP em {{ now()->format('d/m/Y H:i:s') }} • Conforme o Código do Imposto sobre o Valor Acrescentado (CIVA) da República de Moçambique.
+        {{ __('reports.tax_iva_pdf.footer_prefix') }} {{ now()->format('d/m/Y H:i:s') }} {{ __('reports.tax_iva_pdf.footer_suffix') }}
     </div>
 
 </body>
