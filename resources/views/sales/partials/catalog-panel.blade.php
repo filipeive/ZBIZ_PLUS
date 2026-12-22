@@ -14,10 +14,10 @@
                 </span>
                 <div>
                     <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight">
-                        Catálogo de Artigos
+                        {{ __('sales.create.catalog.title') }}
                     </h2>
                     <span class="text-[11px] text-slate-500 dark:text-slate-400">
-                        <strong id="products-count" class="text-slate-700 dark:text-slate-200">{{ $products->count() }}</strong> disponíveis
+                        <strong id="products-count" class="text-slate-700 dark:text-slate-200">{{ $products->count() }}</strong> {{ __('sales.create.catalog.available') }}
                     </span>
                 </div>
             </div>
@@ -26,9 +26,9 @@
                 {{-- Seletor de Categoria --}}
                 @if($categories->count() > 0)
                     <select id="category-filter"
-                            aria-label="Filtrar por categoria"
+                            aria-label="{{ __('sales.create.catalog.filter_aria') }}"
                             class="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 transition sm:w-44">
-                        <option value="">Todas Categorias</option>
+                        <option value="">{{ __('sales.create.catalog.all_categories') }}</option>
                         @foreach($categories as $cat)
                             <option value="{{ $cat->id }}">{{ $cat->name }}</option>
                         @endforeach
@@ -40,12 +40,12 @@
                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                     <input type="text" 
                            id="product-search" 
-                           placeholder="Pesquisar nome ou código (F2)..." 
+                           placeholder="{{ __('sales.create.catalog.search_ph') }}" 
                            autocomplete="off"
                            class="w-full pl-8 pr-8 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 transition">
                     <button type="button" 
                             id="clear-search" 
-                            title="Limpar pesquisa"
+                            title="{{ __('sales.create.catalog.clear_search') }}"
                             class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs cursor-pointer" 
                             style="display: none;">
                         <i class="fa-solid fa-xmark"></i>
@@ -60,32 +60,32 @@
                     class="filter-option active px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer border border-transparent"
                     data-filter="all">
                 <i class="fa-solid fa-border-all text-[11px]"></i>
-                <span>Todos ({{ $totalCount }})</span>
+                <span>{{ __('sales.create.catalog.tab_all') }} ({{ $totalCount }})</span>
             </button>
             <button type="button" 
                     class="filter-option px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-800"
                     data-filter="product">
                 <i class="fa-solid fa-box text-[11px] text-emerald-500"></i>
-                <span>Produtos ({{ $productsCount }})</span>
+                <span>{{ __('sales.create.catalog.tab_products') }} ({{ $productsCount }})</span>
             </button>
             <button type="button" 
                     class="filter-option px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-800"
                     data-filter="service">
                 <i class="fa-solid fa-wrench text-[11px] text-teal-500"></i>
-                <span>Serviços ({{ $servicesCount }})</span>
+                <span>{{ __('sales.create.catalog.tab_services') }} ({{ $servicesCount }})</span>
             </button>
             <button type="button" 
                     class="filter-option px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/40"
                     data-filter="low-stock">
                 <i class="fa-solid fa-triangle-exclamation text-[11px]"></i>
-                <span>Stock Baixo ({{ $lowStockCount }})</span>
+                <span>{{ __('sales.create.catalog.tab_low_stock') }} ({{ $lowStockCount }})</span>
             </button>
             @if($promoCount > 0)
                 <button type="button" 
                         class="filter-option px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200/60 dark:border-rose-900/40"
                         data-filter="promo">
                     <i class="fa-solid fa-fire text-[11px]"></i>
-                    <span>Promoções ({{ $promoCount }})</span>
+                    <span>{{ __('sales.create.catalog.tab_promo') }} ({{ $promoCount }})</span>
                 </button>
             @endif
         </div>
@@ -157,7 +157,7 @@
                                             @if ($product->type === 'product')
                                                 @if ($isOutOfStock)
                                                     <span class="px-2 py-0.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 inline-flex items-center gap-1">
-                                                        <i class="fa-solid fa-circle-xmark"></i>Esgotado
+                                                        <i class="fa-solid fa-circle-xmark"></i>{{ __('sales.create.catalog.stock_out') }}
                                                     </span>
                                                 @elseif ($isLowStock)
                                                     <span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 inline-flex items-center gap-1">
@@ -170,7 +170,7 @@
                                                 @endif
                                             @else
                                                 <span class="px-2 py-0.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-900/60 inline-flex items-center gap-1">
-                                                    <i class="fa-solid fa-bell-concierge"></i>Serviço
+                                                    <i class="fa-solid fa-bell-concierge"></i>{{ __('sales.create.catalog.stock_service') }}
                                                 </span>
                                             @endif
                                         </div>
@@ -217,7 +217,7 @@
                                         data-stock="{{ $product->stock_quantity }}"
                                         {{ $isOutOfStock ? 'disabled' : '' }}>
                                     <i class="fa-solid {{ $isOutOfStock ? 'fa-ban' : 'fa-plus' }} text-[10px]"></i>
-                                    <span>{{ $isOutOfStock ? 'Indisponível' : 'Adicionar' }}</span>
+                                    <span>{{ $isOutOfStock ? __('sales.create.catalog.unavailable') : __('sales.create.catalog.add') }}</span>
                                 </button>
                             </div>
 
@@ -231,11 +231,11 @@
                 <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3 text-lg">
                     <i class="fa-solid fa-magnifying-glass"></i>
                 </div>
-                <h4 class="text-sm font-bold text-slate-700 dark:text-slate-200">Nenhum artigo encontrado</h4>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">Verifique os termos de pesquisa ou limpe os filtros selecionados.</p>
+                <h4 class="text-sm font-bold text-slate-700 dark:text-slate-200">{{ __('sales.create.catalog.empty_title') }}</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">{{ __('sales.create.catalog.empty_desc') }}</p>
                 <button type="button" onclick="clearAllFilters()" class="px-4 py-2 bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/60 text-sky-600 dark:text-sky-400 text-xs font-bold rounded-xl transition inline-flex items-center gap-2 cursor-pointer">
                     <i class="fa-solid fa-rotate-left"></i>
-                    <span>Repor Todos os Filtros</span>
+                    <span>{{ __('sales.create.catalog.reset_filters') }}</span>
                 </button>
             </div>
         </div>
@@ -243,22 +243,22 @@
         {{-- Rodapé com Estatísticas de Filtragem --}}
         <div class="px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-around text-center">
             <div>
-                <span class="block text-[10px] uppercase font-bold text-slate-400">Visíveis</span>
+                <span class="block text-[10px] uppercase font-bold text-slate-400">{{ __('sales.create.catalog.footer_visible') }}</span>
                 <strong class="text-slate-800 dark:text-slate-200 tabular-nums" id="stats-total">{{ $products->count() }}</strong>
             </div>
             <div class="h-5 w-px bg-slate-200 dark:bg-slate-800"></div>
             <div>
-                <span class="block text-[10px] uppercase font-bold text-slate-400">Produtos</span>
+                <span class="block text-[10px] uppercase font-bold text-slate-400">{{ __('sales.create.catalog.footer_products') }}</span>
                 <strong class="text-slate-800 dark:text-slate-200 tabular-nums" id="stats-products">{{ $productsCount }}</strong>
             </div>
             <div class="h-5 w-px bg-slate-200 dark:bg-slate-800"></div>
             <div>
-                <span class="block text-[10px] uppercase font-bold text-slate-400">Serviços</span>
+                <span class="block text-[10px] uppercase font-bold text-slate-400">{{ __('sales.create.catalog.footer_services') }}</span>
                 <strong class="text-slate-800 dark:text-slate-200 tabular-nums" id="stats-services">{{ $servicesCount }}</strong>
             </div>
             <div class="h-5 w-px bg-slate-200 dark:bg-slate-800"></div>
             <div>
-                <span class="block text-[10px] uppercase font-bold text-amber-500">Stock Baixo</span>
+                <span class="block text-[10px] uppercase font-bold text-amber-500">{{ __('sales.create.catalog.footer_low_stock') }}</span>
                 <strong class="text-amber-600 dark:text-amber-400 tabular-nums" id="stats-low-stock">{{ $lowStockCount }}</strong>
             </div>
         </div>
