@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Categorias')
-@section('page-title', 'Gestão de Categorias')
+@section('title', __('categories.index.title'))
+@section('page-title', __('categories.index.page_title'))
 
 @php
     $theme = tenant_theme();
@@ -12,38 +12,38 @@
 
     $availableIcons = [
         // Comidas & Restauração
-        'fa-utensils' => 'Prato Principal / Geral',
-        'fa-burger' => 'Hambúrgueres / Fast Food',
-        'fa-pizza-slice' => 'Pizzas',
-        'fa-bowl-food' => 'Sopas / Massas / Refeições',
-        'fa-drumstick-bite' => 'Carnes / Grelhados / Churrasco',
-        'fa-fish' => 'Peixe & Marisco',
-        'fa-bread-slice' => 'Pães / Entradas / Petiscos',
-        'fa-ice-cream' => 'Gelados / Sobremesas',
-        'fa-cake-candles' => 'Bolos / Pastelaria',
-        'fa-carrot' => 'Saladas / Vegetariano',
+        'fa-utensils' => __('categories.index.icons.fa-utensils'),
+        'fa-burger' => __('categories.index.icons.fa-burger'),
+        'fa-pizza-slice' => __('categories.index.icons.fa-pizza-slice'),
+        'fa-bowl-food' => __('categories.index.icons.fa-bowl-food'),
+        'fa-drumstick-bite' => __('categories.index.icons.fa-drumstick-bite'),
+        'fa-fish' => __('categories.index.icons.fa-fish'),
+        'fa-bread-slice' => __('categories.index.icons.fa-bread-slice'),
+        'fa-ice-cream' => __('categories.index.icons.fa-ice-cream'),
+        'fa-cake-candles' => __('categories.index.icons.fa-cake-candles'),
+        'fa-carrot' => __('categories.index.icons.fa-carrot'),
         
         // Bebidas & Bar
-        'fa-bottle-water' => 'Água / Refrigerantes',
-        'fa-glass-water' => 'Sumos / Refrescos',
-        'fa-mug-hot' => 'Cafés / Chás / Pequeno Almoço',
-        'fa-beer-mug-empty' => 'Cervejas / Fino',
-        'fa-wine-glass' => 'Vinhos / Garrafeira',
-        'fa-martini-glass-citrus' => 'Cocktails / Destilados',
+        'fa-bottle-water' => __('categories.index.icons.fa-bottle-water'),
+        'fa-glass-water' => __('categories.index.icons.fa-glass-water'),
+        'fa-mug-hot' => __('categories.index.icons.fa-mug-hot'),
+        'fa-beer-mug-empty' => __('categories.index.icons.fa-beer-mug-empty'),
+        'fa-wine-glass' => __('categories.index.icons.fa-wine-glass'),
+        'fa-martini-glass-citrus' => __('categories.index.icons.fa-martini-glass-citrus'),
 
         // Outros Setores
-        'fa-tag' => 'Etiqueta Geral',
-        'fa-box' => 'Caixa / Mercadoria',
-        'fa-pills' => 'Medicamentos / Saúde',
-        'fa-mobile-screen' => 'Eletrónicos / Telemóveis',
-        'fa-laptop' => 'Informática / Tech',
-        'fa-shirt' => 'Vestuário / Moda',
-        'fa-screwdriver-wrench' => 'Serviços / Manutenção',
-        'fa-cart-shopping' => 'Vendas / Mercado',
-        'fa-scissors' => 'Estética / Salão',
-        'fa-car' => 'Oficina / Automóvel',
-        'fa-store' => 'Loja / Comércio',
-        'fa-print' => 'Gráfica / Impressão',
+        'fa-tag' => __('categories.index.icons.fa-tag'),
+        'fa-box' => __('categories.index.icons.fa-box'),
+        'fa-pills' => __('categories.index.icons.fa-pills'),
+        'fa-mobile-screen' => __('categories.index.icons.fa-mobile-screen'),
+        'fa-laptop' => __('categories.index.icons.fa-laptop'),
+        'fa-shirt' => __('categories.index.icons.fa-shirt'),
+        'fa-screwdriver-wrench' => __('categories.index.icons.fa-screwdriver-wrench'),
+        'fa-cart-shopping' => __('categories.index.icons.fa-cart-shopping'),
+        'fa-scissors' => __('categories.index.icons.fa-scissors'),
+        'fa-car' => __('categories.index.icons.fa-car'),
+        'fa-store' => __('categories.index.icons.fa-store'),
+        'fa-print' => __('categories.index.icons.fa-print'),
     ];
 @endphp
 
@@ -73,8 +73,8 @@
     
     <!-- Page Header D1/D2 -->
     <x-ui.page-header 
-        title="Categorias de Produtos & Serviços" 
-        subtitle="Organize o seu catálogo para busca ágil, agrupamento e filtragem no POS de Vendas."
+        :title="__('categories.index.header')" 
+        :subtitle="__('categories.index.subtitle')"
     >
         <x-slot:actions>
             <!-- View Switcher -->
@@ -83,22 +83,22 @@
                         @click="viewMode = 'grid'; localStorage.setItem('preferredView_categories', 'grid')" 
                         :class="viewMode === 'grid' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" 
                         class="px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5"
-                        title="Modo Grelha">
+                        :title="__('categories.index.view_grid_title')">
                     <i class="fa-solid fa-border-all text-[11px]"></i>
-                    <span class="hidden sm:inline">Grelha</span>
+                    <span class="hidden sm:inline">{{ __('categories.index.view_grid') }}</span>
                 </button>
                 <button type="button"
                         @click="viewMode = 'table'; localStorage.setItem('preferredView_categories', 'table')" 
                         :class="viewMode === 'table' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" 
                         class="px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5"
-                        title="Modo Tabela">
+                        :title="__('categories.index.view_table_title')">
                     <i class="fa-solid fa-list text-[11px]"></i>
-                    <span class="hidden sm:inline">Tabela</span>
+                    <span class="hidden sm:inline">{{ __('categories.index.view_table') }}</span>
                 </button>
             </div>
 
             <!-- Botão Nova Categoria -->
-            <button type="button" @click="editMode = false; categoryName = ''; categoryDesc = ''; categoryIcon = 'fa-tag'; categoryActive = true; showModal = true" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center gap-2 active:scale-95" title="Nova Categoria"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Nova Categoria</span></button>
+            <button type="button" @click="editMode = false; categoryName = ''; categoryDesc = ''; categoryIcon = 'fa-tag'; categoryActive = true; showModal = true" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center gap-2 active:scale-95" :title="__('categories.index.new_category_title')"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">{{ __('categories.index.new_category') }}</span></button>
         </x-slot:actions>
     </x-ui.page-header>
 
@@ -107,13 +107,13 @@
         <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
                 <i class="fa-solid fa-chart-simple text-emerald-500"></i>
-                Indicadores de Catálogo
+                {{ __('categories.index.indicators') }}
             </span>
             <button type="button"
                     @click="toggleMetrics()"
                     class="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm transition flex items-center gap-1.5">
                 <i class="fa-solid text-[10px]" :class="metricsCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
-                <span x-text="metricsCollapsed ? 'Ver Métricas' : 'Ocultar Métricas'"></span>
+                <span x-text="metricsCollapsed ? '{{ __('categories.index.show_metrics') }}' : '{{ __('categories.index.hide_metrics') }}'"></span>
             </button>
         </div>
 
@@ -124,22 +124,22 @@
              x-transition:enter-end="opacity-100 translate-y-0"
              class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm flex items-center justify-between flex-wrap gap-3 text-xs">
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Total Categorias:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('categories.index.compact_total') }}</span>
                 <span class="font-bold font-mono text-slate-800 dark:text-slate-200">{{ $totalCats }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Ativas:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('categories.index.compact_active') }}</span>
                 <span class="font-bold font-mono text-emerald-600 dark:text-emerald-400">{{ $activeCats }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Inativas:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('categories.index.compact_inactive') }}</span>
                 <span class="font-bold font-mono text-amber-600 dark:text-amber-400">{{ $inactiveCats }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Artigos Vinculados:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('categories.index.compact_products') }}</span>
                 <span class="font-bold font-mono text-teal-600 dark:text-teal-400">{{ $totalProducts }}</span>
             </div>
         </div>
@@ -152,35 +152,35 @@
              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             
             <x-ui.stat-card 
-                label="Total de Categorias" 
+                :label="__('categories.index.stat_total')" 
                 value="{{ $totalCats }}"
                 icon="fa-solid fa-tags"
                 color="sky"
-                description="Grupos cadastrados no sistema"
+                :description="__('categories.index.stat_total_desc')"
             />
 
             <x-ui.stat-card 
-                label="Categorias Ativas" 
+                :label="__('categories.index.stat_active')" 
                 value="{{ $activeCats }}"
                 icon="fa-solid fa-circle-check"
                 color="emerald"
-                description="Disponíveis no ecrã de vendas"
+                :description="__('categories.index.stat_active_desc')"
             />
 
             <x-ui.stat-card 
-                label="Categorias Inativas" 
+                :label="__('categories.index.stat_inactive')" 
                 value="{{ $inactiveCats }}"
                 icon="fa-solid fa-eye-slash"
                 color="amber"
-                description="Ocultas temporariamente do POS"
+                :description="__('categories.index.stat_inactive_desc')"
             />
 
             <x-ui.stat-card 
-                label="Artigos Categorizados" 
+                :label="__('categories.index.stat_products')" 
                 value="{{ $totalProducts }}"
                 icon="fa-solid fa-boxes-stacked"
                 color="teal"
-                description="Produtos e serviços agrupados"
+                :description="__('categories.index.stat_products_desc')"
             />
         </div>
     </div>
@@ -193,7 +193,7 @@
             </span>
             <input type="text" 
                    x-model="searchFilter" 
-                   placeholder="Pesquisar categoria por nome ou descrição..."
+                   placeholder="{{ __('categories.index.search_ph') }}"
                    class="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none transition">
         </div>
     </div>
@@ -210,7 +210,7 @@
                             <i class="fa-solid {{ $category->icon ?? 'fa-tag' }}"></i>
                         </div>
                         <x-ui.badge variant="{{ $category->is_active ? 'success' : 'neutral' }}" size="sm">
-                            {{ $category->is_active ? 'Ativa' : 'Inativa' }}
+                            {{ $category->is_active ? __('categories.index.badge_active') : __('categories.index.badge_inactive') }}
                         </x-ui.badge>
                     </div>
 
@@ -219,30 +219,30 @@
                         {{ $category->name }}
                     </h3>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">
-                        {{ $category->description ?? 'Sem descrição adicional.' }}
+                        {{ $category->description ?? __('categories.index.no_description') }}
                     </p>
                 </div>
 
                 <!-- Card Bottom -->
                 <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
                     <span class="text-xs font-mono font-bold text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-200/60 dark:border-slate-800">
-                        {{ $category->products_count ?? 0 }} produto(s)
+                        {{ $category->products_count ?? 0 }} {{ __('categories.index.products_suffix') }}
                     </span>
 
                     <div class="flex items-center gap-1.5">
                         <button type="button"
                                 @click="editMode = true; categoryId = {{ $category->id }}; categoryName = '{{ addslashes($category->name) }}'; categoryDesc = '{{ addslashes($category->description ?? '') }}'; categoryIcon = '{{ $category->icon ?? 'fa-tag' }}'; categoryActive = {{ $category->is_active ? 'true' : 'false' }}; showModal = true"
                                 class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition" 
-                                title="Editar">
+                                :title="__('categories.index.edit')">
                             <i class="fa-solid fa-pen-to-square text-xs"></i>
                         </button>
                         
-                        <form method="POST" action="{{ route('categories.destroy', $category->id) }}" onsubmit="return confirm('Tem certeza que deseja apagar esta categoria?');" class="inline">
+                        <form method="POST" action="{{ route('categories.destroy', $category->id) }}" onsubmit="return confirm('{{ __('categories.index.delete_confirm') }}');" class="inline">
                             @csrf
                             @method('DELETE')
                             <button type="submit" 
                                     class="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center transition" 
-                                    title="Apagar">
+                                    :title="__('categories.index.delete')">
                                 <i class="fa-solid fa-trash text-xs"></i>
                             </button>
                         </form>
@@ -252,15 +252,15 @@
         @empty
             <div class="col-span-full">
                 <x-ui.empty-state 
-                    title="Nenhuma categoria registada"
-                    description="Crie categorias para organizar o seu catálogo de produtos e serviços."
+                    :title="__('categories.index.empty_title')"
+                    :description="__('categories.index.empty_desc_grid')"
                     icon="fa-solid fa-tags"
                 >
                     <x-slot:actions>
                         <button type="button"
                                 @click="editMode = false; categoryName = ''; categoryDesc = ''; categoryIcon = 'fa-tag'; categoryActive = true; showModal = true"
                                 class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition">
-                            Criar Nova Categoria
+                            {{ __('categories.index.empty_cta') }}
                         </button>
                     </x-slot:actions>
                 </x-ui.empty-state>
@@ -274,11 +274,11 @@
             <x-ui.table wrapperClass="border-0 rounded-none">
                 <thead>
                     <tr class="bg-slate-50/80 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-[10px] tracking-wider font-bold">
-                        <th class="py-3.5 px-4">Ícone & Categoria</th>
-                        <th class="py-3.5 px-4">Descrição</th>
-                        <th class="py-3.5 px-4 text-center">Artigos Cadastrados</th>
-                        <th class="py-3.5 px-4 text-center">Estado</th>
-                        <th class="py-3.5 px-4 text-right">Ações</th>
+                        <th class="py-3.5 px-4">{{ __('categories.index.th_category') }}</th>
+                        <th class="py-3.5 px-4">{{ __('categories.index.th_description') }}</th>
+                        <th class="py-3.5 px-4 text-center">{{ __('categories.index.th_products') }}</th>
+                        <th class="py-3.5 px-4 text-center">{{ __('categories.index.th_status') }}</th>
+                        <th class="py-3.5 px-4 text-right">{{ __('categories.index.th_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -301,7 +301,7 @@
                             </td>
                             <td class="py-3.5 px-4 text-center">
                                 <x-ui.badge variant="{{ $category->is_active ? 'success' : 'neutral' }}" size="sm">
-                                    {{ $category->is_active ? 'Ativa' : 'Inativa' }}
+                                    {{ $category->is_active ? __('categories.index.badge_active') : __('categories.index.badge_inactive') }}
                                 </x-ui.badge>
                             </td>
                             <td class="py-3.5 px-4 text-right">
@@ -309,16 +309,16 @@
                                     <button type="button"
                                             @click="editMode = true; categoryId = {{ $category->id }}; categoryName = '{{ addslashes($category->name) }}'; categoryDesc = '{{ addslashes($category->description ?? '') }}'; categoryIcon = '{{ $category->icon ?? 'fa-tag' }}'; categoryActive = {{ $category->is_active ? 'true' : 'false' }}; showModal = true"
                                             class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition" 
-                                            title="Editar">
+                                            :title="__('categories.index.edit')">
                                         <i class="fa-solid fa-pen-to-square text-xs"></i>
                                     </button>
                                     
-                                    <form method="POST" action="{{ route('categories.destroy', $category->id) }}" onsubmit="return confirm('Tem certeza que deseja apagar esta categoria?');" class="inline">
+                                    <form method="POST" action="{{ route('categories.destroy', $category->id) }}" onsubmit="return confirm('{{ __('categories.index.delete_confirm') }}');" class="inline">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" 
                                                 class="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center transition" 
-                                                title="Apagar">
+                                                :title="__('categories.index.delete')">
                                             <i class="fa-solid fa-trash text-xs"></i>
                                         </button>
                                     </form>
@@ -329,8 +329,8 @@
                         <tr>
                             <td colspan="5" class="p-8">
                                 <x-ui.empty-state 
-                                    title="Nenhuma categoria registada"
-                                    description="Não existem categorias disponíveis no momento."
+                                    :title="__('categories.index.empty_title')"
+                                    :description="__('categories.index.empty_desc_table')"
                                     icon="fa-solid fa-tags"
                                 />
                             </td>
@@ -363,7 +363,7 @@
                     <div class="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-bold">
                         <i class="fa-solid fa-tag"></i>
                     </div>
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-white font-heading" x-text="editMode ? 'Editar Categoria' : 'Nova Categoria'"></h3>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white font-heading" x-text="editMode ? '{{ __('categories.index.modal_edit') }}' : '{{ __('categories.index.modal_new') }}'"></h3>
                 </div>
                 <button type="button" @click="showModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white transition">
                     <i class="fa-solid fa-xmark text-sm"></i>
@@ -381,19 +381,19 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                        Nome da Categoria *
+                        {{ __('categories.index.field_name') }}
                     </label>
                     <input type="text" 
                            name="name" 
                            x-model="categoryName" 
                            required 
-                           placeholder="Ex: Bebidas, Medicamentos, Serviços"
+                           placeholder="{{ __('categories.index.field_name_ph') }}"
                            class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none transition font-medium">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                        Ícone Visual Representativo
+                        {{ __('categories.index.field_icon') }}
                     </label>
                     <div class="grid grid-cols-6 gap-2 bg-slate-50 dark:bg-slate-950 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 max-h-36 overflow-y-auto">
                         @foreach($availableIcons as $iconClass => $iconLabel)
@@ -410,12 +410,12 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                        Descrição (opcional)
+                        {{ __('categories.index.field_description') }}
                     </label>
                     <textarea name="description" 
                               x-model="categoryDesc" 
                               rows="2" 
-                              placeholder="Resumo dos artigos agrupados nesta categoria..."
+                              placeholder="{{ __('categories.index.field_description_ph') }}"
                               class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none transition"></textarea>
                 </div>
 
@@ -427,7 +427,7 @@
                            value="1" 
                            class="w-4 h-4 rounded bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-emerald-600 focus:ring-emerald-500">
                     <label for="catActive" class="text-xs text-slate-700 dark:text-slate-300 font-semibold cursor-pointer">
-                        Categoria Ativa para Vendas no POS
+                        {{ __('categories.index.field_active') }}
                     </label>
                 </div>
 
@@ -435,11 +435,11 @@
                     <button type="button" 
                             @click="showModal = false" 
                             class="w-1/3 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs transition">
-                        Cancelar
+                        {{ __('categories.index.cancel') }}
                     </button>
                     <button type="submit" 
                             class="w-2/3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs shadow-md shadow-emerald-600/20 active:scale-95 transition">
-                        Guardar Categoria
+                        {{ __('categories.index.save') }}
                     </button>
                 </div>
             </form>
