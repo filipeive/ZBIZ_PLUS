@@ -189,6 +189,20 @@ return [
         'edit_user'        => 'Editar Utilizador',
     ],
 
+    'temp_pw' => [
+        'title'            => 'Senhas Temporárias: :name',
+        'subtitle'         => 'Histórico de senhas descartáveis geradas para este utilizador.',
+        'th_generated'     => 'Gerada Em',
+        'th_expiration'    => 'Expiração',
+        'th_generated_by'  => 'Gerada Por',
+        'th_used_at'       => 'Utilizada Em',
+        'status_used'      => 'Usada',
+        'status_expired'   => 'Expirada',
+        'status_active'    => 'Ativa',
+        'system'           => 'Sistema',
+        'empty'            => 'Nenhuma senha temporária registada para este utilizador.',
+    ],
+
     'salary_receipt' => [
         'doc_title'        => 'Recibo de Salário - :name',
         'title'            => 'Recibo de Salário',
