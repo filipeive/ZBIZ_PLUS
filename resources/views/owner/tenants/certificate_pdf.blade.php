@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
-    <title>Certificado de Licença - {{ $tenant->name }}</title>
+    <title>{{ __('owner.certificate.meta_title', ['name' => $tenant->name]) }}</title>
     <style>
         @page {
             size: A4 portrait;
@@ -223,7 +223,7 @@
                     <div class="logo-sub">Enterprise Cloud & POS Suite · Moçambique</div>
                 </td>
                 <td class="ref-box">
-                    <div class="badge">Certificado Oficial</div>
+                    <div class="badge">{{ __('owner.certificate.pdf_badge_official') }}</div>
                     <div class="ref-code">Ref: ZB-LIC-{{ str_pad($license->id, 6, '0', STR_PAD_LEFT) }}</div>
                 </td>
             </tr>
@@ -231,17 +231,17 @@
 
         <!-- Certificate Title -->
         <div class="title-section">
-            <h1 class="cert-title">Certificado de Ativação de Licença</h1>
+            <h1 class="cert-title">{{ __('owner.certificate.pdf_cert_title') }}</h1>
             <p class="cert-desc">
-                Certifica-se que a empresa abaixo identificada está legalmente autorizada a operar a plataforma de gestão empresarial <strong>ZBIZ+</strong> conforme o plano e modalidades contratadas.
+                {{ __('owner.certificate.pdf_desc_prefix') }} <strong>ZBIZ+</strong> {{ __('owner.certificate.pdf_desc_suffix') }}
             </p>
         </div>
 
         <!-- Serial Key Display Box -->
         <div class="key-box">
-            <div class="key-label">Chave Serial de Software (License Key)</div>
+            <div class="key-label">{{ __('owner.certificate.pdf_key_label') }}</div>
             <div class="key-code">{{ $license->key_code }}</div>
-            <div class="key-hint">Insira este código na tela de ativação para desbloqueio ou renovação imediata da instalação.</div>
+            <div class="key-hint">{{ __('owner.certificate.pdf_key_hint') }}</div>
         </div>
 
         <!-- Details Grid -->
@@ -249,42 +249,42 @@
             <tr>
                 <td>
                     <div class="card">
-                        <div class="card-title">Entidade Licenciada</div>
+                        <div class="card-title">{{ __('owner.certificate.entity_licensed') }}</div>
                         <div class="item-row">
-                            <span class="item-label">Empresa / Razão Social:</span><br>
+                            <span class="item-label">{{ __('owner.certificate.company_label') }}</span><br>
                             <span class="item-value" style="font-size: 13px;">{{ $tenant->name }}</span>
                         </div>
                         <div class="item-row">
                             <span class="item-label">NUIT:</span><br>
-                            <span class="item-value">{{ $tenant->nuit ?? 'Não registado' }}</span>
+                            <span class="item-value">{{ $tenant->nuit ?? __('owner.certificate.not_registered') }}</span>
                         </div>
                         <div class="item-row">
-                            <span class="item-label">Ramo de Atividade:</span><br>
+                            <span class="item-label">{{ __('owner.certificate.activity_label') }}</span><br>
                             <span class="item-value">{{ $tenant->business_type_label ?? ucfirst($tenant->business_type) }}</span>
                         </div>
                         <div class="item-row">
-                            <span class="item-label">Contacto / E-mail:</span><br>
+                            <span class="item-label">{{ __('owner.certificate.contact_email_label') }}</span><br>
                             <span class="item-value">{{ $tenant->phone ?? '-' }} · {{ $tenant->email ?? '-' }}</span>
                         </div>
                     </div>
                 </td>
                 <td>
                     <div class="card">
-                        <div class="card-title">Especificações da Licença</div>
+                        <div class="card-title">{{ __('owner.certificate.pdf_license_specs') }}</div>
                         <div class="item-row">
-                            <span class="item-label">Plano Contratado:</span><br>
-                            <span class="item-value" style="font-size: 13px; color: #047857;">{{ $license->plan?->name ?? 'Plano Empresarial' }}</span>
+                            <span class="item-label">{{ __('owner.certificate.contracted_plan_label') }}</span><br>
+                            <span class="item-value" style="font-size: 13px; color: #047857;">{{ $license->plan?->name ?? __('owner.certificate.plan_business') }}</span>
                         </div>
                         <div class="item-row">
-                            <span class="item-label">Modalidade de Instalação:</span><br>
+                            <span class="item-label">{{ __('owner.certificate.install_modality_label') }}</span><br>
                             <span class="item-value" style="text-transform: uppercase;">{{ $license->mode ?? $tenant->installation_mode ?? 'Cloud' }}</span>
                         </div>
                         <div class="item-row">
-                            <span class="item-label">Período de Validade:</span><br>
-                            <span class="item-value">{{ $license->starts_at?->format('d/m/Y') }} até {{ $license->expires_at?->format('d/m/Y') }}</span>
+                            <span class="item-label">{{ __('owner.certificate.validity_period_label') }}</span><br>
+                            <span class="item-value">{{ $license->starts_at?->format('d/m/Y') }} {{ __('owner.certificate.until_word') }} {{ $license->expires_at?->format('d/m/Y') }}</span>
                         </div>
                         <div class="item-row">
-                            <span class="item-label">Estado da Licença:</span><br>
+                            <span class="item-label">{{ __('owner.certificate.license_status_label') }}</span><br>
                             <span class="item-value" style="text-transform: uppercase; color: #047857;">{{ $license->status }}</span>
                         </div>
                     </div>
@@ -294,10 +294,10 @@
 
         <!-- Security & Authenticity Hash -->
         <div class="security-box">
-            <div style="font-weight: bold; margin-bottom: 2px; color: #0f172a;">Assinatura Digital de Autenticidade (SHA-256 HMAC):</div>
+            <div style="font-weight: bold; margin-bottom: 2px; color: #0f172a;">{{ __('owner.certificate.pdf_digital_sig_label') }}</div>
             <div class="hash-code">{{ $license->key_hash }}</div>
             <div style="margin-top: 4px;">
-                Emitido por: <strong>{{ $license->issuer?->name ?? 'Administração Fdsmultiservices' }}</strong> em {{ $license->created_at?->format('d/m/Y \à\s H:i') }}.
+                {{ __('owner.certificate.issued_by_prefix') }} <strong>{{ $license->issuer?->name ?? __('owner.certificate.issuer_default_pdf') }}</strong> {{ __('owner.certificate.on_word') }} {{ $license->created_at?->format('d/m/Y \à\s H:i') }}.
             </div>
         </div>
 
@@ -307,19 +307,19 @@
                 <td>
                     <div class="sign-line"></div>
                     <div class="sign-name">Fdsmultiservices</div>
-                    <div class="sign-role">Emissor / Dono da Plataforma</div>
+                    <div class="sign-role">{{ __('owner.certificate.pdf_sign_owner_role') }}</div>
                 </td>
                 <td>
                     <div class="sign-line"></div>
                     <div class="sign-name">{{ $tenant->name }}</div>
-                    <div class="sign-role">Representante da Empresa Licenciada</div>
+                    <div class="sign-role">{{ __('owner.certificate.pdf_sign_rep_role') }}</div>
                 </td>
             </tr>
         </table>
 
         <!-- Footer -->
         <div class="footer-note">
-            Este certificado é emitido digitalmente pela plataforma ZBIZ+ (desenvolvida por Fdsmultiservices · Suporte: +258 86 213 4230). A ativação da chave pode ser verificada em tempo real no endereço oficial do sistema.
+            {{ __('owner.certificate.pdf_footer_note') }}
         </div>
 
     </div>
