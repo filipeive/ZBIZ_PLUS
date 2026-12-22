@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Gestão de Contas a Receber / Fiados')
-@section('page-title', 'Contas a Receber & Fiados')
+@section('title', __('debts.index.title'))
+@section('page-title', __('debts.index.page_title'))
 
 @php
     $theme = tenant_theme();
@@ -24,8 +24,8 @@
     
     <!-- Header D1/D2 -->
     <x-ui.page-header 
-        title="Contas a Receber & Fiados" 
-        subtitle="Controlo de fiado a clientes, dívidas corporativas, cobranças e histórico de amortizações."
+        :title="__('debts.index.header')" 
+        :subtitle="__('debts.index.subtitle')"
     >
         <x-slot:actions>
             <!-- View Switcher -->
@@ -34,17 +34,17 @@
                         @click="viewMode = 'grid'; localStorage.setItem('preferredView_debts', 'grid')" 
                         :class="viewMode === 'grid' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" 
                         class="px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5"
-                        title="Modo Grelha">
+                        :title="__('debts.index.view_grid_title')">
                     <i class="fa-solid fa-border-all text-[11px]"></i>
-                    <span class="hidden sm:inline">Grelha</span>
+                    <span class="hidden sm:inline">{{ __('debts.index.view_grid') }}</span>
                 </button>
                 <button type="button"
                         @click="viewMode = 'table'; localStorage.setItem('preferredView_debts', 'table')" 
                         :class="viewMode === 'table' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" 
                         class="px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5"
-                        title="Modo Tabela">
+                        :title="__('debts.index.view_table_title')">
                     <i class="fa-solid fa-list text-[11px]"></i>
-                    <span class="hidden sm:inline">Tabela</span>
+                    <span class="hidden sm:inline">{{ __('debts.index.view_table') }}</span>
                 </button>
             </div>
 
@@ -52,12 +52,12 @@
             <a href="{{ route('debts.debtors-report') }}" 
                class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 shadow-sm transition flex items-center gap-2">
                 <i class="fa-solid fa-chart-pie text-amber-500"></i>
-                <span class="hidden sm:inline">Relatório de Devedores</span>
-                <span class="sm:hidden">Relatório</span>
+                <span class="hidden sm:inline">{{ __('debts.index.report_debtors') }}</span>
+                <span class="sm:hidden">{{ __('debts.index.report_debtors_short') }}</span>
             </a>
 
             <!-- Nova Dívida / Fiado -->
-            <a href="{{ route('debts.create') }}" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center gap-2 active:scale-95" title="Registar Dívida"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Registar Dívida</span></a>
+            <a href="{{ route('debts.create') }}" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center gap-2 active:scale-95" :title="__('debts.index.new_debt_title')"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">{{ __('debts.index.new_debt') }}</span></a>
         </x-slot:actions>
     </x-ui.page-header>
 
@@ -66,13 +66,13 @@
         <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
                 <i class="fa-solid fa-chart-simple text-emerald-500"></i>
-                Indicadores de Cobrança
+                {{ __('debts.index.indicators') }}
             </span>
             <button type="button"
                     @click="toggleMetrics()"
                     class="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm transition flex items-center gap-1.5">
                 <i class="fa-solid text-[10px]" :class="metricsCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
-                <span x-text="metricsCollapsed ? 'Ver Métricas' : 'Ocultar Métricas'"></span>
+                <span x-text="metricsCollapsed ? '{{ __('debts.index.show_metrics') }}' : '{{ __('debts.index.hide_metrics') }}'"></span>
             </button>
         </div>
 
@@ -83,22 +83,22 @@
              x-transition:enter-end="opacity-100 translate-y-0"
              class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm flex items-center justify-between flex-wrap gap-3 text-xs">
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Total a Cobrar:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('debts.index.compact_total') }}</span>
                 <span class="font-bold font-mono text-rose-600 dark:text-rose-400">{{ number_format($totalActive, 2, ',', '.') }} MT</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Vencidas:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('debts.index.compact_overdue') }}</span>
                 <span class="font-bold font-mono {{ $totalOverdue > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-400' }}">{{ number_format($totalOverdue, 2, ',', '.') }} MT</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Contas Ativas:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('debts.index.compact_active') }}</span>
                 <span class="font-bold font-mono text-slate-800 dark:text-slate-200">{{ $countActive }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Liquidadas Este Mês:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('debts.index.compact_paid_month') }}</span>
                 <span class="font-bold font-mono text-emerald-600 dark:text-emerald-400">{{ $countPaidThisMonth }}</span>
             </div>
         </div>
@@ -111,35 +111,35 @@
              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             
             <x-ui.stat-card 
-                label="Total Pendente a Cobrar" 
+                :label="__('debts.index.stat_pending')" 
                 value="{{ number_format($totalActive, 2, ',', '.') }} MT"
                 icon="fa-solid fa-hand-holding-dollar"
                 color="rose"
-                description="Saldo em aberto de clientes e fiados"
+                :description="__('debts.index.stat_pending_desc')"
             />
 
             <x-ui.stat-card 
-                label="Dívidas Vencidas / Alerta" 
+                :label="__('debts.index.stat_overdue')" 
                 value="{{ number_format($totalOverdue, 2, ',', '.') }} MT"
                 icon="fa-solid fa-triangle-exclamation"
                 color="amber"
-                description="Ultrapassaram o prazo de pagamento"
+                :description="__('debts.index.stat_overdue_desc')"
             />
 
             <x-ui.stat-card 
-                label="Contas Ativas" 
+                :label="__('debts.index.stat_active')" 
                 value="{{ $countActive }}"
                 icon="fa-solid fa-users"
                 color="sky"
-                description="Devedores com saldo positivo"
+                :description="__('debts.index.stat_active_desc')"
             />
 
             <x-ui.stat-card 
-                label="Liquidadas Este Mês" 
+                :label="__('debts.index.stat_paid')" 
                 value="{{ $countPaidThisMonth }}"
                 icon="fa-solid fa-circle-check"
                 color="emerald"
-                description="Amortizações integrais concluídas"
+                :description="__('debts.index.stat_paid_desc')"
             />
         </div>
     </div>
@@ -156,7 +156,7 @@
                 <input type="text" 
                        name="customer" 
                        value="{{ request('customer') }}" 
-                       placeholder="Buscar por cliente, funcionário ou telefone..."
+                       placeholder="{{ __('debts.index.filter_search_ph') }}"
                        class="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none transition">
             </div>
 
@@ -165,10 +165,10 @@
                 <select name="status" 
                         onchange="this.form.submit()" 
                         class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 outline-none transition">
-                    <option value="">Todos os Estados</option>
-                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Pendentes (Por Pagar)</option>
-                    <option value="partially_paid" {{ request('status') === 'partially_paid' ? 'selected' : '' }}>Parcialmente Pagos</option>
-                    <option value="paid" {{ request('status') === 'paid' ? 'selected' : '' }}>Liquidados na Totalidade</option>
+                    <option value="">{{ __('debts.index.filter_all_status') }}</option>
+                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('debts.index.status_active') }}</option>
+                    <option value="partially_paid" {{ request('status') === 'partially_paid' ? 'selected' : '' }}>{{ __('debts.index.status_partial') }}</option>
+                    <option value="paid" {{ request('status') === 'paid' ? 'selected' : '' }}>{{ __('debts.index.status_paid') }}</option>
                 </select>
             </div>
 
@@ -177,9 +177,9 @@
                 <select name="debt_type" 
                         onchange="this.form.submit()" 
                         class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 outline-none transition">
-                    <option value="">Todos os Tipos</option>
-                    <option value="product" {{ request('debt_type') === 'product' ? 'selected' : '' }}>Fiado de Produtos / Venda</option>
-                    <option value="money" {{ request('debt_type') === 'money' ? 'selected' : '' }}>Adiantamento / Dinheiro</option>
+                    <option value="">{{ __('debts.index.filter_all_types') }}</option>
+                    <option value="product" {{ request('debt_type') === 'product' ? 'selected' : '' }}>{{ __('debts.index.type_product_opt') }}</option>
+                    <option value="money" {{ request('debt_type') === 'money' ? 'selected' : '' }}>{{ __('debts.index.type_money_opt') }}</option>
                 </select>
             </div>
 
@@ -188,12 +188,12 @@
                 <button type="submit" 
                         class="flex-1 py-2 px-3 bg-slate-800 hover:bg-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-filter text-[10px]"></i>
-                    <span>Filtrar</span>
+                    <span>{{ __('debts.index.filter_submit') }}</span>
                 </button>
                 @if(request()->hasAny(['customer', 'status', 'debt_type', 'date_from', 'date_to']))
                     <a href="{{ route('debts.index') }}" 
                        class="p-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-xl text-xs transition flex items-center justify-center"
-                       title="Limpar Filtros">
+                       :title="__('debts.index.filter_clear_title')">
                         <i class="fa-solid fa-xmark"></i>
                     </a>
                 @endif
@@ -222,11 +222,11 @@
                         
                         <div class="flex items-center gap-1.5">
                             @if($isPaid)
-                                <x-ui.badge variant="success" size="sm">Liquidado</x-ui.badge>
+                                <x-ui.badge variant="success" size="sm">{{ __('debts.index.badge_paid') }}</x-ui.badge>
                             @elseif($isOverdue)
-                                <x-ui.badge variant="danger" size="sm">Vencido</x-ui.badge>
+                                <x-ui.badge variant="danger" size="sm">{{ __('debts.index.badge_overdue') }}</x-ui.badge>
                             @else
-                                <x-ui.badge variant="warning" size="sm">Pendente</x-ui.badge>
+                                <x-ui.badge variant="warning" size="sm">{{ __('debts.index.badge_pending') }}</x-ui.badge>
                             @endif
                         </div>
                     </div>
@@ -234,7 +234,7 @@
                     <!-- Client Name -->
                     <h3 class="text-base font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition font-heading">
                         <a href="{{ route('debts.show', $debt->id) }}">
-                            {{ $debt->customer_name ?? $debt->customer?->name ?? $debt->employee_name ?? 'Cliente Avulso' }}
+                            {{ $debt->customer_name ?? $debt->customer?->name ?? $debt->employee_name ?? __('debts.index.fallback_customer') }}
                         </a>
                     </h3>
 
@@ -242,13 +242,13 @@
                     <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 space-y-0.5 font-mono">
                         <div class="flex items-center gap-1">
                             <i class="fa-solid fa-phone text-slate-400 text-[10px]"></i>
-                            <span>{{ $debt->customer_phone ?? $debt->customer?->phone ?? $debt->employee_phone ?? 'Sem contacto' }}</span>
+                            <span>{{ $debt->customer_phone ?? $debt->customer?->phone ?? $debt->employee_phone ?? __('debts.index.fallback_no_contact') }}</span>
                         </div>
                         <div class="flex items-center gap-1 text-[11px] text-slate-400">
                             <i class="fa-regular fa-calendar text-[10px]"></i>
-                            <span>Criado: {{ $debt->created_at ? $debt->created_at->format('d/m/Y') : '-' }}</span>
+                            <span>{{ __('debts.index.created_label') }} {{ $debt->created_at ? $debt->created_at->format('d/m/Y') : '-' }}</span>
                             @if($debt->due_date)
-                                <span>• Limite: {{ \Carbon\Carbon::parse($debt->due_date)->format('d/m/Y') }}</span>
+                                <span>{{ __('debts.index.due_label') }} {{ \Carbon\Carbon::parse($debt->due_date)->format('d/m/Y') }}</span>
                             @endif
                         </div>
                     </div>
@@ -256,7 +256,7 @@
                     <!-- Progress Bar -->
                     <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80">
                         <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1.5">
-                            <span>Amortizado: <strong class="font-mono text-emerald-600 dark:text-emerald-400">{{ number_format($paidAmount, 2, ',', '.') }} MT</strong></span>
+                            <span>{{ __('debts.index.amortized_label') }} <strong class="font-mono text-emerald-600 dark:text-emerald-400">{{ number_format($paidAmount, 2, ',', '.') }} MT</strong></span>
                             <span class="font-bold text-[11px]">{{ $progressPercent }}%</span>
                         </div>
                         <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
@@ -268,7 +268,7 @@
                 <!-- Card Bottom -->
                 <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
                     <div>
-                        <span class="text-[10px] text-slate-400 dark:text-slate-500 font-bold block uppercase tracking-wider">Saldo Devedor</span>
+                        <span class="text-[10px] text-slate-400 dark:text-slate-500 font-bold block uppercase tracking-wider">{{ __('debts.index.balance_due') }}</span>
                         <span class="text-base font-black font-mono {{ $isPaid ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                             {{ number_format($remAmount, 2, ',', '.') }} MT
                         </span>
@@ -277,14 +277,14 @@
                     <div class="flex items-center gap-1.5">
                         <a href="{{ route('debts.show', $debt->id) }}" 
                            class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition" 
-                           title="Ver Extrato">
+                           :title="__('debts.index.view_statement')">
                             <i class="fa-solid fa-eye text-xs"></i>
                         </a>
                         @if(!$isPaid)
                             <a href="{{ route('debts.payment', $debt->id) }}" 
                                class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-sm active:scale-95">
                                 <i class="fa-solid fa-hand-holding-dollar text-xs"></i>
-                                <span>Pagar</span>
+                                <span>{{ __('debts.index.pay') }}</span>
                             </a>
                         @endif
                     </div>
@@ -293,13 +293,13 @@
         @empty
             <div class="col-span-full">
                 <x-ui.empty-state 
-                    title="Nenhuma conta a receber encontrada"
-                    description="Não existem registos de fiado ou dívidas para os filtros selecionados."
+                    :title="__('debts.index.empty_grid_title')"
+                    :description="__('debts.index.empty_grid_desc')"
                     icon="fa-solid fa-hand-holding-dollar"
                 >
                     <x-slot:actions>
                         <a href="{{ route('debts.create') }}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition">
-                            Registar Novo Fiado
+                            {{ __('debts.index.empty_grid_cta') }}
                         </a>
                     </x-slot:actions>
                 </x-ui.empty-state>
@@ -313,14 +313,14 @@
             <x-ui.table wrapperClass="border-0 rounded-none">
                 <thead>
                     <tr class="bg-slate-50/80 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-[10px] tracking-wider font-bold">
-                        <th class="py-3.5 px-4">Data Registo</th>
-                        <th class="py-3.5 px-4">Devedor / Cliente</th>
-                        <th class="py-3.5 px-4">Contacto</th>
-                        <th class="py-3.5 px-4 text-right">Valor Original</th>
-                        <th class="py-3.5 px-4 text-right">Já Pago</th>
-                        <th class="py-3.5 px-4 text-right">Saldo Devedor</th>
-                        <th class="py-3.5 px-4 text-center">Estado</th>
-                        <th class="py-3.5 px-4 text-right">Ações</th>
+                        <th class="py-3.5 px-4">{{ __('debts.index.th_date') }}</th>
+                        <th class="py-3.5 px-4">{{ __('debts.index.th_debtor') }}</th>
+                        <th class="py-3.5 px-4">{{ __('debts.index.th_contact') }}</th>
+                        <th class="py-3.5 px-4 text-right">{{ __('debts.index.th_original') }}</th>
+                        <th class="py-3.5 px-4 text-right">{{ __('debts.index.th_paid') }}</th>
+                        <th class="py-3.5 px-4 text-right">{{ __('debts.index.th_balance') }}</th>
+                        <th class="py-3.5 px-4 text-center">{{ __('debts.index.th_status') }}</th>
+                        <th class="py-3.5 px-4 text-right">{{ __('debts.index.th_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -339,10 +339,10 @@
 
                             <td class="py-3.5 px-4">
                                 <a href="{{ route('debts.show', $debt->id) }}" class="font-bold text-slate-900 dark:text-white hover:text-emerald-600 dark:hover:text-emerald-400 transition">
-                                    {{ $debt->customer_name ?? $debt->customer?->name ?? $debt->employee_name ?? 'Cliente Avulso' }}
+                                    {{ $debt->customer_name ?? $debt->customer?->name ?? $debt->employee_name ?? __('debts.index.fallback_customer') }}
                                 </a>
                                 <span class="block text-[11px] text-slate-400">
-                                    {{ ($debt->debt_type ?? 'product') === 'money' ? 'Empréstimo / Dinheiro' : 'Fiado de Artigos' }}
+                                    {{ ($debt->debt_type ?? 'product') === 'money' ? __('debts.index.type_money_label') : __('debts.index.type_product_label') }}
                                 </span>
                             </td>
 
@@ -364,11 +364,11 @@
 
                             <td class="py-3.5 px-4 text-center">
                                 @if($isPaid)
-                                    <x-ui.badge variant="success" size="sm">Liquidado</x-ui.badge>
+                                    <x-ui.badge variant="success" size="sm">{{ __('debts.index.badge_paid') }}</x-ui.badge>
                                 @elseif($isOverdue)
-                                    <x-ui.badge variant="danger" size="sm">Vencido</x-ui.badge>
+                                    <x-ui.badge variant="danger" size="sm">{{ __('debts.index.badge_overdue') }}</x-ui.badge>
                                 @else
-                                    <x-ui.badge variant="warning" size="sm">Pendente</x-ui.badge>
+                                    <x-ui.badge variant="warning" size="sm">{{ __('debts.index.badge_pending') }}</x-ui.badge>
                                 @endif
                             </td>
 
@@ -376,14 +376,14 @@
                                 <div class="flex items-center justify-end gap-1.5">
                                     <a href="{{ route('debts.show', $debt->id) }}" 
                                        class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition" 
-                                       title="Ver Extrato">
+                                       :title="__('debts.index.view_statement')">
                                         <i class="fa-solid fa-eye text-xs"></i>
                                     </a>
                                     @if(!$isPaid)
                                         <a href="{{ route('debts.payment', $debt->id) }}" 
                                            class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-sm">
                                             <i class="fa-solid fa-hand-holding-dollar text-xs"></i>
-                                            <span>Pagar</span>
+                                            <span>{{ __('debts.index.pay') }}</span>
                                         </a>
                                     @endif
                                 </div>
@@ -393,8 +393,8 @@
                         <tr>
                             <td colspan="8" class="p-8">
                                 <x-ui.empty-state 
-                                    title="Nenhuma conta a receber pendente"
-                                    description="Não existem fiados registados com os parâmetros de pesquisa atuais."
+                                    :title="__('debts.index.empty_table_title')"
+                                    :description="__('debts.index.empty_table_desc')"
                                     icon="fa-solid fa-hand-holding-dollar"
                                 />
                             </td>
