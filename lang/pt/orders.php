@@ -222,4 +222,24 @@ return [
         'full_page'         => 'Página Completa',
     ],
 
+    'complete' => [
+        'meta_title'               => 'Concluir Pedido #',
+        'meta_page_title'          => 'Finalização da Encomenda #',
+        'header'                   => 'Concluir & Despachar Pedido',
+        'cancel'                   => 'Cancelar',
+        'total_estimated'          => 'Total Estimado',
+        'advance'                  => 'Sinal Adiantado',
+        'balance_due'              => 'Saldo a Liquidar',
+        'close_procedure'          => 'Destino / Procedimento de Fecho *',
+        'opt_sale'                 => 'Gerar Venda Definitiva (Pagamento Imediato do Saldo)',
+        'opt_debt'                 => 'Converter Saldo em Fiado / Dívida de Cliente',
+        'payment_method_remaining' => 'Método de Pagamento do Valor Restante',
+        'pm_cash'                  => 'Dinheiro em Caixa',
+        'pm_card'                  => 'POS / Cartão',
+        'info_sale'                => 'A encomenda será marcada como entregue e a fatura será gerada.',
+        'debt_due_date'            => 'Data de Vencimento do Fiado',
+        'info_debt'                => 'Será registada uma nova dívida em nome de :name.',
+        'confirm'                  => 'Confirmar Conclusão',
+    ],
+
 ];

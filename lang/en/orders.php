@@ -222,4 +222,24 @@ return [
         'full_page'         => 'Full Page',
     ],
 
+    'complete' => [
+        'meta_title'               => 'Complete Order #',
+        'meta_page_title'          => 'Order Finalization #',
+        'header'                   => 'Complete & Dispatch Order',
+        'cancel'                   => 'Cancel',
+        'total_estimated'          => 'Estimated Total',
+        'advance'                  => 'Advance Deposit',
+        'balance_due'              => 'Balance Due',
+        'close_procedure'          => 'Destination / Closing Procedure *',
+        'opt_sale'                 => 'Generate Final Sale (Immediate Balance Payment)',
+        'opt_debt'                 => 'Convert Balance to Customer Credit / Debt',
+        'payment_method_remaining' => 'Payment Method for Remaining Amount',
+        'pm_cash'                  => 'Cash in Register',
+        'pm_card'                  => 'POS / Card',
+        'info_sale'                => 'The order will be marked as delivered and the invoice will be generated.',
+        'debt_due_date'            => 'Debt Due Date',
+        'info_debt'                => 'A new debt will be registered in the name of :name.',
+        'confirm'                  => 'Confirm Completion',
+    ],
+
 ];
