@@ -1,8 +1,9 @@
+@php app()->setLocale(tenant_document_locale($user->tenant)); @endphp
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
-    <title>Recibo de Salário - {{ $user->name }}</title>
+    <title>{{ __('users.salary_receipt.doc_title', ['name' => $user->name]) }}</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -106,7 +107,7 @@
                     <div style="color: #666;">Maputo, Moçambique</div>
                 </td>
                 <td class="receipt-title">
-                    Recibo de Salário<br>
+                    {{ __('users.salary_receipt.title') }}<br>
                     <small style="color: #999; font-size: 12px;">#PAY-{{ str_pad($payment->id, 6, '0', STR_PAD_LEFT) }}</small>
                 </td>
             </tr>
@@ -115,21 +116,21 @@
         <table class="details-table">
             <tr>
                 <td width="50%">
-                    <div class="label">Funcionário</div>
+                    <div class="label">{{ __('users.salary_receipt.employee') }}</div>
                     <div class="value">{{ $user->name }}</div>
                 </td>
                 <td width="50%">
-                    <div class="label">Mês de Referência</div>
+                    <div class="label">{{ __('users.salary_receipt.reference_month') }}</div>
                     <div class="value">{{ $payment->reference_month ? $payment->reference_month->format('m/Y') : $payment->payment_date->format('m/Y') }}</div>
                 </td>
             </tr>
             <tr>
                 <td>
-                    <div class="label">Cargo</div>
-                    <div class="value">{{ $user->job_title ?: 'Colaborador' }}</div>
+                    <div class="label">{{ __('users.salary_receipt.job') }}</div>
+                    <div class="value">{{ $user->job_title ?: __('users.salary_receipt.collaborator') }}</div>
                 </td>
                 <td>
-                    <div class="label">Data de Pagamento</div>
+                    <div class="label">{{ __('users.salary_receipt.payment_date') }}</div>
                     <div class="value">{{ $payment->payment_date->format('d/m/Y') }}</div>
                 </td>
             </tr>
@@ -138,23 +139,23 @@
         <table class="salary-table">
             <thead>
                 <tr>
-                    <th>Descrição</th>
-                    <th class="amount">Valor</th>
+                    <th>{{ __('users.salary_receipt.th_description') }}</th>
+                    <th class="amount">{{ __('users.salary_receipt.th_amount') }}</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td>Salário Base</td>
+                    <td>{{ __('users.salary_receipt.base_salary') }}</td>
                     <td class="amount">MT {{ number_format($payment->base_amount, 2, ',', '.') }}</td>
                 </tr>
                 @if($payment->variable_amount != 0)
                 <tr>
-                    <td>Remuneração Variável / Ajuste</td>
+                    <td>{{ __('users.salary_receipt.variable') }}</td>
                     <td class="amount">MT {{ number_format($payment->variable_amount, 2, ',', '.') }}</td>
                 </tr>
                 @endif
                 <tr class="total-row">
-                    <td>Total Líquido Recebido</td>
+                    <td>{{ __('users.salary_receipt.total_net') }}</td>
                     <td class="amount" style="color: #10b981;">MT {{ number_format($payment->amount, 2, ',', '.') }}</td>
                 </tr>
             </tbody>
@@ -162,7 +163,7 @@
 
         @if($payment->notes)
         <div class="notes-box">
-            <div class="label">Observações</div>
+            <div class="label">{{ __('users.salary_receipt.notes') }}</div>
             <div style="margin-top: 5px;">{{ $payment->notes }}</div>
         </div>
         @endif
@@ -170,19 +171,19 @@
         <table class="footer-table">
             <tr>
                 <td class="signature-box">
-                    <div class="signature-line">Pela Empresa</div>
+                    <div class="signature-line">{{ __('users.salary_receipt.company_sign') }}</div>
                     <div style="font-size: 10px; color: #999;">{{ $payment->payer->name ?? 'Reprosys' }}</div>
                 </td>
                 <td width="10%">&nbsp;</td>
                 <td class="signature-box">
-                    <div class="signature-line">Assinatura do Funcionário</div>
+                    <div class="signature-line">{{ __('users.salary_receipt.employee_sign') }}</div>
                     <div style="font-size: 10px; color: #999;">{{ $user->name }}</div>
                 </td>
             </tr>
         </table>
 
         <div style="margin-top: 100px; text-align: center; color: #ccc; font-size: 9px; text-transform: uppercase;">
-            Este documento serve como prova de pagamento para todos os efeitos legais.
+            {{ __('users.salary_receipt.legal_note') }}
         </div>
     </div>
 </body>

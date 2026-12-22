@@ -189,6 +189,25 @@ return [
         'edit_user'        => 'Editar Utilizador',
     ],
 
+    'salary_receipt' => [
+        'doc_title'        => 'Recibo de Salário - :name',
+        'title'            => 'Recibo de Salário',
+        'employee'         => 'Funcionário',
+        'reference_month'  => 'Mês de Referência',
+        'job'              => 'Cargo',
+        'collaborator'     => 'Colaborador',
+        'payment_date'     => 'Data de Pagamento',
+        'th_description'   => 'Descrição',
+        'th_amount'        => 'Valor',
+        'base_salary'      => 'Salário Base',
+        'variable'         => 'Remuneração Variável / Ajuste',
+        'total_net'        => 'Total Líquido Recebido',
+        'notes'            => 'Observações',
+        'company_sign'     => 'Pela Empresa',
+        'employee_sign'    => 'Assinatura do Funcionário',
+        'legal_note'       => 'Este documento serve como prova de pagamento para todos os efeitos legais.',
+    ],
+
     'payroll' => [
         'page_title'            => 'Folha Salarial & Vencimentos',
         'month'                 => 'Mês:',

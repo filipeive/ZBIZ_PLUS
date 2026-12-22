@@ -189,6 +189,25 @@ return [
         'edit_user'        => 'Edit User',
     ],
 
+    'salary_receipt' => [
+        'doc_title'        => 'Salary Receipt - :name',
+        'title'            => 'Salary Receipt',
+        'employee'         => 'Employee',
+        'reference_month'  => 'Reference Month',
+        'job'              => 'Position',
+        'collaborator'     => 'Collaborator',
+        'payment_date'     => 'Payment Date',
+        'th_description'   => 'Description',
+        'th_amount'        => 'Amount',
+        'base_salary'      => 'Base Salary',
+        'variable'         => 'Variable Remuneration / Adjustment',
+        'total_net'        => 'Total Net Received',
+        'notes'            => 'Notes',
+        'company_sign'     => 'For the Company',
+        'employee_sign'    => 'Employee Signature',
+        'legal_note'       => 'This document serves as proof of payment for all legal purposes.',
+    ],
+
     'payroll' => [
         'page_title'            => 'Payroll & Earnings',
         'month'                 => 'Month:',
