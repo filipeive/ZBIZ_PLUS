@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', "Editar Venda #{$sale->id}")
-@section('page-title', "Editar Venda #{$sale->id}")
+@section('title', __('sales.edit.meta_title', ['id' => $sale->id]))
+@section('page-title', __('sales.edit.meta_title', ['id' => $sale->id]))
 
 @section('breadcrumbs')
     <li class="breadcrumb-item">
-        <a href="{{ route('sales.index') }}">Vendas</a>
+        <a href="{{ route('sales.index') }}">{{ __('sales.create.bc_sales') }}</a>
     </li>
     <li class="breadcrumb-item">
-        <a href="{{ route('sales.show', $sale) }}">Venda #{{ $sale->id }}</a>
+        <a href="{{ route('sales.show', $sale) }}">{{ __('sales.edit.bc_sale', ['id' => $sale->id]) }}</a>
     </li>
-    <li class="breadcrumb-item active">Editar</li>
+    <li class="breadcrumb-item active">{{ __('sales.edit.bc_edit') }}</li>
 @endsection
 
 @section('content')
@@ -19,10 +19,10 @@
         <div class="d-flex align-items-center">
             <i class="fas fa-exclamation-triangle fa-lg me-3"></i>
             <div>
-                <strong>Atenção ao Editar Venda</strong>
+                <strong>{{ __('sales.edit.warn_title') }}</strong>
                 <p class="mb-0 small">
-                    Você está editando uma venda já registrada. Alterações nos itens ou quantidades afetarão o estoque.
-                    O sistema de descontos manterá a integridade dos dados financeiros.
+                    {{ __('sales.edit.warn_body1') }}
+                    {{ __('sales.edit.warn_body2') }}
                 </p>
             </div>
         </div>
@@ -39,13 +39,13 @@
                 <div class="card mb-4">
                     <div class="card-header bg-primary text-white">
                         <h5 class="mb-0">
-                            <i class="fas fa-edit me-2"></i>Informações Básicas da Venda
+                            <i class="fas fa-edit me-2"></i>{{ __('sales.edit.sec_basic_info') }}
                         </h5>
                     </div>
                     <div class="card-body">
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label for="customer_name" class="form-label fw-bold">Nome do Cliente</label>
+                                <label for="customer_name" class="form-label fw-bold">{{ __('sales.edit.customer_name') }}</label>
                                 <input type="text" class="form-control @error('customer_name') is-invalid @enderror"
                                     name="customer_name" id="customer_name"
                                     value="{{ old('customer_name', $sale->customer_name) }}">
@@ -54,7 +54,7 @@
                                 @enderror
                             </div>
                             <div class="col-md-6">
-                                <label for="customer_phone" class="form-label fw-bold">Telefone</label>
+                                <label for="customer_phone" class="form-label fw-bold">{{ __('sales.create.modals.phone') }}</label>
                                 <input type="text" class="form-control @error('customer_phone') is-invalid @enderror"
                                     name="customer_phone" id="customer_phone"
                                     value="{{ old('customer_phone', $sale->customer_phone) }}"
@@ -64,13 +64,13 @@
                                 @enderror
                             </div>
                             <div class="col-md-6">
-                                <label for="payment_method" class="form-label fw-bold">Método de Pagamento *</label>
+                                <label for="payment_method" class="form-label fw-bold">{{ __('sales.edit.payment_method') }}</label>
                                 <select class="form-select @error('payment_method') is-invalid @enderror"
                                     name="payment_method" id="payment_method" required>
-                                    <option value="">Selecione...</option>
+                                    <option value="">{{ __('sales.edit.select_ph') }}</option>
                                     <option value="cash"
                                         {{ old('payment_method', $sale->payment_method) == 'cash' ? 'selected' : '' }}>
-                                        Dinheiro</option>
+                                        {{ __('sales.edit.pm_cash') }}</option>
                                     <option value="mpesa"
                                         {{ old('payment_method', $sale->payment_method) == 'mpesa' ? 'selected' : '' }}>
                                         M-Pesa</option>
@@ -79,28 +79,28 @@
                                         e-Mola</option>
                                     <option value="card"
                                         {{ old('payment_method', $sale->payment_method) == 'card' ? 'selected' : '' }}>
-                                        Cartão</option>
+                                        {{ __('sales.edit.pm_card') }}</option>
                                     <option value="transfer"
                                         {{ old('payment_method', $sale->payment_method) == 'transfer' ? 'selected' : '' }}>
-                                        Transferência</option>
+                                        {{ __('sales.edit.pm_transfer') }}</option>
                                     <option value="credit"
                                         {{ old('payment_method', $sale->payment_method) == 'credit' ? 'selected' : '' }}>
-                                        Crédito (Fiado)</option>
+                                        {{ __('sales.edit.pm_credit') }}</option>
                                 </select>
                                 @error('payment_method')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
                             <div class="col-md-6">
-                                <label for="sale_date" class="form-label fw-bold">Data da Venda</label>
+                                <label for="sale_date" class="form-label fw-bold">{{ __('sales.edit.sale_date') }}</label>
                                 <input type="datetime-local" class="form-control bg-light"
                                     value="{{ $sale->sale_date->format('Y-m-d\TH:i') }}" readonly>
-                                <small class="text-muted">Data não pode ser alterada após criação</small>
+                                <small class="text-muted">{{ __('sales.edit.date_locked') }}</small>
                             </div>
                             <div class="col-12">
-                                <label for="notes" class="form-label fw-bold">Observações</label>
+                                <label for="notes" class="form-label fw-bold">{{ __('sales.create.cart.notes') }}</label>
                                 <textarea class="form-control @error('notes') is-invalid @enderror" name="notes" id="notes" rows="3"
-                                    placeholder="Observações adicionais sobre a venda...">{{ old('notes', $sale->notes) }}</textarea>
+                                    placeholder="{{ __('sales.edit.notes_ph') }}">{{ old('notes', $sale->notes) }}</textarea>
                                 @error('notes')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
@@ -113,7 +113,7 @@
                 <div class="card mb-4">
                     <div class="card-header bg-warning text-dark">
                         <h5 class="mb-0">
-                            <i class="fas fa-percentage me-2"></i>Gestão de Descontos
+                            <i class="fas fa-percentage me-2"></i>{{ __('sales.edit.sec_discounts') }}
                         </h5>
                     </div>
                     <div class="card-body">
@@ -121,31 +121,31 @@
                         <div class="row mb-4">
                             <div class="col-12">
                                 <h6 class="text-primary mb-3">
-                                    <i class="fas fa-tags me-2"></i>Desconto Geral da Venda
+                                    <i class="fas fa-tags me-2"></i>{{ __('sales.edit.general_discount') }}
                                 </h6>
                             </div>
                             <div class="col-md-3">
-                                <label for="general_discount_value" class="form-label">Valor do Desconto</label>
+                                <label for="general_discount_value" class="form-label">{{ __('sales.edit.discount_value') }}</label>
                                 <input type="number" step="0.01" min="0" class="form-control"
                                     id="general_discount_value" name="general_discount_value"
                                     value="{{ old('general_discount_value', $sale->discount_percentage > 0 && $sale->discount_type === 'percentage' ? $sale->discount_percentage : ($sale->discount_amount > 0 && $sale->discount_type === 'fixed' ? $sale->discount_amount : '')) }}">
                             </div>
                             <div class="col-md-3">
-                                <label for="general_discount_type" class="form-label">Tipo</label>
+                                <label for="general_discount_type" class="form-label">{{ __('sales.edit.type_label') }}</label>
                                 <select class="form-select" id="general_discount_type" name="general_discount_type">
-                                    <option value="">Sem desconto</option>
+                                    <option value="">{{ __('sales.edit.no_discount') }}</option>
                                     <option value="fixed"
                                         {{ old('general_discount_type', $sale->discount_type) === 'fixed' ? 'selected' : '' }}>
-                                        Valor Fixo (MZN)</option>
+                                        {{ __('sales.edit.fixed_mzn') }}</option>
                                     <option value="percentage"
                                         {{ old('general_discount_type', $sale->discount_type) === 'percentage' ? 'selected' : '' }}>
-                                        Percentual (%)</option>
+                                        {{ __('sales.edit.percentual') }}</option>
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label for="general_discount_reason" class="form-label">Motivo do Desconto</label>
+                                <label for="general_discount_reason" class="form-label">{{ __('sales.edit.discount_reason_label') }}</label>
                                 <input type="text" class="form-control" id="general_discount_reason"
-                                    name="general_discount_reason" placeholder="Ex: Cliente fidelizado, promoção..."
+                                    name="general_discount_reason" placeholder="{{ __('sales.edit.discount_reason_ph') }}"
                                     value="{{ old('general_discount_reason', $sale->discount_reason) }}">
                             </div>
                         </div>
@@ -153,9 +153,7 @@
                         <!-- Aviso sobre alterações -->
                         <div class="alert alert-info">
                             <i class="fas fa-info-circle me-2"></i>
-                            <strong>Importante:</strong> Alterações nos descontos recalcularão automaticamente os totais da
-                            venda.
-                            Para descontos específicos por item, use a gestão individual de cada produto.
+                            <strong>{{ __('sales.edit.important_label') }}</strong> {{ __('sales.edit.info_discounts_body') }}
                         </div>
                     </div>
                 </div>
@@ -164,10 +162,10 @@
                 <div class="card mb-4">
                     <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
                         <h5 class="mb-0">
-                            <i class="fas fa-list me-2"></i>Itens da Venda
+                            <i class="fas fa-list me-2"></i>{{ __('sales.edit.items_title') }}
                         </h5>
                         <button type="button" class="btn btn-outline-light btn-sm" onclick="addNewItem()">
-                            <i class="fas fa-plus me-1"></i>Adicionar Item
+                            <i class="fas fa-plus me-1"></i>{{ __('sales.edit.add_item') }}
                         </button>
                     </div>
                     <div class="card-body p-0">
@@ -175,13 +173,13 @@
                             <table class="table table-hover mb-0" id="items-table">
                                 <thead class="table-success">
                                     <tr>
-                                        <th width="300">Produto/Serviço</th>
-                                        <th width="100" class="text-center">Qtd</th>
-                                        <th width="120" class="text-center">Preço Orig.</th>
-                                        <th width="120" class="text-center">Preço Final</th>
-                                        <th width="100" class="text-center">Desconto</th>
-                                        <th width="120" class="text-end">Subtotal</th>
-                                        <th width="80" class="text-center">Ações</th>
+                                        <th width="300">{{ __('sales.edit.th_product_service') }}</th>
+                                        <th width="100" class="text-center">{{ __('sales.create.modals.th_qty') }}</th>
+                                        <th width="120" class="text-center">{{ __('sales.edit.th_orig_price') }}</th>
+                                        <th width="120" class="text-center">{{ __('sales.edit.th_final_price') }}</th>
+                                        <th width="100" class="text-center">{{ __('sales.edit.th_discount') }}</th>
+                                        <th width="120" class="text-end">{{ __('sales.edit.th_subtotal') }}</th>
+                                        <th width="80" class="text-center">{{ __('sales.edit.th_actions') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody id="items-tbody">
@@ -197,7 +195,7 @@
                                             <td>
                                                 <select class="form-select item-product"
                                                     name="items[{{ $index }}][product_id]" required>
-                                                    <option value="">Selecione um produto...</option>
+                                                    <option value="">{{ __('sales.edit.select_product') }}</option>
                                                     @foreach ($products as $product)
                                                         <option value="{{ $product->id }}"
                                                             data-price="{{ $product->selling_price }}"
@@ -208,7 +206,7 @@
                                                             @if ($product->type === 'product')
                                                                 (Stock: {{ $product->stock_quantity }})
                                                             @else
-                                                                (Serviço)
+                                                                ({{ __('sales.create.catalog.stock_service') }})
                                                             @endif
                                                         </option>
                                                     @endforeach
@@ -263,11 +261,11 @@
                                                 <div class="btn-group btn-group-sm">
                                                     <button type="button" class="btn btn-outline-warning"
                                                         onclick="editItemDiscount({{ $index }})"
-                                                        title="Editar Desconto">
+                                                        title="{{ __('sales.edit.title_edit_discount') }}">
                                                         <i class="fas fa-percentage"></i>
                                                     </button>
                                                     <button type="button" class="btn btn-outline-danger"
-                                                        onclick="removeItem({{ $index }})" title="Remover Item">
+                                                        onclick="removeItem({{ $index }})" title="{{ __('sales.edit.title_remove_item') }}">
                                                         <i class="fas fa-trash"></i>
                                                     </button>
                                                 </div>
@@ -277,7 +275,7 @@
                                 </tbody>
                                 <tfoot class="table-light">
                                     <tr>
-                                        <td colspan="5" class="text-end fw-bold">Subtotal (sem descontos):</td>
+                                        <td colspan="5" class="text-end fw-bold">{{ __('sales.edit.tf_subtotal') }}</td>
                                         <td class="text-end fw-bold text-primary" id="display-subtotal">
                                             {{ number_format($sale->subtotal, 2, ',', '.') }} MT
                                         </td>
@@ -285,14 +283,14 @@
                                     </tr>
                                     <tr id="discount-row"
                                         style="{{ $sale->discount_amount > 0 ? '' : 'display: none;' }}">
-                                        <td colspan="5" class="text-end fw-bold text-warning">Total de Descontos:</td>
+                                        <td colspan="5" class="text-end fw-bold text-warning">{{ __('sales.edit.tf_total_discounts') }}</td>
                                         <td class="text-end fw-bold text-warning" id="display-discount">
                                             -{{ number_format($sale->discount_amount, 2, ',', '.') }} MT
                                         </td>
                                         <td></td>
                                     </tr>
                                     <tr>
-                                        <td colspan="5" class="text-end fw-bold fs-5">TOTAL FINAL:</td>
+                                        <td colspan="5" class="text-end fw-bold fs-5">{{ __('sales.edit.tf_total_final') }}</td>
                                         <td class="text-end fw-bold fs-5 text-success" id="display-total">
                                             {{ number_format($sale->total_amount, 2, ',', '.') }} MT
                                         </td>
@@ -311,16 +309,16 @@
                             <div>
                                 <small class="text-muted">
                                     <i class="fas fa-shield-check me-1"></i>
-                                    Todas as alterações serão registradas no histórico
+                                    {{ __('sales.edit.all_changes_logged') }}
                                 </small>
                             </div>
                             <div class="btn-group" role="group">
                                 <a href="{{ route('sales.show', $sale) }}" class="btn btn-outline-secondary btn-lg">
-                                    <i class="fas fa-times me-2"></i>Cancelar
+                                    <i class="fas fa-times me-2"></i>{{ __('sales.create.modals.cancel') }}
                                 </a>
                                 <button type="submit" class="btn btn-success btn-lg px-4" id="save-btn">
                                     <i class="fas fa-save me-2"></i>
-                                    Salvar Alterações
+                                    {{ __('sales.create.modals.save_changes') }}
                                 </button>
                             </div>
                         </div>
@@ -334,26 +332,26 @@
                 <div class="card mb-4 sticky-top" style="top: 20px;">
                     <div class="card-header bg-info text-white">
                         <h6 class="mb-0">
-                            <i class="fas fa-calculator me-2"></i>Preview dos Totais
+                            <i class="fas fa-calculator me-2"></i>{{ __('sales.edit.preview_title') }}
                         </h6>
                     </div>
                     <div class="card-body">
                         <div class="row text-center">
                             <div class="col-12 mb-3">
-                                <small class="text-muted d-block">Subtotal Original</small>
+                                <small class="text-muted d-block">{{ __('sales.edit.preview_subtotal_label') }}</small>
                                 <h5 class="text-primary mb-0" id="preview-subtotal">
                                     {{ number_format($sale->subtotal, 2, ',', '.') }} MT
                                 </h5>
                             </div>
                             <div class="col-12 mb-3" id="preview-discount-section"
                                 style="{{ $sale->discount_amount > 0 ? '' : 'display: none;' }}">
-                                <small class="text-muted d-block">Desconto Total</small>
+                                <small class="text-muted d-block">{{ __('sales.edit.preview_discount_label') }}</small>
                                 <h5 class="text-warning mb-0" id="preview-discount">
                                     -{{ number_format($sale->discount_amount, 2, ',', '.') }} MT
                                 </h5>
                             </div>
                             <div class="col-12">
-                                <small class="text-muted d-block">Total Final</small>
+                                <small class="text-muted d-block">{{ __('sales.edit.preview_total_label') }}</small>
                                 <h4 class="text-success mb-0" id="preview-total">
                                     {{ number_format($sale->total_amount, 2, ',', '.') }} MT
                                 </h4>
@@ -364,11 +362,11 @@
 
                         <div class="small text-muted">
                             <div class="d-flex justify-content-between mb-1">
-                                <span>Total de Itens:</span>
+                                <span>{{ __('sales.edit.preview_total_items') }}</span>
                                 <span id="preview-item-count">{{ $sale->items->count() }}</span>
                             </div>
                             <div class="d-flex justify-content-between mb-1">
-                                <span>Itens com Desconto:</span>
+                                <span>{{ __('sales.edit.preview_discounted_items') }}</span>
                                 <span
                                     id="preview-discounted-items">{{ $sale->items->where('discount_amount', '>', 0)->count() }}</span>
                             </div>
@@ -380,31 +378,31 @@
                 <div class="card mb-4">
                     <div class="card-header bg-secondary text-white">
                         <h6 class="mb-0">
-                            <i class="fas fa-history me-2"></i>Informações da Venda
+                            <i class="fas fa-history me-2"></i>{{ __('sales.edit.info_title') }}
                         </h6>
                     </div>
                     <div class="card-body">
                         <div class="small">
                             <div class="d-flex justify-content-between mb-2">
-                                <span>ID da Venda:</span>
+                                <span>{{ __('sales.edit.info_sale_id') }}</span>
                                 <span class="fw-bold">#{{ $sale->id }}</span>
                             </div>
                             <div class="d-flex justify-content-between mb-2">
-                                <span>Criada em:</span>
+                                <span>{{ __('sales.edit.info_created') }}</span>
                                 <span>{{ $sale->created_at->format('d/m/Y H:i') }}</span>
                             </div>
                             <div class="d-flex justify-content-between mb-2">
-                                <span>Vendedor Original:</span>
-                                <span class="fw-bold">{{ $sale->user->name ?? 'Sistema' }}</span>
+                                <span>{{ __('sales.edit.info_seller') }}</span>
+                                <span class="fw-bold">{{ $sale->user->name ?? __('sales.edit.info_system') }}</span>
                             </div>
                             @if ($sale->updated_at != $sale->created_at)
                                 <div class="d-flex justify-content-between mb-2">
-                                    <span>Última Edição:</span>
+                                    <span>{{ __('sales.edit.info_last_edit') }}</span>
                                     <span>{{ $sale->updated_at->format('d/m/Y H:i') }}</span>
                                 </div>
                             @endif
                             <div class="d-flex justify-content-between">
-                                <span>Editado por:</span>
+                                <span>{{ __('sales.edit.info_edited_by') }}</span>
                                 <span class="fw-bold text-primary">{{ Auth::user()->name }}</span>
                             </div>
                         </div>
@@ -415,22 +413,22 @@
                 <div class="card">
                     <div class="card-header bg-danger text-white">
                         <h6 class="mb-0">
-                            <i class="fas fa-exclamation-triangle me-2"></i>Avisos Importantes
+                            <i class="fas fa-exclamation-triangle me-2"></i>{{ __('sales.edit.warnings_title') }}
                         </h6>
                     </div>
                     <div class="card-body">
                         <div class="small">
                             <div class="alert alert-warning mb-2">
                                 <i class="fas fa-warehouse me-1"></i>
-                                <strong>Estoque:</strong> Alterações nas quantidades afetarão o estoque automaticamente.
+                                <strong>{{ __('sales.edit.warn_stock_label') }}</strong> {{ __('sales.edit.warn_stock_text') }}
                             </div>
                             <div class="alert alert-info mb-2">
                                 <i class="fas fa-percentage me-1"></i>
-                                <strong>Descontos:</strong> Mudanças nos preços recalcularão os descontos aplicados.
+                                <strong>{{ __('sales.edit.warn_discount_label') }}</strong> {{ __('sales.edit.warn_discount_text') }}
                             </div>
                             <div class="alert alert-secondary mb-0">
                                 <i class="fas fa-history me-1"></i>
-                                <strong>Histórico:</strong> Todas as alterações são registradas para auditoria.
+                                <strong>{{ __('sales.edit.warn_history_label') }}</strong> {{ __('sales.edit.warn_history_text') }}
                             </div>
                         </div>
                     </div>
@@ -445,37 +443,36 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">
-                        <i class="fas fa-percentage me-2"></i>Desconto Individual
+                        <i class="fas fa-percentage me-2"></i>{{ __('sales.edit.modal_discount_title') }}
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Produto</label>
+                        <label class="form-label">{{ __('sales.edit.label_product') }}</label>
                         <div id="modal-product-name" class="fw-bold"></div>
                     </div>
                     <div class="mb-3">
-                        <label for="modal-discount-value" class="form-label">Valor do Desconto</label>
+                        <label for="modal-discount-value" class="form-label">{{ __('sales.edit.discount_value') }}</label>
                         <input type="number" step="0.01" min="0" class="form-control"
                             id="modal-discount-value" placeholder="0.00">
                     </div>
                     <div class="mb-3">
-                        <label for="modal-discount-type" class="form-label">Tipo de Desconto</label>
+                        <label for="modal-discount-type" class="form-label">{{ __('sales.edit.label_discount_type') }}</label>
                         <select class="form-select" id="modal-discount-type">
-                            <option value="fixed">Valor Fixo (MZN)</option>
-                            <option value="percentage">Percentual (%)</option>
+                            <option value="fixed">{{ __('sales.edit.fixed_mzn') }}</option>
+                            <option value="percentage">{{ __('sales.edit.percentual') }}</option>
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label for="modal-discount-reason" class="form-label">Motivo</label>
+                        <label for="modal-discount-reason" class="form-label">{{ __('sales.edit.label_reason') }}</label>
                         <input type="text" class="form-control" id="modal-discount-reason"
-                            placeholder="Ex: Cliente especial, produto com defeito...">
+                            placeholder="{{ __('sales.edit.reason_ph2') }}">
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-warning" onclick="applyItemDiscount()">Aplicar
-                        Desconto</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('sales.create.modals.cancel') }}</button>
+                    <button type="button" class="btn btn-warning" onclick="applyItemDiscount()">{{ __('sales.create.cart.apply_discount') }}</button>
                 </div>
             </div>
         </div>
@@ -487,15 +484,15 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">
-                        <i class="fas fa-plus me-2"></i>Adicionar Novo Item
+                        <i class="fas fa-plus me-2"></i>{{ __('sales.edit.modal_add_title') }}
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label for="new-item-product" class="form-label">Produto/Serviço *</label>
+                        <label for="new-item-product" class="form-label">{{ __('sales.edit.label_product_service_req') }}</label>
                         <select class="form-select" id="new-item-product" required>
-                            <option value="">Selecione um produto...</option>
+                            <option value="">{{ __('sales.edit.select_product') }}</option>
                             @foreach ($products as $product)
                                 <option value="{{ $product->id }}" data-price="{{ $product->selling_price }}"
                                     data-stock="{{ $product->stock_quantity }}" data-type="{{ $product->type }}"
@@ -504,26 +501,26 @@
                                     @if ($product->type === 'product')
                                         (Stock: {{ $product->stock_quantity }})
                                     @else
-                                        (Serviço)
+                                        ({{ __('sales.create.catalog.stock_service') }})
                                     @endif
                                 </option>
                             @endforeach
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label for="new-item-quantity" class="form-label">Quantidade *</label>
+                        <label for="new-item-quantity" class="form-label">{{ __('sales.edit.label_quantity_req') }}</label>
                         <input type="number" min="1" class="form-control" id="new-item-quantity" value="1"
                             required>
                     </div>
                     <div class="mb-3">
-                        <label for="new-item-price" class="form-label">Preço Unitário *</label>
+                        <label for="new-item-price" class="form-label">{{ __('sales.edit.label_unit_price_req') }}</label>
                         <input type="number" step="0.01" min="0" class="form-control" id="new-item-price"
                             required>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-success" onclick="addItemToTable()">Adicionar Item</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ __('sales.create.modals.cancel') }}</button>
+                    <button type="button" class="btn btn-success" onclick="addItemToTable()">{{ __('sales.edit.add_item') }}</button>
                 </div>
             </div>
         </div>
@@ -707,7 +704,7 @@
             window.editItemDiscount = function(index) {
                 const row = document.querySelector(`[data-index="${index}"]`);
                 const productSelect = row.querySelector('.item-product');
-                const productName = productSelect.selectedOptions[0]?.text || 'Item';
+                const productName = productSelect.selectedOptions[0]?.text || '{{ __('sales.edit.js_item') }}';
 
                 document.getElementById('modal-product-name').textContent = productName;
 
@@ -726,7 +723,7 @@
                 const discountReason = document.getElementById('modal-discount-reason').value;
 
                 if (discountValue <= 0) {
-                    showToast('Informe um valor de desconto válido.', 'warning');
+                    showToast('{{ __('sales.edit.js_enter_valid_discount') }}', 'warning');
                     return;
                 }
 
@@ -757,7 +754,7 @@
 
             // Remover item
             window.removeItem = function(index) {
-                if (confirm('Tem certeza que deseja remover este item da venda?')) {
+                if (confirm('{{ __('sales.edit.js_confirm_remove') }}')) {
                     const row = document.querySelector(`[data-index="${index}"]`);
                     row.classList.add('removing');
 
@@ -788,7 +785,7 @@
                 const price = document.getElementById('new-item-price').value;
 
                 if (!productSelect.value || !quantity || !price) {
-                    showToast('Preencha todos os campos obrigatórios.', 'warning');
+                    showToast('{{ __('sales.edit.js_fill_all') }}', 'warning');
                     return;
                 }
 
@@ -805,7 +802,7 @@
                 newRow.innerHTML = `
             <td>
                 <select class="form-select item-product" name="items[${itemIndex}][product_id]" required>
-                    <option value="">Selecione um produto...</option>
+                    <option value="">{{ __('sales.edit.select_product') }}</option>
                     @foreach ($products as $product)
                         <option value="{{ $product->id }}" 
                                 data-price="{{ $product->selling_price }}"
@@ -816,7 +813,7 @@
                             @if ($product->type === 'product')
                                 (Stock: {{ $product->stock_quantity }})
                             @else
-                                (Serviço)
+                                ({{ __('sales.create.catalog.stock_service') }})
                             @endif
                         </option>
                     @endforeach
@@ -854,11 +851,11 @@
             <td class="text-center">
                 <div class="btn-group btn-group-sm">
                     <button type="button" class="btn btn-outline-warning" 
-                            onclick="editItemDiscount(${itemIndex})" title="Editar Desconto">
+                            onclick="editItemDiscount(${itemIndex})" title="{{ __('sales.edit.title_edit_discount') }}">
                         <i class="fas fa-percentage"></i>
                     </button>
                     <button type="button" class="btn btn-outline-danger" 
-                            onclick="removeItem(${itemIndex})" title="Remover Item">
+                            onclick="removeItem(${itemIndex})" title="{{ __('sales.edit.title_remove_item') }}">
                         <i class="fas fa-trash"></i>
                     </button>
                 </div>
@@ -882,7 +879,7 @@
                 const items = document.querySelectorAll('.item-row:not(.removing)');
 
                 if (items.length === 0) {
-                    showToast('A venda deve ter pelo menos um item.', 'warning');
+                    showToast('{{ __('sales.edit.js_at_least_one_item') }}', 'warning');
                     e.preventDefault();
                     return false;
                 }
@@ -900,7 +897,7 @@
                 });
 
                 if (hasError) {
-                    showToast('Todos os itens devem ter produto, quantidade e preço preenchidos.', 'warning');
+                    showToast('{{ __('sales.edit.js_all_items_complete') }}', 'warning');
                     e.preventDefault();
                     return false;
                 }
@@ -908,7 +905,7 @@
                 // Mostrar loading
                 const saveBtn = document.getElementById('save-btn');
                 saveBtn.disabled = true;
-                saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Salvando...';
+                saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> {{ __('sales.edit.js_saving') }}';
             });
 
             // Calcular totais iniciais
