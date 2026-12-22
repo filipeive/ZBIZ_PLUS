@@ -41,6 +41,7 @@ class TranslationCoverageTest extends TestCase
             ['pos_receipt.php'],
             ['products.php'],
             ['customers.php'],
+            ['sales.php'],
         ];
     }
 
