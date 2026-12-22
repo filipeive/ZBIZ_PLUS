@@ -1,9 +1,10 @@
+@php app()->setLocale(tenant_document_locale($debt->tenant)); @endphp
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Extrato da Dívida #DIV-{{ str_pad($debt->id, 6, '0', STR_PAD_LEFT) }} - {{ $debt->tenant?->name ?? 'ZBIZ+' }}</title>
+    <title>{{ __('debts.statement.meta_title') }} #DIV-{{ str_pad($debt->id, 6, '0', STR_PAD_LEFT) }} - {{ $debt->tenant?->name ?? 'ZBIZ+' }}</title>
     <style>
         @page {
             size: A4 portrait;
@@ -230,12 +231,12 @@
     <div class="no-print">
         <div style="display: flex; gap: 8px;">
             <button onclick="window.print()" class="btn btn-primary">
-                🖨️ Imprimir Extrato A4
+                🖨️ {{ __('debts.statement.btn_print') }}
             </button>
         </div>
         <div>
             <button onclick="window.close()" class="btn btn-close">
-                ✖ Fechar
+                ✖ {{ __('debts.doc.close') }}
             </button>
         </div>
     </div>
@@ -251,28 +252,28 @@
                     <div class="company-title">{{ $tenant?->name ?? config('app.name', 'ZBIZ+') }}</div>
                     <div class="company-details">
                         @if(!empty($tenant?->legal_name) && $tenant->legal_name !== $tenant->name)
-                            <strong>Denominação Social:</strong> {{ $tenant->legal_name }}<br>
+                            <strong>{{ __('debts.doc.legal_name') }}</strong> {{ $tenant->legal_name }}<br>
                         @endif
-                        <strong>NUIT:</strong> {{ $tenant?->nuit ?? 'N/D' }}<br>
-                        <strong>Endereço:</strong> {{ $tenant?->address ?? 'Moçambique' }}, {{ $tenant?->city ?? '' }}<br>
-                        <strong>Balcão / Filial:</strong> {{ $debt->branch?->name ?? 'Sede Central' }}<br>
-                        <strong>Telefone:</strong> {{ $tenant?->phone ?? $debt->branch?->phone ?? 'N/D' }} | <strong>E-mail:</strong> {{ $tenant?->email ?? 'N/D' }}
+                        <strong>NUIT:</strong> {{ $tenant?->nuit ?? __('debts.doc.na') }}<br>
+                        <strong>{{ __('debts.doc.address') }}</strong> {{ $tenant?->address ?? 'Moçambique' }}, {{ $tenant?->city ?? '' }}<br>
+                        <strong>{{ __('debts.doc.branch') }}</strong> {{ $debt->branch?->name ?? __('debts.doc.head_office') }}<br>
+                        <strong>{{ __('debts.doc.phone') }}</strong> {{ $tenant?->phone ?? $debt->branch?->phone ?? __('debts.doc.na') }} | <strong>{{ __('debts.doc.email') }}</strong> {{ $tenant?->email ?? __('debts.doc.na') }}
                     </div>
                 </td>
                 <td style="width: 42%;">
                     <div class="doc-badge">
-                        <div class="doc-title">EXTRATO GERAL DA DÍVIDA</div>
+                        <div class="doc-title">{{ __('debts.statement.doc_badge_title') }}</div>
                         <div class="doc-number">#{{ $debtRef }}</div>
                         <div style="font-size: 9.5px; margin-top: 4px; color: #cbd5e1;">
-                            Conta Corrente &bull; Histórico Completo de Amortizações
+                            {{ __('debts.statement.cc_label') }} &bull; {{ __('debts.statement.full_history') }}
                         </div>
                     </div>
                     <div style="margin-top: 10px; font-size: 10.5px; text-align: right; color: #475569;">
-                        <div><strong>Data de Emissão:</strong> {{ now()->format('d/m/Y H:i') }}</div>
+                        <div><strong>{{ __('debts.statement.issue_date') }}</strong> {{ now()->format('d/m/Y H:i') }}</div>
                         @if($debt->sale_id)
-                            <div><strong>Venda / Fatura Origem:</strong> #VD-{{ str_pad($debt->sale_id, 6, '0', STR_PAD_LEFT) }}</div>
+                            <div><strong>{{ __('debts.doc.origin_sale_label') }}</strong> #VD-{{ str_pad($debt->sale_id, 6, '0', STR_PAD_LEFT) }}</div>
                         @endif
-                        <div><strong>Data Limite / Vencimento:</strong> {{ $debt->due_date ? $debt->due_date->format('d/m/Y') : 'Não estipulada' }}</div>
+                        <div><strong>{{ __('debts.statement.due_label') }}</strong> {{ $debt->due_date ? $debt->due_date->format('d/m/Y') : __('debts.doc.not_stipulated') }}</div>
                     </div>
                 </td>
             </tr>
@@ -282,28 +283,28 @@
             <tr>
                 <td style="width: 58%; padding-right: 10px;">
                     <div class="info-box">
-                        <div class="info-box-title">Dados do Titular da Conta / Devedor</div>
+                        <div class="info-box-title">{{ __('debts.statement.account_holder_data') }}</div>
                         <div class="info-box-content">
-                            <strong>Nome:</strong> {{ $debt->customer_name ?? $debt->customer?->name ?? 'Cliente Registado' }}<br>
-                            <strong>NUIT:</strong> {{ $debt->customer?->nuit ?? $debt->customer_document ?? 'Consumidor Final' }}<br>
-                            <strong>Telefone:</strong> {{ $debt->customer_phone ?? $debt->customer?->phone ?? 'N/D' }}<br>
-                            <strong>Endereço:</strong> {{ $debt->customer?->address ?? 'Moçambique' }}
+                            <strong>{{ __('debts.statement.name_label') }}</strong> {{ $debt->customer_name ?? $debt->customer?->name ?? __('debts.doc.registered_customer') }}<br>
+                            <strong>NUIT:</strong> {{ $debt->customer?->nuit ?? $debt->customer_document ?? __('debts.doc.final_consumer') }}<br>
+                            <strong>{{ __('debts.doc.phone') }}</strong> {{ $debt->customer_phone ?? $debt->customer?->phone ?? __('debts.doc.na') }}<br>
+                            <strong>{{ __('debts.doc.address') }}</strong> {{ $debt->customer?->address ?? 'Moçambique' }}
                         </div>
                     </div>
                 </td>
                 <td style="width: 42%;">
                     <div class="info-box">
-                        <div class="info-box-title">Situação Financeira do Fiado</div>
+                        <div class="info-box-title">{{ __('debts.statement.financial_situation') }}</div>
                         <div class="info-box-content">
-                            <strong>Estado:</strong> 
+                            <strong>{{ __('debts.statement.status_label') }}</strong> 
                             @if($isFullyPaid)
-                                <span style="color: #059669; font-weight: bold;">TOTALMENTE LIQUIDADO</span>
+                                <span style="color: #059669; font-weight: bold;">{{ __('debts.doc.fully_settled') }}</span>
                             @else
-                                <span style="color: #d97706; font-weight: bold;">SALDO DEVEDOR ATIVO</span>
+                                <span style="color: #d97706; font-weight: bold;">{{ __('debts.statement.active_balance') }}</span>
                             @endif
                             <br>
-                            <strong>Data de Constituição:</strong> {{ $debt->debt_date ? \Carbon\Carbon::parse($debt->debt_date)->format('d/m/Y') : ($debt->created_at ? \Carbon\Carbon::parse($debt->created_at)->format('d/m/Y') : now()->format('d/m/Y')) }}<br>
-                            <strong>Total de Amortizações:</strong> {{ count($debt->payments ?? []) }} pagamento(s)
+                            <strong>{{ __('debts.statement.constitution_date') }}</strong> {{ $debt->debt_date ? \Carbon\Carbon::parse($debt->debt_date)->format('d/m/Y') : ($debt->created_at ? \Carbon\Carbon::parse($debt->created_at)->format('d/m/Y') : now()->format('d/m/Y')) }}<br>
+                            <strong>{{ __('debts.statement.total_amortizations') }}</strong> {{ count($debt->payments ?? []) }} {{ __('debts.statement.payments_suffix') }}
                         </div>
                     </div>
                 </td>
@@ -312,17 +313,17 @@
 
         <!-- Histórico Cronológico de Amortizações -->
         <div style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: #0f172a; margin-top: 15px;">
-            Histórico Cronológico de Amortizações Registadas
+            {{ __('debts.statement.chrono_history') }}
         </div>
 
         <table class="payments-table">
             <thead>
                 <tr>
-                    <th style="width: 15%; text-align: left;">Data/Hora</th>
-                    <th style="width: 15%; text-align: left;">Nº Recibo</th>
-                    <th style="width: 20%; text-align: left;">Forma de Pagamento</th>
-                    <th style="width: 25%; text-align: left;">Operador / Caixa</th>
-                    <th style="width: 25%; text-align: right;">Valor Amortizado</th>
+                    <th style="width: 15%; text-align: left;">{{ __('debts.statement.th_datetime') }}</th>
+                    <th style="width: 15%; text-align: left;">{{ __('debts.statement.th_receipt_no') }}</th>
+                    <th style="width: 20%; text-align: left;">{{ __('debts.statement.th_payment_method') }}</th>
+                    <th style="width: 25%; text-align: left;">{{ __('debts.statement.th_operator') }}</th>
+                    <th style="width: 25%; text-align: right;">{{ __('debts.statement.th_amount') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -330,14 +331,14 @@
                     <tr>
                         <td>{{ $payment->created_at ? $payment->created_at->format('d/m/Y H:i') : '-' }}</td>
                         <td class="font-mono">#RC-{{ str_pad($payment->id, 6, '0', STR_PAD_LEFT) }}</td>
-                        <td>{{ strtoupper($payment->payment_method_text ?? $payment->payment_method ?? 'Dinheiro') }}</td>
-                        <td>{{ $payment->user?->name ?? 'Caixa' }}</td>
+                        <td>{{ strtoupper($payment->payment_method_text ?? $payment->payment_method ?? __('debts.statement.cash_fallback')) }}</td>
+                        <td>{{ $payment->user?->name ?? __('debts.doc.register') }}</td>
                         <td class="text-right font-mono font-bold" style="color: #059669;">{{ number_format($payment->amount, 2, ',', '.') }} MT</td>
                     </tr>
                 @empty
                     <tr>
                         <td colspan="5" class="text-center" style="padding: 15px; color: #94a3b8;">
-                            Nenhum pagamento registado nesta conta corrente até o momento.
+                            {{ __('debts.statement.empty_payments') }}
                         </td>
                     </tr>
                 @endforelse
@@ -351,15 +352,15 @@
                 <td style="width: 320px;">
                     <table class="totals-box">
                         <tr>
-                            <td>Valor Original Constituído:</td>
+                            <td>{{ __('debts.statement.original_constituted') }}</td>
                             <td class="text-right font-mono">{{ number_format($debt->original_amount ?? $debt->total_amount, 2, ',', '.') }} MT</td>
                         </tr>
                         <tr>
-                            <td style="color: #059669; font-weight: bold;">Total Amortizado:</td>
+                            <td style="color: #059669; font-weight: bold;">{{ __('debts.statement.total_amortized') }}</td>
                             <td class="text-right font-mono font-bold" style="color: #059669;">- {{ number_format($debt->paid_amount ?? 0, 2, ',', '.') }} MT</td>
                         </tr>
                         <tr class="grand-total">
-                            <td>SALDO RESTANTE:</td>
+                            <td>{{ __('debts.statement.remaining_total') }}</td>
                             <td class="text-right font-mono">{{ number_format($debt->remaining_amount, 2, ',', '.') }} MT</td>
                         </tr>
                     </table>
@@ -371,21 +372,21 @@
             <tr>
                 <td style="width: 50%;">
                     <div class="sig-line"></div>
-                    <strong>Pela Entidade Credora</strong><br>
-                    <span>{{ auth()->user()?->name ?? 'Gestão Financeira' }}</span><br>
-                    <span style="font-size: 9px; color: #94a3b8;">(Assinatura & Carimbo)</span>
+                    <strong>{{ __('debts.statement.sig_creditor') }}</strong><br>
+                    <span>{{ auth()->user()?->name ?? __('debts.statement.financial_mgmt') }}</span><br>
+                    <span style="font-size: 9px; color: #94a3b8;">{{ __('debts.doc.sig_stamp') }}</span>
                 </td>
                 <td style="width: 50%;">
                     <div class="sig-line"></div>
-                    <strong>Pelo Devedor / Titular da Conta</strong><br>
+                    <strong>{{ __('debts.statement.sig_debtor') }}</strong><br>
                     <span>{{ $debt->customer_name ?? $debt->customer?->name }}</span><br>
-                    <span style="font-size: 9px; color: #94a3b8;">(Assinatura de Conformidade)</span>
+                    <span style="font-size: 9px; color: #94a3b8;">{{ __('debts.doc.sig_compliance') }}</span>
                 </td>
             </tr>
         </table>
 
         <div class="footer-note">
-            Extrato gerado pelo sistema <strong>ZBIZ+ Enterprise Cloud & POS Suite</strong> &bull; Fdsmultiservices &bull; {{ now()->format('d/m/Y H:i:s') }}
+            {{ __('debts.statement.footer_prefix') }} <strong>ZBIZ+ Enterprise Cloud & POS Suite</strong> &bull; Fdsmultiservices &bull; {{ now()->format('d/m/Y H:i:s') }}
         </div>
 
     </div>
