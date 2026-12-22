@@ -241,7 +241,11 @@ class SaasOperationalAuditTest extends TestCase
         $dashResp = $this->actingAs($filipeOwner)->get(route('dashboard.index'));
         $dashResp->assertStatus(200);
         $dashResp->assertSeeText('FDS Multiservices');
-        $dashResp->assertSee('Gráfica');
+
+        // O nome do setor (tema por setor) é apresentado no ecrã de Definições
+        $settingsResp = $this->actingAs($filipeOwner)->get(route('admin.settings'));
+        $settingsResp->assertStatus(200);
+        $settingsResp->assertSee('Gráfica');
 
         // 2. Catálogo de Produtos e Serviços da FDS
         $prodResp = $this->actingAs($filipeOwner)->get(route('products.index'));

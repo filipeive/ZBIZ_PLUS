@@ -66,7 +66,7 @@ class LandingCmsTest extends TestCase
         $this->actingAs($owner)
             ->get(route('owner.cms.index'))
             ->assertOk()
-            ->assertSee('Editor da Página Inicial (Welcome)');
+            ->assertSee('Editor da página inicial');
 
         // 1. Editar Hero e verificar na página pública
         $this->actingAs($owner)
