@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Novo Fiado / Dívida')
-@section('page-title', 'Registo de Nova Dívida')
+@section('title', __('debts.create.meta_title'))
+@section('page-title', __('debts.create.meta_page_title'))
 
 @php
     $theme = tenant_theme();
@@ -12,14 +12,14 @@
     
     <!-- Page Header D1/D2 -->
     <x-ui.page-header 
-        title="Nova Dívida de {{ $type === 'product' ? 'Produtos / Artigos' : 'Dinheiro / Adiantamento' }}"
-        subtitle="Registe o devedor, artigos concedidos a fiado ou valores monetários e condições de amortização."
+        title="{{ __('debts.create.header_title_prefix') }} {{ $type === 'product' ? __('debts.create.type_products') : __('debts.create.type_money') }}"
+        subtitle="{{ __('debts.create.header_subtitle') }}"
     >
         <x-slot:actions>
             <a href="{{ route('debts.index') }}" 
                class="px-4 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl flex items-center gap-2 border border-slate-200 dark:border-slate-700 shadow-sm transition">
                 <i class="fa-solid fa-arrow-left"></i>
-                <span>Voltar às Dívidas</span>
+                <span>{{ __('debts.create.back_to_debts') }}</span>
             </a>
         </x-slot:actions>
     </x-ui.page-header>
@@ -39,7 +39,7 @@
                             <i class="fa-solid fa-user"></i>
                         </div>
                         <h3 class="text-sm font-bold text-slate-900 dark:text-white font-heading">
-                            {{ $type === 'product' ? 'Informações do Cliente' : 'Informações do Funcionário / Devedor' }}
+                            {{ $type === 'product' ? __('debts.create.client_info') : __('debts.create.debtor_info') }}
                         </h3>
                     </div>
 
@@ -47,7 +47,7 @@
                         <!-- Dívida de Produtos -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Nome do Cliente *</label>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{{ __('debts.create.label_customer_name') }}</label>
                                 <input type="text" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 outline-none transition"
                                     name="customer_name" value="{{ old('customer_name') }}" required>
                                 @error('customer_name')
@@ -55,7 +55,7 @@
                                 @enderror
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Telefone</label>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{{ __('debts.create.label_phone') }}</label>
                                 <input type="text" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 outline-none transition font-mono"
                                     name="customer_phone" value="{{ old('customer_phone') }}">
                                 @error('customer_phone')
@@ -63,7 +63,7 @@
                                 @enderror
                             </div>
                             <div class="md:col-span-2">
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Documento (NUIT / BI)</label>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{{ __('debts.create.label_document_nuit_bi') }}</label>
                                 <input type="text" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 outline-none transition font-mono" 
                                     name="customer_document" value="{{ old('customer_document') }}">
                             </div>
@@ -73,15 +73,15 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <div class="flex justify-between items-center mb-2">
-                                    <label class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Selecionar Funcionário</label>
+                                    <label class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">{{ __('debts.create.label_select_employee') }}</label>
                                     <label class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer">
                                         <input type="checkbox" id="is-external" name="is_external" class="rounded bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-emerald-600 focus:ring-emerald-500">
-                                        <span>Pessoa Externa</span>
+                                        <span>{{ __('debts.create.label_external_person') }}</span>
                                     </label>
                                 </div>
                                 <select class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 outline-none transition"
                                     name="employee_id" id="employee-select">
-                                    <option value="">Escolha um funcionário...</option>
+                                    <option value="">{{ __('debts.create.opt_choose_employee') }}</option>
                                     @foreach ($employees as $employee)
                                         <option value="{{ $employee->id }}" data-name="{{ $employee->name }}"
                                             {{ old('employee_id') == $employee->id ? 'selected' : '' }}>
@@ -94,7 +94,7 @@
                                 @enderror
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Nome Completo *</label>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{{ __('debts.create.label_full_name') }}</label>
                                 <input type="text" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 outline-none transition"
                                     name="employee_name" id="employee-name" value="{{ old('employee_name') }}" required>
                                 @error('employee_name')
@@ -102,17 +102,17 @@
                                 @enderror
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Telefone</label>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{{ __('debts.create.label_phone') }}</label>
                                 <input type="text" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 outline-none transition font-mono" 
                                     name="employee_phone" value="{{ old('employee_phone') }}">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Documento</label>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{{ __('debts.create.label_document') }}</label>
                                 <input type="text" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 outline-none transition font-mono" 
                                     name="employee_document" value="{{ old('employee_document') }}">
                             </div>
                             <div class="md:col-span-2">
-                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Valor da Dívida (MT) *</label>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{{ __('debts.create.label_debt_amount') }}</label>
                                 <input type="number" step="0.01" min="0.01"
                                     class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-sm font-mono font-bold focus:ring-2 focus:ring-emerald-500 outline-none transition" 
                                     name="amount" value="{{ old('amount') }}" required>
@@ -131,13 +131,13 @@
                             <div class="w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-500 dark:text-blue-400 text-xs">
                                 <i class="fa-solid fa-boxes-stacked"></i>
                             </div>
-                            <h3 class="text-sm font-bold text-slate-900 dark:text-white font-heading">Artigos / Produtos a Fiado</h3>
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-white font-heading">{{ __('debts.create.products_section_title') }}</h3>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-4">
                             <div class="md:col-span-9">
                                 <select class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 outline-none transition" id="product-select">
-                                    <option value="">Selecione um produto...</option>
+                                    <option value="">{{ __('debts.create.opt_select_product') }}</option>
                                     @foreach ($products as $product)
                                         @if ($product->stock_quantity > 0 || $product->type === 'service')
                                             <option value="{{ $product->id }}" 
@@ -148,9 +148,9 @@
                                                 @if ($product->stock_quantity <= 0 && $product->type === 'product') disabled @endif>
                                                 {{ $product->name }} - MT {{ number_format($product->selling_price, 2, ',', '.') }}
                                                 @if ($product->stock_quantity > 0)
-                                                    ({{ $product->stock_quantity }} em stock)
+                                                    ({{ $product->stock_quantity }} {{ __('debts.create.in_stock_suffix') }})
                                                 @elseif ($product->type === 'product')
-                                                    (SEM STOCK)
+                                                    ({{ __('debts.create.opt_no_stock') }})
                                                 @endif
                                             </option>
                                         @endif
@@ -159,7 +159,7 @@
                             </div>
                             <div class="md:col-span-3">
                                 <button type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition active:scale-95" onclick="addProduct()">
-                                    <i class="fa-solid fa-plus"></i> Adicionar
+                                    <i class="fa-solid fa-plus"></i> {{ __('debts.create.btn_add') }}
                                 </button>
                             </div>
                         </div>
@@ -168,11 +168,11 @@
                             <table class="w-full text-left text-xs" id="products-table">
                                 <thead>
                                     <tr class="bg-slate-50 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-[10px] tracking-wider">
-                                        <th class="p-3">Produto</th>
-                                        <th class="p-3 w-28">Quantidade</th>
-                                        <th class="p-3 text-right w-32">Preço Unit.</th>
-                                        <th class="p-3 text-right w-32">Subtotal</th>
-                                        <th class="p-3 text-center w-20">Ação</th>
+                                        <th class="p-3">{{ __('debts.create.th_product') }}</th>
+                                        <th class="p-3 w-28">{{ __('debts.create.th_quantity') }}</th>
+                                        <th class="p-3 text-right w-32">{{ __('debts.create.th_unit_price') }}</th>
+                                        <th class="p-3 text-right w-32">{{ __('debts.create.th_subtotal') }}</th>
+                                        <th class="p-3 text-center w-20">{{ __('debts.create.th_action') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody id="products-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 bg-transparent">
@@ -180,7 +180,7 @@
                                 </tbody>
                                 <tfoot>
                                     <tr class="bg-slate-50 dark:bg-slate-950/90 border-t border-slate-200 dark:border-slate-800">
-                                        <td colspan="3" class="p-3 text-right font-bold text-slate-700 dark:text-slate-300 uppercase text-[10px]">Total Geral:</td>
+                                        <td colspan="3" class="p-3 text-right font-bold text-slate-700 dark:text-slate-300 uppercase text-[10px]">{{ __('debts.create.total_general') }}</td>
                                         <td class="p-3 text-right font-black text-emerald-600 dark:text-emerald-400 font-mono text-sm" id="products-total">MT 0,00</td>
                                         <td></td>
                                     </tr>
@@ -201,12 +201,12 @@
                         <div class="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 dark:text-amber-400 text-xs">
                             <i class="fa-solid fa-info-circle"></i>
                         </div>
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white font-heading">Condições & Prazos</h3>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white font-heading">{{ __('debts.create.terms_section_title') }}</h3>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Data da Dívida *</label>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{{ __('debts.create.label_debt_date') }}</label>
                             <input type="date" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 outline-none transition font-mono"
                                 name="debt_date" value="{{ old('debt_date', date('Y-m-d')) }}" required>
                             @error('debt_date')
@@ -214,7 +214,7 @@
                             @enderror
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Data de Vencimento / Limite</label>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{{ __('debts.create.label_due_date') }}</label>
                             <input type="date" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-xs focus:ring-2 focus:ring-emerald-500 outline-none transition font-mono"
                                 name="due_date" value="{{ old('due_date') }}">
                             @error('due_date')
@@ -222,14 +222,14 @@
                             @enderror
                         </div>
                         <div class="md:col-span-2">
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Descrição / Motivo *</label>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{{ __('debts.create.label_description') }}</label>
                             <textarea class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-xs placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 outline-none transition" name="description" rows="2" required>{{ old('description') }}</textarea>
                             @error('description')
                                 <p class="text-rose-500 text-xs mt-1">{{ $message }}</p>
                             @enderror
                         </div>
                         <div class="md:col-span-2">
-                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Observações Adicionais</label>
+                            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{{ __('debts.create.label_notes') }}</label>
                             <textarea class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-xs placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 outline-none transition" name="notes" rows="2">{{ old('notes') }}</textarea>
                         </div>
                     </div>
@@ -244,34 +244,34 @@
                         <div class="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-xs">
                             <i class="fa-solid fa-calculator"></i>
                         </div>
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white font-heading">Resumo da Dívida</h3>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white font-heading">{{ __('debts.create.summary_title') }}</h3>
                     </div>
 
                     <div class="flex items-center justify-between text-xs">
-                        <span class="text-slate-500 dark:text-slate-400">Tipo de Dívida:</span>
-                        <span class="font-bold text-slate-800 dark:text-slate-100">{{ $type === 'product' ? 'Artigos a Fiado' : 'Dinheiro / Empréstimo' }}</span>
+                        <span class="text-slate-500 dark:text-slate-400">{{ __('debts.create.summary_type_label') }}</span>
+                        <span class="font-bold text-slate-800 dark:text-slate-100">{{ $type === 'product' ? __('debts.create.summary_type_products') : __('debts.create.summary_type_money') }}</span>
                     </div>
 
                     @if ($type === 'product')
                         <div>
-                            <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Total de Artigos</span>
-                            <span class="text-xs font-bold text-slate-800 dark:text-slate-100" id="summary-items">0 produtos</span>
+                            <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">{{ __('debts.create.summary_total_items') }}</span>
+                            <span class="text-xs font-bold text-slate-800 dark:text-slate-100" id="summary-items">0 {{ __('debts.create.products_word') }}</span>
                         </div>
                         <div>
-                            <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Montante Total</span>
+                            <span class="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">{{ __('debts.create.summary_amount_total') }}</span>
                             <div class="text-xl font-black font-mono text-emerald-600 dark:text-emerald-400 mt-0.5" id="summary-total">MT 0,00</div>
                         </div>
                     @endif
 
                     <div class="border-t border-slate-100 dark:border-slate-800 pt-3">
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Entrada Inicial (MT)</label>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">{{ __('debts.create.label_initial_payment') }}</label>
                         <input type="number" step="0.01" min="0" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white text-xs font-mono focus:ring-2 focus:ring-emerald-500 outline-none transition"
                             name="initial_payment" value="{{ old('initial_payment') }}" placeholder="0,00">
-                        <span class="text-[10px] text-slate-400 mt-1 block">Deixar vazio se não houver amortização imediata</span>
+                        <span class="text-[10px] text-slate-400 mt-1 block">{{ __('debts.create.initial_payment_hint') }}</span>
                     </div>
 
                     <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 active:scale-95 transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-floppy-disk"></i> Confirmar & Criar Dívida
+                        <i class="fa-solid fa-floppy-disk"></i> {{ __('debts.create.btn_submit') }}
                     </button>
                 </div>
             </div>
@@ -297,7 +297,7 @@
                 employeeSelect.disabled = true;
                 employeeName.value = '';
                 employeeName.readOnly = false;
-                employeeName.placeholder = 'Digite o nome da pessoa externa...';
+                employeeName.placeholder = '{{ __('debts.create.ph_external_name') }}';
             } else {
                 employeeSelect.disabled = false;
                 employeeName.readOnly = true;
@@ -315,11 +315,11 @@
             const select = document.getElementById('product-select');
             const option = select.options[select.selectedIndex];
             if (!option.value) {
-                alert('Selecione um produto');
+                alert('{{ __('debts.create.js_select_product') }}');
                 return;
             }
             if (option.disabled) {
-                alert('Produto sem stock disponível');
+                alert('{{ __('debts.create.js_no_stock') }}');
                 return;
             }
 
@@ -339,7 +339,7 @@
                 if (existing.quantity < product.stock) {
                     existing.quantity++;
                 } else {
-                    alert('Estoque máximo atingido para ' + product.name);
+                    alert('{{ __('debts.create.js_max_stock') }}' + product.name);
                     return;
                 }
             } else {
@@ -390,7 +390,7 @@
             });
 
             document.getElementById('products-total').textContent = `MT ${total.toFixed(2)}`;
-            document.getElementById('summary-items').textContent = `${productsCart.length} produtos`;
+            document.getElementById('summary-items').textContent = `${productsCart.length} {{ __('debts.create.products_word') }}`;
             document.getElementById('summary-total').textContent = `MT ${total.toFixed(2)}`;
             document.getElementById('products-json').value = JSON.stringify(productsCart);
         }
@@ -399,7 +399,7 @@
             @if ($type === 'product')
                 if (productsCart.length === 0) {
                     e.preventDefault();
-                    alert('Adicione pelo menos um produto');
+                    alert('{{ __('debts.create.js_add_one_product') }}');
                     return false;
                 }
             @endif
