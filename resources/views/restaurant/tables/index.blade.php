@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Mesas do Restaurante')
-@section('page-title', 'Mapa de Mesas & Sala')
+@section('title', __('restaurant_tables.page_title'))
+@section('page-title', __('restaurant_tables.page_heading'))
 
 @php
     $theme = tenant_theme();
@@ -28,13 +28,13 @@
     
     <!-- Page Header D1/D2 -->
     <x-ui.page-header 
-        title="Mapa de Mesas & Sala" 
-        subtitle="Gestão do salão, esplanada, ocupação em tempo real e abertura de pedidos."
+        :title="__('restaurant_tables.header_title')" 
+        :subtitle="__('restaurant_tables.header_subtitle')"
     >
         <x-slot:actions>
-            <a href="{{ route('restaurant.kitchen.index') }}" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-bold text-xs shadow-md shadow-amber-500/20 transition flex items-center gap-2 active:scale-95" title="Monitor de Cozinha (KDS)"><i class="fa-solid fa-utensils"></i> <span class="hidden sm:inline">Cozinha (KDS)</span></a>
+            <a href="{{ route('restaurant.kitchen.index') }}" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-bold text-xs shadow-md shadow-amber-500/20 transition flex items-center gap-2 active:scale-95" :title="__('restaurant_tables.kds_title')"><i class="fa-solid fa-utensils"></i> <span class="hidden sm:inline">{{ __('restaurant_tables.kds') }}</span></a>
 
-            <button type="button" @click="showModal = true" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center gap-2 active:scale-95" title="Nova Mesa"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Nova Mesa</span></button>
+            <button type="button" @click="showModal = true" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center gap-2 active:scale-95" :title="__('restaurant_tables.new_table_title')"><i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">{{ __('restaurant_tables.new_table') }}</span></button>
         </x-slot:actions>
     </x-ui.page-header>
 
@@ -43,13 +43,13 @@
         <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
                 <i class="fa-solid fa-chart-simple text-amber-500"></i>
-                Ocupação & Indicadores do Salão
+                {{ __('restaurant_tables.metrics_heading') }}
             </span>
             <button type="button"
                     @click="toggleMetrics()"
                     class="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm transition flex items-center gap-1.5">
                 <i class="fa-solid text-[10px]" :class="metricsCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
-                <span x-text="metricsCollapsed ? 'Ver Métricas' : 'Ocultar Métricas'"></span>
+                <span x-text="metricsCollapsed ? '{{ __('restaurant_tables.show_metrics') }}' : '{{ __('restaurant_tables.hide_metrics') }}'"></span>
             </button>
         </div>
 
@@ -60,28 +60,28 @@
              x-transition:enter-end="opacity-100 translate-y-0"
              class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm flex items-center justify-between flex-wrap gap-3 text-xs">
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Total Mesas:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('restaurant_tables.compact_total') }}</span>
                 <span class="font-bold font-mono text-slate-800 dark:text-slate-200">{{ $totalTables }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Livres:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('restaurant_tables.compact_free') }}</span>
                 <span class="font-bold font-mono text-emerald-600 dark:text-emerald-400">{{ $freeCount }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Ocupadas:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('restaurant_tables.compact_occupied') }}</span>
                 <span class="font-bold font-mono text-rose-600 dark:text-rose-400">{{ $occupiedCount }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Consumo em Aberto:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('restaurant_tables.compact_open_consumption') }}</span>
                 <span class="font-bold font-mono text-amber-600 dark:text-amber-400">{{ number_format($activeOrdersTotal, 2, ',', '.') }} MT</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Lotação:</span>
-                <span class="font-bold font-mono text-sky-600 dark:text-sky-400">{{ $totalCapacity }} lugares</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('restaurant_tables.compact_capacity') }}</span>
+                <span class="font-bold font-mono text-sky-600 dark:text-sky-400">{{ $totalCapacity }} {{ __('restaurant_tables.seats') }}</span>
             </div>
         </div>
 
@@ -93,35 +93,35 @@
              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             
             <x-ui.stat-card 
-                label="Total de Mesas" 
+                :label="__('restaurant_tables.card_total_label')" 
                 value="{{ $totalTables }}"
                 icon="fa-solid fa-chair"
                 color="sky"
-                description="{{ $totalCapacity }} lugares de lotação máxima"
+                :description="$totalCapacity . ' ' . __('restaurant_tables.card_total_desc')"
             />
 
             <x-ui.stat-card 
-                label="Mesas Livres" 
+                :label="__('restaurant_tables.card_free_label')" 
                 value="{{ $freeCount }}"
                 icon="fa-solid fa-lock-open"
                 color="emerald"
-                description="Disponíveis para novos clientes"
+                :description="__('restaurant_tables.card_free_desc')"
             />
 
             <x-ui.stat-card 
-                label="Mesas Ocupadas" 
+                :label="__('restaurant_tables.card_occupied_label')" 
                 value="{{ $occupiedCount }}"
                 icon="fa-solid fa-utensils"
                 color="rose"
-                description="{{ number_format($activeOrdersTotal, 2, ',', '.') }} MT em consumo ativo"
+                :description="number_format($activeOrdersTotal, 2, ',', '.') . ' MT ' . __('restaurant_tables.card_occupied_desc')"
             />
 
             <x-ui.stat-card 
-                label="Reservadas & Limpeza" 
+                :label="__('restaurant_tables.card_reserved_label')" 
                 value="{{ $reservedCount + $cleaningCount }}"
                 icon="fa-solid fa-clock-rotate-left"
                 color="amber"
-                description="{{ $reservedCount }} reservadas • {{ $cleaningCount }} em limpeza"
+                :description="__('restaurant_tables.card_reserved_desc', ['reserved' => $reservedCount, 'cleaning' => $cleaningCount])"
             />
         </div>
     </div>
@@ -130,13 +130,13 @@
     <x-ui.card>
         <div class="flex items-center justify-between flex-wrap gap-3">
             <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mr-2">Filtrar:</span>
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mr-2">{{ __('restaurant_tables.filter_label') }}</span>
                 
                 <button type="button" 
                         @click="filterStatus = 'all'"
                         :class="filterStatus === 'all' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold shadow-sm' : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'"
                         class="px-3 py-1.5 rounded-lg text-xs transition">
-                    Todas ({{ $totalTables }})
+                    {{ __('restaurant_tables.filter_all') }} ({{ $totalTables }})
                 </button>
 
                 <button type="button" 
@@ -144,7 +144,7 @@
                         :class="filterStatus === 'free' ? 'bg-emerald-600 text-white font-bold shadow-sm' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100'"
                         class="px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span>Livres ({{ $freeCount }})</span>
+                    <span>{{ __('restaurant_tables.filter_free') }} ({{ $freeCount }})</span>
                 </button>
 
                 <button type="button" 
@@ -152,7 +152,7 @@
                         :class="filterStatus === 'occupied' ? 'bg-rose-600 text-white font-bold shadow-sm' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 hover:bg-rose-100'"
                         class="px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-                    <span>Ocupadas ({{ $occupiedCount }})</span>
+                    <span>{{ __('restaurant_tables.filter_occupied') }} ({{ $occupiedCount }})</span>
                 </button>
 
                 <button type="button" 
@@ -160,7 +160,7 @@
                         :class="filterStatus === 'reserved' ? 'bg-amber-600 text-white font-bold shadow-sm' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 hover:bg-amber-100'"
                         class="px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                    <span>Reservadas ({{ $reservedCount }})</span>
+                    <span>{{ __('restaurant_tables.filter_reserved') }} ({{ $reservedCount }})</span>
                 </button>
 
                 <button type="button" 
@@ -168,12 +168,12 @@
                         :class="filterStatus === 'cleaning' ? 'bg-sky-600 text-white font-bold shadow-sm' : 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 hover:bg-sky-100'"
                         class="px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-                    <span>Em Limpeza ({{ $cleaningCount }})</span>
+                    <span>{{ __('restaurant_tables.filter_cleaning') }} ({{ $cleaningCount }})</span>
                 </button>
             </div>
 
             <div class="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                Filial ativa: <strong>{{ current_branch()?->name ?? 'Matriz' }}</strong>
+                {{ __('restaurant_tables.active_branch') }} <strong>{{ current_branch()?->name ?? __('restaurant_tables.branch_fallback') }}</strong>
             </div>
         </div>
     </x-ui.card>
@@ -190,25 +190,25 @@
                         'border' => 'border-emerald-200 dark:border-emerald-800/60 hover:border-emerald-400 dark:hover:border-emerald-600',
                         'bgBadge' => 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20',
                         'icon' => 'fa-lock-open text-emerald-600 dark:text-emerald-400',
-                        'label' => 'Livre',
+                        'label' => __('restaurant_tables.status_free'),
                     ],
                     'occupied' => [
                         'border' => 'border-rose-200 dark:border-rose-800/60 hover:border-rose-400 dark:hover:border-rose-600',
                         'bgBadge' => 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-500/20',
                         'icon' => 'fa-utensils text-rose-600 dark:text-rose-400',
-                        'label' => 'Ocupada',
+                        'label' => __('restaurant_tables.status_occupied'),
                     ],
                     'reserved' => [
                         'border' => 'border-amber-200 dark:border-amber-800/60 hover:border-amber-400 dark:hover:border-amber-600',
                         'bgBadge' => 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/20',
                         'icon' => 'fa-bookmark text-amber-600 dark:text-amber-400',
-                        'label' => 'Reservada',
+                        'label' => __('restaurant_tables.status_reserved'),
                     ],
                     'cleaning' => [
                         'border' => 'border-sky-200 dark:border-sky-800/60 hover:border-sky-400 dark:hover:border-sky-600',
                         'bgBadge' => 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-200 dark:border-sky-500/20',
                         'icon' => 'fa-broom text-sky-600 dark:text-sky-400',
-                        'label' => 'Em Limpeza',
+                        'label' => __('restaurant_tables.status_cleaning'),
                     ],
                 ][$table->status] ?? [
                     'border' => 'border-slate-200 dark:border-slate-800',
@@ -255,7 +255,7 @@
                             <div class="flex items-center justify-between text-xs">
                                 <span class="font-bold text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
                                     <i class="fa-solid fa-receipt text-[11px]"></i>
-                                    <span>Pedido #{{ $activeOrder->id }}</span>
+                                    <span>{{ __('restaurant_tables.order_prefix') }} #{{ $activeOrder->id }}</span>
                                 </span>
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border {{ $activeOrder->status_badge }}">
                                     {{ $activeOrder->status_text }}
@@ -263,12 +263,12 @@
                             </div>
 
                             <div class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
-                                <span>Itens registados:</span>
-                                <strong class="text-slate-900 dark:text-white font-mono">{{ $activeOrder->items->count() }} itens</strong>
+                                <span>{{ __('restaurant_tables.items_registered') }}</span>
+                                <strong class="text-slate-900 dark:text-white font-mono">{{ $activeOrder->items->count() }} {{ __('restaurant_tables.items_suffix') }}</strong>
                             </div>
 
                             <div class="flex items-center justify-between text-xs pt-1.5 border-t border-rose-200/60 dark:border-slate-800">
-                                <span class="text-slate-500 dark:text-slate-400">Total Estimado:</span>
+                                <span class="text-slate-500 dark:text-slate-400">{{ __('restaurant_tables.total_estimated') }}</span>
                                 <strong class="text-emerald-600 dark:text-emerald-400 font-mono font-bold text-sm">
                                     {{ number_format($activeOrder->estimated_amount, 2, ',', '.') }} MT
                                 </strong>
@@ -276,7 +276,7 @@
                         </div>
                     @else
                         <div class="mt-3.5 p-4 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-dashed border-slate-200 dark:border-slate-800 text-center py-4">
-                            <p class="text-xs text-slate-400 dark:text-slate-500 italic">Mesa livre para atendimento.</p>
+                            <p class="text-xs text-slate-400 dark:text-slate-500 italic">{{ __('restaurant_tables.table_free_msg') }}</p>
                         </div>
                     @endif
                 </div>
@@ -289,14 +289,14 @@
                             <a href="{{ route('orders.edit', $activeOrder->id) }}" 
                                class="flex-1 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs text-center transition shadow-sm flex items-center justify-center gap-1.5 active:scale-95">
                                 <i class="fa-solid fa-pen-to-square text-[11px]"></i>
-                                <span>Ver Pedido</span>
+                                <span>{{ __('restaurant_tables.view_order') }}</span>
                             </a>
 
-                            <form method="POST" action="{{ route('restaurant.tables.clear', $table) }}" onsubmit="return confirm('Deseja libertar esta mesa e concluir a conta?');">
+                            <form method="POST" action="{{ route('restaurant.tables.clear', $table) }}" onsubmit="return confirm('{{ __('restaurant_tables.confirm_clear') }}');">
                                 @csrf
                                 <button type="submit" 
                                         class="p-2 rounded-xl bg-slate-100 hover:bg-emerald-600 text-slate-600 hover:text-white dark:bg-slate-800 dark:hover:bg-emerald-600 dark:text-slate-300 transition shadow-sm" 
-                                        title="Libertar Mesa & Encerrar">
+                                        :title="__('restaurant_tables.clear_title')">
                                     <i class="fa-solid fa-check text-xs"></i>
                                 </button>
                             </form>
@@ -306,18 +306,18 @@
                                 <button type="submit" 
                                         class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow-sm flex items-center justify-center gap-1.5 active:scale-95">
                                     <i class="fa-solid fa-plus text-[11px]"></i>
-                                    <span>Abrir Pedido</span>
+                                    <span>{{ __('restaurant_tables.open_order') }}</span>
                                 </button>
                             </form>
                         @endif
 
                         @if(!$hasActiveOrder)
-                            <form method="POST" action="{{ route('restaurant.tables.destroy', $table) }}" onsubmit="return confirm('Tem certeza que deseja apagar esta mesa?');">
+                            <form method="POST" action="{{ route('restaurant.tables.destroy', $table) }}" onsubmit="return confirm('{{ __('restaurant_tables.confirm_delete') }}');">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" 
                                         class="p-2 rounded-xl bg-slate-100 hover:bg-rose-600 text-slate-500 hover:text-white dark:bg-slate-800 dark:hover:bg-rose-600 dark:text-slate-400 transition shadow-sm" 
-                                        title="Eliminar Mesa">
+                                        :title="__('restaurant_tables.delete_title')">
                                     <i class="fa-solid fa-trash text-xs"></i>
                                 </button>
                             </form>
@@ -331,10 +331,10 @@
                         <select name="status" 
                                 onchange="this.form.submit()" 
                                 class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer transition">
-                            <option value="free" @selected($table->status === 'free')>Livre</option>
-                            <option value="occupied" @selected($table->status === 'occupied')>Ocupada</option>
-                            <option value="reserved" @selected($table->status === 'reserved')>Reservada</option>
-                            <option value="cleaning" @selected($table->status === 'cleaning')>Em Limpeza</option>
+                            <option value="free" @selected($table->status === 'free')>{{ __('restaurant_tables.status_free') }}</option>
+                            <option value="occupied" @selected($table->status === 'occupied')>{{ __('restaurant_tables.status_occupied') }}</option>
+                            <option value="reserved" @selected($table->status === 'reserved')>{{ __('restaurant_tables.status_reserved') }}</option>
+                            <option value="cleaning" @selected($table->status === 'cleaning')>{{ __('restaurant_tables.status_cleaning') }}</option>
                         </select>
                     </form>
                 </div>
@@ -343,8 +343,8 @@
         @empty
             <div class="col-span-full py-16 text-center text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 rounded-3xl">
                 <i class="fa-solid fa-chair text-4xl mb-3 text-slate-400 block"></i>
-                <p class="text-sm font-bold text-slate-700 dark:text-slate-200">Nenhuma mesa registada ainda nesta filial.</p>
-                <p class="text-xs text-slate-500 mt-1">Clique em "Nova Mesa" no topo para registar o mapa do salão.</p>
+                <p class="text-sm font-bold text-slate-700 dark:text-slate-200">{{ __('restaurant_tables.empty_title') }}</p>
+                <p class="text-xs text-slate-500 mt-1">{{ __('restaurant_tables.empty_text') }}</p>
             </div>
         @endforelse
     </div>
@@ -370,7 +370,7 @@
                     <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-bold">
                         <i class="fa-solid fa-chair"></i>
                     </div>
-                    <h3 class="text-base font-black text-slate-900 dark:text-white font-heading">Adicionar Nova Mesa</h3>
+                    <h3 class="text-base font-black text-slate-900 dark:text-white font-heading">{{ __('restaurant_tables.modal_title') }}</h3>
                 </div>
                 <button type="button" @click="showModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white transition">
                     <i class="fa-solid fa-xmark"></i>
@@ -381,18 +381,18 @@
                 @csrf
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                        Identificador da Mesa <span class="text-rose-500">*</span>
+                        {{ __('restaurant_tables.label_name') }} <span class="text-rose-500">*</span>
                     </label>
                     <input type="text" 
                            name="name" 
                            required 
-                           placeholder="Ex: Mesa 01, Esplanada 4, Balcão 2" 
+                           placeholder="__('restaurant_tables.placeholder_name')" 
                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none font-medium transition">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                        Capacidade / Nº Lugares <span class="text-rose-500">*</span>
+                        {{ __('restaurant_tables.label_capacity') }} <span class="text-rose-500">*</span>
                     </label>
                     <input type="number" 
                            name="capacity" 
@@ -405,11 +405,11 @@
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                        Observações / Localização (opcional)
+                        {{ __('restaurant_tables.label_notes') }}
                     </label>
                     <textarea name="notes" 
                               rows="2" 
-                              placeholder="Ex: Perto da janela, Zona VIP, Esplanada externa" 
+                              placeholder="__('restaurant_tables.placeholder_notes')" 
                               class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition"></textarea>
                 </div>
 
@@ -417,11 +417,11 @@
                     <button type="button" 
                             @click="showModal = false" 
                             class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs transition">
-                        Cancelar
+                        {{ __('restaurant_tables.cancel') }}
                     </button>
                     <button type="submit" 
                             class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs shadow-md shadow-emerald-600/20 transition active:scale-95">
-                        Guardar Mesa
+                        {{ __('restaurant_tables.save') }}
                     </button>
                 </div>
             </form>
