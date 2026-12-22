@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Rentabilidade por Cliente')
-@section('page-title', 'Rentabilidade por Cliente')
+@section('title', __('reports.customer_profitability.title'))
+@section('page-title', __('reports.customer_profitability.title'))
 @section('title-icon', 'fa-users')
 
 @section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('reports.index') }}">Relatórios</a></li>
-    <li class="breadcrumb-item active">Rentabilidade por Cliente</li>
+    <li class="breadcrumb-item"><a href="{{ route('reports.index') }}">{{ __('reports.common.reports') }}</a></li>
+    <li class="breadcrumb-item active">{{ __('reports.customer_profitability.title') }}</li>
 @endsection
 
 @section('content')
@@ -14,7 +14,7 @@
         <div class="card-header bg-white">
             <h5 class="card-title mb-0">
                 <i class="fas fa-users me-2"></i>
-                Análise de Clientes por Rentabilidade
+                {{ __('reports.customer_profitability.card_title') }}
             </h5>
         </div>
         <div class="card-body p-0">
@@ -22,14 +22,14 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>Cliente</th>
-                            <th>Telefone</th>
-                            <th class="text-center">Vendas</th>
-                            <th class="text-end">Receita Total</th>
-                            <th class="text-end">Lucro Total</th>
-                            <th class="text-center">Margem</th>
-                            <th class="text-end">Ticket Médio</th>
-                            <th>Última Compra</th>
+                            <th>{{ __('reports.common.customer') }}</th>
+                            <th>{{ __('reports.common.phone') }}</th>
+                            <th class="text-center">{{ __('reports.customer_profitability.sales') }}</th>
+                            <th class="text-end">{{ __('reports.customer_profitability.total_revenue') }}</th>
+                            <th class="text-end">{{ __('reports.customer_profitability.total_profit') }}</th>
+                            <th class="text-center">{{ __('reports.customer_profitability.margin') }}</th>
+                            <th class="text-end">{{ __('reports.customer_profitability.average_ticket') }}</th>
+                            <th>{{ __('reports.customer_profitability.last_purchase') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -55,7 +55,7 @@
                         @empty
                             <tr>
                                 <td colspan="8" class="text-center py-4">
-                                    Nenhum cliente com vendas no período
+                                    {{ __('reports.customer_profitability.empty') }}
                                 </td>
                             </tr>
                         @endforelse
