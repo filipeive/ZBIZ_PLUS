@@ -70,4 +70,14 @@ return [
         'pending_stock_reviews'  => 'Vendas offline com divergência de stock por regularizar',
     ],
 
+    'a11y' => [
+        'main_nav'         => 'Navegação principal',
+        'expand_sidebar'   => 'Expandir menu lateral',
+        'collapse_sidebar' => 'Recolher menu lateral',
+        'expand_menu'      => 'Expandir menu',
+        'collapse_menu'    => 'Recolher menu',
+        'account_menu'     => 'Abrir menu da conta',
+        'open_nav'         => 'Abrir menu de navegação',
+    ],
+
 ];

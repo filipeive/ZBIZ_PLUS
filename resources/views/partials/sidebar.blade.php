@@ -5,13 +5,16 @@
              class="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm lg:hidden transition-opacity"></div>
 
         <!-- Sidebar Navigation -->
-        <aside :class="sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'"
-               class="app-sidebar fixed inset-y-0 left-0 z-50 w-72 h-full flex-shrink-0 bg-slate-900/95 border-r border-slate-800/80 backdrop-blur-xl flex flex-col justify-between transition-transform duration-300 ease-in-out lg:relative lg:z-30 shadow-xl overflow-hidden">
+        <aside :class="{ 'is-collapsed': sidebarCollapsed, 'translate-x-0 shadow-2xl': sidebarOpen, '-translate-x-full lg:translate-x-0': !sidebarOpen }"
+               id="main-sidebar"
+               x-init="$el.querySelectorAll('nav a').forEach(link => { const label = link.innerText.trim().replace(/\\s+/g, ' '); if (label) { link.setAttribute('aria-label', label); link.setAttribute('title', label); } })"
+               aria-label="{{ __('nav.a11y.main_nav') }}"
+               class="app-sidebar fixed inset-y-0 left-0 z-50 w-72 h-full flex-shrink-0 bg-slate-900/95 border-r border-slate-800/80 backdrop-blur-xl flex flex-col justify-between shadow-xl overflow-hidden">
             
             <!-- Sidebar Top: Brand & Tenant Info -->
-            <div class="flex flex-col flex-1 min-h-0 overflow-y-auto">
-                <div class="p-5 border-b border-slate-800/60 flex items-center justify-between">
-                    <a href="{{ $isOwnerConsole ? route('owner.tenants.index') : route('dashboard.index') }}" class="flex items-center space-x-3 group min-w-0">
+            <div class="sidebar-header flex-shrink-0 border-b border-slate-800/60">
+                <div class="sidebar-header-inner p-5 flex items-center justify-between">
+                    <a href="{{ $isOwnerConsole ? route('owner.tenants.index') : route('dashboard.index') }}" class="sidebar-brand flex items-center space-x-3 group min-w-0">
                         <x-brand.tenant-logo
                             :src="$theme['logo_url'] ?? $tenant?->logo_url"
                             :name="$isOwnerConsole ? 'Owner Console' : ($tenant?->name ?? 'ZBIZ ERP')"
@@ -21,25 +24,33 @@
                         />
                     </a>
 
-                    <!-- Sector / Role Pill -->
-                    @if($isOwnerConsole)
-                        <span class="ml-2 flex-shrink-0 text-[9px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full border {{ $theme['badge'] }} flex items-center gap-1" title="{{ __('nav.tooltips.saas_management') }}">
-                            <i class="fa-solid fa-building-shield"></i>
-                        </span>
-                    @else
-                        <span class="ml-2 flex-shrink-0 text-[9px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full border {{ $theme['badge'] }} flex items-center gap-1" title="{{ $theme['sector_name'] }}">
-                            <i class="fa-solid {{ $theme['icon'] }}"></i>
-                        </span>
-                    @endif
+                    <div class="sidebar-header-actions flex items-center gap-1">
+                        <button @click="toggleSidebar()" type="button"
+                                :aria-expanded="(!sidebarCollapsed).toString()"
+                                :aria-label="sidebarCollapsed ? '{{ __('nav.a11y.expand_sidebar') }}' : '{{ __('nav.a11y.collapse_sidebar') }}'"
+                                class="hidden lg:flex w-8 h-8 flex-shrink-0 rounded-lg items-center justify-center transition text-slate-400 hover:text-white hover:bg-slate-800"
+                                :title="sidebarCollapsed ? '{{ __('nav.a11y.expand_menu') }}' : '{{ __('nav.a11y.collapse_menu') }}'">
+                            <svg x-show="!sidebarCollapsed" x-cloak class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                                <path d="M9 4v16"/>
+                                <path d="M15 12l-3-3m0 3l3 3"/>
+                            </svg>
+                            <svg x-show="sidebarCollapsed" x-cloak class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                                <path d="M15 4v16"/>
+                                <path d="M9 12l3-3m0 3l-3 3"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
+            </div>
 
-
-
+            <div class="flex flex-col flex-1 min-h-0 overflow-y-auto">
                 <!-- Navigation Links -->
                 <nav class="p-4 space-y-5 text-xs font-medium">
                     @if($isOwnerConsole)
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.owner_saas') }}</div>
+                        <div class="sidebar-section-title text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.owner_saas') }}</div>
                         <div class="space-y-1">
                             <a href="{{ route('owner.tenants.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('owner.tenants.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
@@ -60,7 +71,7 @@
                     </div>
 
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.admin_global') }}</div>
+                        <div class="sidebar-section-title text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.admin_global') }}</div>
                         <div class="space-y-1">
                             <a href="{{ route('users.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('users.index') || request()->routeIs('users.show') || request()->routeIs('users.edit') || request()->routeIs('users.create') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
@@ -81,7 +92,7 @@
                     </div>
 
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.account') }}</div>
+                        <div class="sidebar-section-title text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.account') }}</div>
                         <div class="space-y-1">
                             <a href="{{ route('profile.edit') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('profile.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
@@ -93,32 +104,22 @@
                     @else
                     
                     <!-- Visão Geral -->
-                    @if(App\Helpers\PermissionHelper::userCan('view_dashboard'))
+                    @php
+                        $canPosSidebar = !$isOwnerConsole && tenant_has_feature('pos') && (auth()->user()->isCashier() || auth()->user()->isManager() || auth()->user()->isAdmin() || auth()->user()->hasPermission('create_sales')) && App\Helpers\PermissionHelper::userCan('create_sales');
+                        $canOverview = App\Helpers\PermissionHelper::userCan('view_dashboard');
+                    @endphp
+                    @if($canOverview || $canPosSidebar)
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.overview') }}</div>
+                        <div class="sidebar-section-title text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.overview') }}</div>
                         <div class="space-y-1">
+                            @if($canOverview)
                             <a href="{{ route('dashboard.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('dashboard*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-chart-pie w-4 text-center {{ request()->routeIs('dashboard*') ? $theme['text_accent'] : '' }}"></i>
                                 <span>{{ __('nav.items.dashboard') }}</span>
                             </a>
-                        </div>
-                    </div>
-                    @endif
-
-                    <!-- Vendas & Comercial -->
-                    @php
-                        $canPos = !$isOwnerConsole && tenant_has_feature('pos') && (auth()->user()->isCashier() || auth()->user()->isManager() || auth()->user()->isAdmin() || auth()->user()->hasPermission('create_sales')) && App\Helpers\PermissionHelper::userCan('create_sales');
-                        $canSales = tenant_has_feature('sales') && App\Helpers\PermissionHelper::userCan('view_sales');
-                        $canOrders = tenant_has_feature('sales') && App\Helpers\PermissionHelper::userCan('view_orders');
-                        $canDebts = tenant_has_feature('debts') && App\Helpers\PermissionHelper::userCan('view_debts');
-                        $canCustomers = App\Helpers\PermissionHelper::userCan('view_customers');
-                    @endphp
-                    @if($canPos || $canSales || $canOrders || $canDebts || $canCustomers)
-                    <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.sales_commercial') }}</div>
-                        <div class="space-y-1">
-                            @if($canPos)
+                            @endif
+                            @if($canPosSidebar)
                             <a href="{{ route('pos.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('pos.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-cash-register w-4 text-center {{ request()->routeIs('pos.*') ? $theme['text_accent'] : 'text-emerald-400' }}"></i>
@@ -128,7 +129,21 @@
                                 </span>
                             </a>
                             @endif
+                        </div>
+                    </div>
+                    @endif
 
+                    <!-- Vendas & Comercial -->
+                    @php
+                        $canSales = tenant_has_feature('sales') && App\Helpers\PermissionHelper::userCan('view_sales');
+                        $canOrders = tenant_has_feature('sales') && App\Helpers\PermissionHelper::userCan('view_orders');
+                        $canDebts = tenant_has_feature('debts') && App\Helpers\PermissionHelper::userCan('view_debts');
+                        $canCustomers = App\Helpers\PermissionHelper::userCan('view_customers');
+                    @endphp
+                    @if($canSales || $canOrders || $canDebts || $canCustomers)
+                    <div>
+                        <div class="sidebar-section-title text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.sales_commercial') }}</div>
+                        <div class="space-y-1">
                             @if($canSales)
                             <a href="{{ route('sales.index') }}"
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('sales.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
@@ -174,7 +189,7 @@
 
                     @if($tenant?->business_type === 'restaurant')
                         <div>
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.restaurant') }}</div>
+                            <div class="sidebar-section-title text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.restaurant') }}</div>
                             <div class="space-y-1">
                                 <a href="{{ route('restaurant.tables.index') }}" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl transition {{ request()->routeIs('restaurant.tables.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                     <i class="fa-solid fa-chair w-4 text-center {{ request()->routeIs('restaurant.tables.*') ? $theme['text_accent'] : '' }}"></i>
@@ -193,7 +208,7 @@
                     @endphp
                     @if($canProducts || $canCategories || $canStockMovements || $canSuppliers)
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.catalog_stock') }}</div>
+                        <div class="sidebar-section-title text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.catalog_stock') }}</div>
                         <div class="space-y-1">
                             @if($canProducts)
                             <a href="{{ route('products.index') }}"
@@ -253,7 +268,7 @@
                     @endphp
                     @if($canFinances || $canExpenses || $canShifts || $canReports)
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.finance_cash') }}</div>
+                        <div class="sidebar-section-title text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.finance_cash') }}</div>
                         <div class="space-y-1">
                             @if($canFinances)
                             <a href="{{ route('finances.index') }}"
@@ -304,7 +319,7 @@
                     @endphp
                     @if($canManageUsers || $canManageSettings || $isSuper)
                     <div>
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.admin_team') }}</div>
+                        <div class="sidebar-section-title text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.admin_team') }}</div>
                         <div class="space-y-1">
                             {{-- Em modo suporte a consola do dono está bloqueada até sair do suporte. --}}
                             @if($isSuper && !session('is_support_mode'))
@@ -377,28 +392,32 @@
             </div>
 
             <!-- Sidebar Bottom: Active Branch & User Info -->
-            <div class="border-t border-slate-800/60 bg-slate-900" x-data="{ userMenuOpen: false }">
+            <div class="sidebar-footer border-t border-slate-800/70 bg-slate-900/95" x-data="{ userMenuOpen: false }">
                 <!-- Branch info strip -->
                 @if(!$isOwnerConsole && $branch)
-                <div class="px-4 py-2 border-b border-slate-800/40 flex items-center gap-2">
+                <div class="sidebar-branch-strip px-4 py-2 border-b border-slate-800/40 flex items-center gap-2">
                     <i class="fa-solid fa-store text-[9px] {{ $theme['text_accent'] }}"></i>
                     <span class="text-[10px] text-slate-400 font-medium truncate">{{ $branch?->name ?? __('nav.items.main_branch') }}</span>
                 </div>
                 @endif
                 <!-- User row -->
-                <div class="p-3 flex items-center justify-between">
-                    <button @click="userMenuOpen = !userMenuOpen" class="flex items-center space-x-2.5 min-w-0 group" type="button">
-                        <div class="w-8 h-8 rounded-lg bg-slate-700 border border-slate-600 flex items-center justify-center font-black text-[11px] text-white flex-shrink-0 group-hover:bg-slate-600 transition">
+                <div class="sidebar-user-row p-3 flex items-center justify-between gap-2">
+                    <button @click="userMenuOpen = !userMenuOpen"
+                            :aria-expanded="userMenuOpen.toString()"
+                            aria-haspopup="menu"
+                            aria-label="{{ __('nav.a11y.account_menu') }}"
+                            class="sidebar-user-btn flex items-center gap-2.5 min-w-0 flex-1 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tenant-500 group" type="button">
+                        <div class="w-9 h-9 rounded-xl bg-slate-700 border border-slate-600 flex items-center justify-center font-black text-[11px] text-white flex-shrink-0 group-hover:bg-slate-600 transition">
                             {{ strtoupper(substr(auth()->user()?->name ?? 'U', 0, 2)) }}
                         </div>
-                        <div class="min-w-0 text-left">
+                        <div class="sidebar-user-text min-w-0 text-left">
                             <div class="text-[11px] font-bold text-white truncate max-w-[110px]">{{ auth()->user()?->name ?? __('nav.user.fallback') }}</div>
                             <div class="text-[9px] text-slate-500 truncate">{{ auth()->user()?->role?->name ?? __('nav.user.fallback') }}</div>
                         </div>
-                        <i class="fa-solid fa-chevron-up text-[8px] text-white transition" :class="userMenuOpen ? 'rotate-0' : 'rotate-180'"></i>
+                        <i class="sidebar-user-chevron fa-solid fa-chevron-up text-[8px] text-white transition" :class="userMenuOpen ? 'rotate-0' : 'rotate-180'"></i>
                     </button>
 
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form class="sidebar-user-logout" method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="w-8 h-8 rounded-lg hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 flex items-center justify-center transition" title="{{ __('nav.user.logout') }}">
                             <i class="fa-solid fa-arrow-right-from-bracket text-xs"></i>
@@ -406,8 +425,8 @@
                     </form>
                 </div>
                 <!-- User popup menu -->
-                <div x-show="userMenuOpen" @click.away="userMenuOpen = false" x-cloak
-                     class="mx-3 mb-3 bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-xl">
+                <div x-show="userMenuOpen" @click.away="userMenuOpen = false" @keydown.escape.stop="userMenuOpen = false" x-transition.opacity.duration.150ms x-cloak
+                     class="sidebar-user-menu mx-3 mb-3 bg-slate-800 border border-slate-700/80 rounded-2xl overflow-hidden shadow-2xl shadow-slate-950/40">
                     <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 px-3.5 py-2.5 text-xs text-slate-300 hover:bg-slate-700 hover:text-white transition">
                         <i class="fa-solid fa-user-gear w-4 text-center text-slate-400"></i> {{ __('nav.user.profile_account') }}
                     </a>

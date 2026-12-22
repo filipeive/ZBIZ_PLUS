@@ -59,10 +59,55 @@
     @include('partials.brand-tokens')
 
     @stack('styles')
+
+    <style>
+        @media (min-width: 1024px) {
+            /* legacy-app.css fixes the desktop sidebar at 18rem with !important.
+               Override both width constraints and flex basis for the collapsed state. */
+            .app-sidebar { transition: width .25s ease, flex-basis .25s ease; width: 18rem !important; min-width: 18rem !important; max-width: 18rem !important; flex: 0 0 18rem !important; }
+            body.sidebar-collapsed .app-sidebar { width: 4.75rem !important; min-width: 4.75rem !important; max-width: 4.75rem !important; flex: 0 0 4.75rem !important; }
+            .app-content,
+            body.sidebar-collapsed .app-content { margin-left: 0 !important; width: auto !important; }
+            .app-sidebar.is-collapsed .sidebar-header { padding: 0; border-color: transparent; }
+            .app-sidebar.is-collapsed .sidebar-header-inner { flex-direction: column; align-items: center; gap: .5rem; padding: .75rem .5rem; }
+            .app-sidebar.is-collapsed .sidebar-header-actions { flex-direction: column; gap: .5rem; align-items: center; }
+            .app-sidebar.is-collapsed .sidebar-brand { justify-content: center; }
+            .app-sidebar.is-collapsed .sidebar-brand-text,
+            .app-sidebar.is-collapsed .sidebar-sector-pill { display: none; }
+            .app-sidebar.is-collapsed nav { padding: 1rem .5rem; }
+            .app-sidebar.is-collapsed .sidebar-section-title { display: none; }
+            .app-sidebar.is-collapsed nav a { justify-content: center; padding-left: .5rem !important; padding-right: .5rem !important; }
+            .app-sidebar.is-collapsed nav a span { display: none; }
+            .app-sidebar.is-collapsed .sidebar-branch-strip { display: none; }
+            .app-sidebar.is-collapsed .sidebar-user-row { justify-content: center; gap: 0; padding: .625rem .5rem; }
+            .app-sidebar.is-collapsed .sidebar-user-btn { width: 2.75rem; height: 2.75rem; justify-content: center; padding: 0; border-radius: .875rem; }
+            .app-sidebar.is-collapsed .sidebar-user-btn:hover,
+            .app-sidebar.is-collapsed .sidebar-user-btn[aria-expanded="true"] { background: rgba(51, 65, 85, .75); }
+            .app-sidebar.is-collapsed .sidebar-user-logout { display: none; }
+            .app-sidebar.is-collapsed .sidebar-user-text,
+            .app-sidebar.is-collapsed .sidebar-user-chevron { display: none; }
+            .app-sidebar.is-collapsed .sidebar-user-menu { position: fixed; left: 5.25rem; bottom: .75rem; width: min(15rem, calc(100vw - 6rem)); margin: 0; z-index: 60; }
+        }
+        @media (max-width: 1023px) {
+            .app-content { margin-left: 0 !important; width: 100% !important; }
+            .app-sidebar { width: 100vw !important; min-width: 0 !important; max-width: 100vw !important; flex-basis: auto !important; }
+            .sidebar-user-menu { max-height: min(70vh, 28rem); overflow-y: auto; }
+        }
+    </style>
 </head>
-<body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col antialiased transition-colors duration-200"
+<body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col antialiased transition-colors duration-200 lg:relative"
+      :class="{ 'sidebar-collapsed': sidebarCollapsed }"
+      @keydown.escape.window="closeMobileSidebar()"
       x-data="{ 
-          sidebarOpen: false, 
+          sidebarOpen: false,
+          sidebarCollapsed: localStorage.getItem('zb_sidebar') === '1',
+          toggleSidebar() {
+              this.sidebarCollapsed = !this.sidebarCollapsed;
+              localStorage.setItem('zb_sidebar', this.sidebarCollapsed ? '1' : '0');
+          },
+          closeMobileSidebar() {
+              this.sidebarOpen = false;
+          },
           userDropdown: false,
           branchDropdown: false,
           notificationsOpen: false,
@@ -110,7 +155,7 @@
         @include('partials.sidebar')
 
         <!-- Main Workspace Viewport -->
-        <div class="app-content flex-1 flex flex-col h-full min-w-0 overflow-hidden bg-slate-950/40">
+        <div class="app-content flex-1 flex flex-col h-full min-w-0 overflow-hidden bg-slate-950/40 lg:transition-all duration-300">
             
             <!-- Top Navigation Bar (Partial) -->
             @include('partials.topbar')
@@ -292,6 +337,9 @@
 
         <button @click="sidebarOpen = !sidebarOpen" 
                 type="button" 
+                :aria-expanded="sidebarOpen.toString()"
+                aria-controls="main-sidebar"
+                aria-label="{{ __('nav.a11y.open_nav') }}"
                 class="flex flex-col items-center justify-center gap-1 py-1 px-2.5 rounded-xl transition hover:text-slate-200 cursor-pointer"
                 title="{{ __('layout.mobile.open_menu_title') }}">
             <i class="fa-solid fa-bars-staggered text-lg"></i>

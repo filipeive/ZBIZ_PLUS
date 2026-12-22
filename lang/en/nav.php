@@ -70,4 +70,14 @@ return [
         'pending_stock_reviews'  => 'Offline sales with unreconciled stock discrepancies',
     ],
 
+    'a11y' => [
+        'main_nav'         => 'Main navigation',
+        'expand_sidebar'   => 'Expand sidebar',
+        'collapse_sidebar' => 'Collapse sidebar',
+        'expand_menu'      => 'Expand menu',
+        'collapse_menu'    => 'Collapse menu',
+        'account_menu'     => 'Open account menu',
+        'open_nav'         => 'Open navigation menu',
+    ],
+
 ];

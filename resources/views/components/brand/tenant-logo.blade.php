@@ -44,7 +44,7 @@
     </span>
 
     @if($showName)
-        <span class="min-w-0 flex flex-col leading-tight">
+        <span class="min-w-0 flex flex-col leading-tight sidebar-brand-text">
             @if($hasLogo)
                 <span class="text-sm font-black tracking-tight text-slate-900 dark:text-white truncate font-heading">{{ $displayName }}</span>
             @else
