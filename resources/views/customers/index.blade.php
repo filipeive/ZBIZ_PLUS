@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Clientes')
-@section('page-title', 'Gestão de Clientes & Contas Correntes')
+@section('title', __('customers.index.title'))
+@section('page-title', __('customers.index.page_title'))
 
 @php
     $theme = tenant_theme();
@@ -21,8 +21,8 @@
     
     <!-- Page Header D1/D2 -->
     <x-ui.page-header 
-        title="Carteira de Clientes" 
-        subtitle="Registo de clientes, limites de crédito acordados, contas correntes e histórico de compras."
+        :title="__('customers.index.header')" 
+        :subtitle="__('customers.index.subtitle')"
     >
         <x-slot:actions>
             <!-- View Switcher -->
@@ -31,21 +31,21 @@
                         @click="viewMode = 'grid'; localStorage.setItem('customerViewMode', 'grid')" 
                         :class="viewMode === 'grid' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" 
                         class="px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5"
-                        title="Modo Grelha">
+                        title="{{ __('customers.index.view_grid_title') }}">
                     <i class="fa-solid fa-border-all text-[11px]"></i>
-                    <span class="hidden sm:inline">Grelha</span>
+                    <span class="hidden sm:inline">{{ __('customers.index.view_grid') }}</span>
                 </button>
                 <button type="button"
                         @click="viewMode = 'table'; localStorage.setItem('customerViewMode', 'table')" 
                         :class="viewMode === 'table' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'" 
                         class="px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5"
-                        title="Modo Tabela">
+                        title="{{ __('customers.index.view_table_title') }}">
                     <i class="fa-solid fa-list text-[11px]"></i>
-                    <span class="hidden sm:inline">Tabela</span>
+                    <span class="hidden sm:inline">{{ __('customers.index.view_table') }}</span>
                 </button>
             </div>
 
-            <a href="{{ route('customers.create') }}" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center gap-2 active:scale-95" title="Novo Cliente"><i class="fa-solid fa-user-plus"></i> <span class="hidden sm:inline">Novo Cliente</span></a>
+            <a href="{{ route('customers.create') }}" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center gap-2 active:scale-95" title="{{ __('customers.index.new_customer') }}"><i class="fa-solid fa-user-plus"></i> <span class="hidden sm:inline">{{ __('customers.index.new_customer') }}</span></a>
         </x-slot:actions>
     </x-ui.page-header>
 
@@ -54,13 +54,13 @@
         <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
                 <i class="fa-solid fa-chart-pie text-emerald-500"></i>
-                Indicadores da Carteira de Clientes
+                {{ __('customers.index.indicators') }}
             </span>
             <button type="button"
                     @click="toggleMetrics()"
                     class="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm transition flex items-center gap-1.5">
                 <i class="fa-solid text-[10px]" :class="metricsCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
-                <span x-text="metricsCollapsed ? 'Ver Métricas' : 'Ocultar Métricas'"></span>
+                <span x-text="metricsCollapsed ? '{{ __('customers.index.show_metrics') }}' : '{{ __('customers.index.hide_metrics') }}'"></span>
             </button>
         </div>
 
@@ -71,22 +71,22 @@
              x-transition:enter-end="opacity-100 translate-y-0"
              class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm flex items-center justify-between flex-wrap gap-3 text-xs">
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Total Clientes:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('customers.index.sum_total') }}</span>
                 <span class="font-bold font-mono text-slate-800 dark:text-slate-200">{{ number_format($totalCustomers, 0, ',', '.') }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Ativos:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('customers.index.sum_active') }}</span>
                 <span class="font-bold font-mono text-emerald-600 dark:text-emerald-400">{{ number_format($activeCustomers, 0, ',', '.') }}</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Dívidas Pendentes:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('customers.index.sum_debt') }}</span>
                 <span class="font-bold font-mono text-rose-600 dark:text-rose-400">{{ number_format($totalDebt, 2, ',', '.') }} MT</span>
             </div>
             <div class="h-3 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-500 dark:text-slate-400">Crédito Concedido:</span>
+                <span class="text-slate-500 dark:text-slate-400">{{ __('customers.index.sum_credit') }}</span>
                 <span class="font-bold font-mono text-amber-600 dark:text-amber-400">{{ number_format($totalCreditLimit, 2, ',', '.') }} MT</span>
             </div>
         </div>
@@ -99,35 +99,35 @@
              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             
             <x-ui.stat-card 
-                label="Total de Clientes" 
+                :label="__('customers.index.stat_total')" 
                 value="{{ number_format($totalCustomers, 0, ',', '.') }}"
                 icon="fa-solid fa-users"
                 color="sky"
-                description="{{ $activeCustomers }} habilitados para vendas"
+                :description="__('customers.index.stat_total_desc', ['count' => $activeCustomers])"
             />
 
             <x-ui.stat-card 
-                label="Clientes Ativos" 
+                :label="__('customers.index.stat_active')" 
                 value="{{ number_format($activeCustomers, 0, ',', '.') }}"
                 icon="fa-solid fa-user-check"
                 color="emerald"
-                description="{{ $inactiveCustomers }} inativos ou desativados"
+                :description="__('customers.index.stat_active_desc', ['count' => $inactiveCustomers])"
             />
 
             <x-ui.stat-card 
-                label="Dívidas Pendentes" 
+                :label="__('customers.index.stat_debt')" 
                 value="{{ number_format($totalDebt, 2, ',', '.') }} MT"
                 icon="fa-solid fa-hand-holding-dollar"
                 color="rose"
-                description="Contas correntes a receber"
+                :description="__('customers.index.stat_debt_desc')"
             />
 
             <x-ui.stat-card 
-                label="Crédito Global Concedido" 
+                :label="__('customers.index.stat_credit')" 
                 value="{{ number_format($totalCreditLimit, 2, ',', '.') }} MT"
                 icon="fa-solid fa-credit-card"
                 color="amber"
-                description="Teto máximo de crédito concedido"
+                :description="__('customers.index.stat_credit_desc')"
             />
         </div>
     </div>
@@ -144,7 +144,7 @@
                     <input type="text" 
                            name="search" 
                            value="{{ request('search') }}" 
-                           placeholder="Pesquisar por nome, telefone, NUIT ou email..."
+                           placeholder="{{ __('customers.index.search_placeholder') }}"
                            class="w-full pl-9 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition">
                 </div>
 
@@ -153,10 +153,10 @@
                     <select name="status" 
                             onchange="this.form.submit()" 
                             class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition">
-                        <option value="">Todos os Clientes</option>
-                        <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Apenas Ativos</option>
-                        <option value="with_debt" {{ request('status') === 'with_debt' ? 'selected' : '' }}>Com Dívida Ativa</option>
-                        <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Inativos</option>
+                        <option value="">{{ __('customers.index.status_all') }}</option>
+                        <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>{{ __('customers.index.status_active') }}</option>
+                        <option value="with_debt" {{ request('status') === 'with_debt' ? 'selected' : '' }}>{{ __('customers.index.status_with_debt') }}</option>
+                        <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>{{ __('customers.index.status_inactive') }}</option>
                     </select>
                 </div>
             </div>
@@ -165,13 +165,13 @@
                 <button type="submit" 
                         class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center gap-2">
                     <i class="fa-solid fa-filter text-[11px]"></i>
-                    <span>Filtrar</span>
+                    <span>{{ __('customers.index.filter') }}</span>
                 </button>
 
                 @if(request()->hasAny(['search', 'status']))
                     <a href="{{ route('customers.index') }}" 
                        class="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl text-xs transition flex items-center justify-center"
-                       title="Limpar Filtros">
+                       title="{{ __('customers.index.clear_filters') }}">
                         <i class="fa-solid fa-xmark"></i>
                     </a>
                 @endif
@@ -188,13 +188,13 @@
             <x-ui.table wrapperClass="border-0 rounded-none">
                 <thead>
                     <tr class="bg-slate-50 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-[10px] tracking-wider font-bold">
-                        <th class="p-4 text-left">Cliente</th>
-                        <th class="p-4 text-left">Contacto & NUIT</th>
-                        <th class="p-4 text-left">Endereço / Localização</th>
-                        <th class="p-4 text-right">Limite Crédito</th>
-                        <th class="p-4 text-right">Dívida Atual</th>
-                        <th class="p-4 text-center">Estado</th>
-                        <th class="p-4 text-right">Ações</th>
+                        <th class="p-4 text-left">{{ __('customers.index.col_customer') }}</th>
+                        <th class="p-4 text-left">{{ __('customers.index.col_contact') }}</th>
+                        <th class="p-4 text-left">{{ __('customers.index.col_address') }}</th>
+                        <th class="p-4 text-right">{{ __('customers.index.col_credit_limit') }}</th>
+                        <th class="p-4 text-right">{{ __('customers.index.col_debt') }}</th>
+                        <th class="p-4 text-center">{{ __('customers.index.col_status') }}</th>
+                        <th class="p-4 text-right">{{ __('customers.index.col_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60 bg-white dark:bg-slate-900/40">
@@ -229,12 +229,12 @@
                                             <span>{{ $customer->phone }}</span>
                                         </a>
                                     @else
-                                        <span class="text-xs text-slate-400 dark:text-slate-500 italic">Sem telefone</span>
+                                        <span class="text-xs text-slate-400 dark:text-slate-500 italic">{{ __('customers.index.no_phone') }}</span>
                                     @endif
 
                                     @if($customer->nuit)
                                         <div class="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                                            NUIT: <span class="font-bold text-slate-700 dark:text-slate-300">{{ $customer->nuit }}</span>
+                                            {{ __('customers.index.nuit_prefix') }} <span class="font-bold text-slate-700 dark:text-slate-300">{{ $customer->nuit }}</span>
                                         </div>
                                     @endif
                                 </div>
@@ -271,9 +271,9 @@
                             <!-- Estado -->
                             <td class="p-4 text-center">
                                 @if($customer->is_active)
-                                    <x-ui.badge variant="success" size="sm">Ativo</x-ui.badge>
+                                    <x-ui.badge variant="success" size="sm">{{ __('customers.index.badge_active') }}</x-ui.badge>
                                 @else
-                                    <x-ui.badge variant="secondary" size="sm">Inativo</x-ui.badge>
+                                    <x-ui.badge variant="secondary" size="sm">{{ __('customers.index.badge_inactive') }}</x-ui.badge>
                                 @endif
                             </td>
 
@@ -282,12 +282,12 @@
                                 <div class="flex items-center justify-end gap-1.5">
                                     <a href="{{ route('customers.show', $customer->id) }}" 
                                        class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sky-600 dark:text-sky-400 transition shadow-sm" 
-                                       title="Ver Ficha / Perfil">
+                                       title="{{ __('customers.index.view_profile_title') }}">
                                         <i class="fa-solid fa-eye text-xs"></i>
                                     </a>
                                     <a href="{{ route('customers.edit', $customer->id) }}" 
                                        class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-amber-600 dark:text-amber-400 transition shadow-sm" 
-                                       title="Editar Cadastro">
+                                       title="{{ __('customers.index.edit_title') }}">
                                         <i class="fa-solid fa-pen text-xs"></i>
                                     </a>
                                 </div>
@@ -299,10 +299,10 @@
                                 <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-3 text-slate-400">
                                     <i class="fa-solid fa-user-slash text-xl"></i>
                                 </div>
-                                <div class="font-bold text-slate-700 dark:text-slate-300 text-sm">Nenhum cliente encontrado</div>
-                                <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Não encontramos registos com os filtros selecionados ou ainda não há clientes cadastrados.</p>
+                                <div class="font-bold text-slate-700 dark:text-slate-300 text-sm">{{ __('customers.index.empty_title') }}</div>
+                                <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">{{ __('customers.index.empty_desc_table') }}</p>
                                 <a href="{{ route('customers.create') }}" class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow-sm">
-                                    <i class="fa-solid fa-user-plus"></i> Novo Cliente
+                                    <i class="fa-solid fa-user-plus"></i> {{ __('customers.index.new_customer') }}
                                 </a>
                             </td>
                         </tr>
@@ -332,16 +332,16 @@
                                     {{ $customer->name }}
                                 </a>
                                 <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                                    NUIT: {{ $customer->nuit ?? 'N/D' }}
+                                    {{ __('customers.index.nuit_prefix') }} {{ $customer->nuit ?? __('customers.index.nd_fallback') }}
                                 </div>
                             </div>
                         </div>
 
                         <div>
                             @if($customer->is_active)
-                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-500/20 inline-block" title="Cliente Ativo"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-500/20 inline-block" title="{{ __('customers.index.active_dot_title') }}"></span>
                             @else
-                                <span class="w-2.5 h-2.5 rounded-full bg-slate-400 ring-4 ring-slate-400/20 inline-block" title="Cliente Inativo"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-slate-400 ring-4 ring-slate-400/20 inline-block" title="{{ __('customers.index.inactive_dot_title') }}"></span>
                             @endif
                         </div>
                     </div>
@@ -350,11 +350,11 @@
                     <div class="space-y-1.5 my-3 text-xs text-slate-600 dark:text-slate-300">
                         <div class="flex items-center gap-2">
                             <i class="fa-solid fa-phone text-slate-400 w-4 text-[11px]"></i> 
-                            <span class="font-mono">{{ $customer->phone ?? 'Sem telefone' }}</span>
+                            <span class="font-mono">{{ $customer->phone ?? __('customers.index.no_phone') }}</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <i class="fa-solid fa-location-dot text-slate-400 w-4 text-[11px]"></i> 
-                            <span class="truncate">{{ $customer->address ?? 'Sem morada' }}</span>
+                            <span class="truncate">{{ $customer->address ?? __('customers.index.no_address') }}</span>
                         </div>
                         @if($customer->email)
                             <div class="flex items-center gap-2">
@@ -367,13 +367,13 @@
                     <!-- Mini Financials Card -->
                     <div class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs my-3">
                         <div>
-                            <div class="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Dívida Atual</div>
+                            <div class="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">{{ __('customers.index.col_debt') }}</div>
                             <div class="font-bold font-mono {{ $customer->current_debt > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400' }}">
                                 {{ number_format($customer->current_debt, 2, ',', '.') }} MT
                             </div>
                         </div>
                         <div>
-                            <div class="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Limite Crédito</div>
+                            <div class="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">{{ __('customers.index.col_credit_limit') }}</div>
                             <div class="font-bold font-mono text-slate-800 dark:text-slate-200">
                                 {{ number_format($customer->credit_limit, 2, ',', '.') }} MT
                             </div>
@@ -387,11 +387,11 @@
                     <div class="flex items-center gap-1.5">
                         <a href="{{ route('customers.show', $customer->id) }}" 
                            class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-sky-600 dark:text-sky-400 font-bold text-xs transition flex items-center gap-1">
-                            <i class="fa-solid fa-eye text-[11px]"></i> Ficha
+                            <i class="fa-solid fa-eye text-[11px]"></i> {{ __('customers.index.card_profile') }}
                         </a>
                         <a href="{{ route('customers.edit', $customer->id) }}" 
                            class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-amber-600 dark:text-amber-400 font-bold text-xs transition flex items-center gap-1">
-                            <i class="fa-solid fa-pen text-[11px]"></i> Editar
+                            <i class="fa-solid fa-pen text-[11px]"></i> {{ __('customers.index.card_edit') }}
                         </a>
                     </div>
                 </div>
@@ -402,8 +402,8 @@
                     <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-3 text-slate-400">
                         <i class="fa-solid fa-user-slash text-xl"></i>
                     </div>
-                    <div class="font-bold text-slate-700 dark:text-slate-300 text-sm">Nenhum cliente encontrado</div>
-                    <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Ajuste os filtros ou cadastre um novo cliente.</p>
+                    <div class="font-bold text-slate-700 dark:text-slate-300 text-sm">{{ __('customers.index.empty_title') }}</div>
+                    <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">{{ __('customers.index.empty_desc_grid') }}</p>
                 </x-ui.card>
             </div>
         @endforelse
