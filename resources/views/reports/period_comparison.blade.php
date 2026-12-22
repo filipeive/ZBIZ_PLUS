@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Comparativo de Períodos')
-@section('page-title', 'Comparativo de Períodos')
+@section('title', __('reports.period_comparison.title'))
+@section('page-title', __('reports.period_comparison.title'))
 @section('title-icon', 'fa-chart-bar')
 
 @section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('reports.index') }}">Relatórios</a></li>
-    <li class="breadcrumb-item active">Comparativo de Períodos</li>
+    <li class="breadcrumb-item"><a href="{{ route('reports.index') }}">{{ __('reports.common.reports') }}</a></li>
+    <li class="breadcrumb-item active">{{ __('reports.period_comparison.title') }}</li>
 @endsection
 
 @section('content')
@@ -14,16 +14,16 @@
         <div>
             <h2 class="h3 mb-1 text-primary fw-bold">
                 <i class="fas fa-chart-bar me-2"></i>
-                Análise Comparativa de Períodos
+                {{ __('reports.period_comparison.header') }}
             </h2>
-            <p class="text-muted mb-0">Compare o desempenho entre diferentes períodos</p>
+            <p class="text-muted mb-0">{{ __('reports.period_comparison.subtitle') }}</p>
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('reports.index') }}" class="btn btn-outline-secondary">
-                <i class="fas fa-arrow-left me-1"></i> Voltar
+                <i class="fas fa-arrow-left me-1"></i> {{ __('reports.common.back') }}
             </a>
             <button onclick="window.print()" class="btn btn-primary">
-                <i class="fas fa-print me-1"></i> Imprimir
+                <i class="fas fa-print me-1"></i> {{ __('reports.common.print') }}
             </button>
         </div>
     </div>
@@ -33,7 +33,7 @@
         <div class="card-header bg-white">
             <h5 class="card-title mb-0">
                 <i class="fas fa-filter me-2"></i>
-                Definir Períodos para Comparação
+                {{ __('reports.period_comparison.define_periods') }}
             </h5>
         </div>
         <div class="card-body">
@@ -43,15 +43,15 @@
                         <div class="border rounded p-3 bg-light">
                             <h6 class="text-primary mb-3">
                                 <i class="fas fa-calendar me-2"></i>
-                                Período Atual
+                                {{ __('reports.period_comparison.period_current') }}
                             </h6>
                             <div class="row g-2">
                                 <div class="col-6">
-                                    <label class="form-label small">Data Inicial</label>
+                                    <label class="form-label small">{{ __('reports.common.date_from') }}</label>
                                     <input type="date" class="form-control form-control-sm" name="current_date_from" value="{{ $currentDateFrom }}">
                                 </div>
                                 <div class="col-6">
-                                    <label class="form-label small">Data Final</label>
+                                    <label class="form-label small">{{ __('reports.common.date_to') }}</label>
                                     <input type="date" class="form-control form-control-sm" name="current_date_to" value="{{ $currentDateTo }}">
                                 </div>
                             </div>
@@ -61,15 +61,15 @@
                         <div class="border rounded p-3 bg-light">
                             <h6 class="text-secondary mb-3">
                                 <i class="fas fa-calendar me-2"></i>
-                                Período de Comparação
+                                {{ __('reports.period_comparison.period_comparison_h6') }}
                             </h6>
                             <div class="row g-2">
                                 <div class="col-6">
-                                    <label class="form-label small">Data Inicial</label>
+                                    <label class="form-label small">{{ __('reports.common.date_from') }}</label>
                                     <input type="date" class="form-control form-control-sm" name="previous_date_from" value="{{ $previousDateFrom }}">
                                 </div>
                                 <div class="col-6">
-                                    <label class="form-label small">Data Final</label>
+                                    <label class="form-label small">{{ __('reports.common.date_to') }}</label>
                                     <input type="date" class="form-control form-control-sm" name="previous_date_to" value="{{ $previousDateTo }}">
                                 </div>
                             </div>
@@ -78,7 +78,7 @@
                 </div>
                 <div class="text-center mt-3">
                     <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-sync me-1"></i> Atualizar Comparação
+                        <i class="fas fa-sync me-1"></i> {{ __('reports.period_comparison.update_comparison') }}
                     </button>
                 </div>
             </form>
@@ -92,14 +92,14 @@
                 <div class="card-header bg-gradient-primary text-white">
                     <h5 class="card-title mb-0">
                         <i class="fas fa-trophy me-2"></i>
-                        Resumo Comparativo
+                        {{ __('reports.period_comparison.summary') }}
                     </h5>
                     <div class="row text-center mt-2">
                         <div class="col-6">
-                            <small>Período Atual: {{ \Carbon\Carbon::parse($currentDateFrom)->format('d/m/Y') }} - {{ \Carbon\Carbon::parse($currentDateTo)->format('d/m/Y') }}</small>
+                            <small>{{ __('reports.period_comparison.period_current') }}: {{ \Carbon\Carbon::parse($currentDateFrom)->format('d/m/Y') }} - {{ \Carbon\Carbon::parse($currentDateTo)->format('d/m/Y') }}</small>
                         </div>
                         <div class="col-6">
-                            <small>Período Anterior: {{ \Carbon\Carbon::parse($previousDateFrom)->format('d/m/Y') }} - {{ \Carbon\Carbon::parse($previousDateTo)->format('d/m/Y') }}</small>
+                            <small>{{ __('reports.period_comparison.period_previous') }}: {{ \Carbon\Carbon::parse($previousDateFrom)->format('d/m/Y') }} - {{ \Carbon\Carbon::parse($previousDateTo)->format('d/m/Y') }}</small>
                         </div>
                     </div>
                 </div>
@@ -130,7 +130,7 @@
                                         
                                         <!-- Valor Anterior -->
                                         <small class="text-muted">
-                                            Anterior: 
+                                            {{ __('reports.period_comparison.previous_prefix') }} 
                                             @if(in_array($key, ['totalRevenue', 'costOfGoodsSold', 'totalExpenses', 'grossProfit', 'netProfit', 'averageTicket']))
                                                 {{ number_format($comparison['previous'], 2, ',', '.') }} MT
                                             @else
@@ -165,7 +165,7 @@
                 <div class="card-header bg-white">
                     <h5 class="card-title mb-0">
                         <i class="fas fa-chart-line me-2"></i>
-                        Comparação de Métricas Principais
+                        {{ __('reports.period_comparison.compare_main_metrics') }}
                     </h5>
                 </div>
                 <div class="card-body">
@@ -178,7 +178,7 @@
                 <div class="card-header bg-white">
                     <h5 class="card-title mb-0">
                         <i class="fas fa-chart-pie me-2"></i>
-                        Variação Percentual
+                        {{ __('reports.period_comparison.variation_percent') }}
                     </h5>
                 </div>
                 <div class="card-body">
@@ -193,7 +193,7 @@
         <div class="card-header bg-white">
             <h5 class="card-title mb-0">
                 <i class="fas fa-table me-2"></i>
-                Comparação Detalhada
+                {{ __('reports.period_comparison.detailed_comparison') }}
             </h5>
         </div>
         <div class="card-body p-0">
@@ -201,13 +201,13 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-dark">
                         <tr>
-                            <th>Métrica</th>
-                            <th class="text-end">Período Atual</th>
-                            <th class="text-end">Período Anterior</th>
-                            <th class="text-center">Variação %</th>
-                            <th class="text-end">Diferença Absoluta</th>
-                            <th class="text-center">Tendência</th>
-                            <th class="text-center">Performance</th>
+                            <th>{{ __('reports.period_comparison.metric') }}</th>
+                            <th class="text-end">{{ __('reports.period_comparison.period_current') }}</th>
+                            <th class="text-end">{{ __('reports.period_comparison.period_previous') }}</th>
+                            <th class="text-center">{{ __('reports.period_comparison.variation_pct') }}</th>
+                            <th class="text-end">{{ __('reports.period_comparison.absolute_diff') }}</th>
+                            <th class="text-center">{{ __('reports.period_comparison.trend') }}</th>
+                            <th class="text-center">{{ __('reports.period_comparison.performance') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -251,16 +251,16 @@
                                         $performanceColor = '';
                                         
                                         if(abs($comparison['variation_percent']) >= 20) {
-                                            $performance = $comparison['trend'] == 'up' ? 'EXCELENTE' : 'CRÍTICO';
+                                            $performance = $comparison['trend'] == 'up' ? __('reports.period_comparison.perf_excellent') : __('reports.period_comparison.perf_critical');
                                             $performanceColor = $comparison['trend'] == 'up' ? 'success' : 'danger';
                                         } elseif(abs($comparison['variation_percent']) >= 10) {
-                                            $performance = $comparison['trend'] == 'up' ? 'MUITO BOM' : 'ATENÇÃO';
+                                            $performance = $comparison['trend'] == 'up' ? __('reports.period_comparison.perf_very_good') : __('reports.period_comparison.perf_attention');
                                             $performanceColor = $comparison['trend'] == 'up' ? 'success' : 'warning';
                                         } elseif(abs($comparison['variation_percent']) >= 5) {
-                                            $performance = $comparison['trend'] == 'up' ? 'BOM' : 'DECLÍNIO';
+                                            $performance = $comparison['trend'] == 'up' ? __('reports.period_comparison.perf_good') : __('reports.period_comparison.perf_decline');
                                             $performanceColor = $comparison['trend'] == 'up' ? 'info' : 'warning';
                                         } else {
-                                            $performance = 'ESTÁVEL';
+                                            $performance = __('reports.period_comparison.perf_stable');
                                             $performanceColor = 'secondary';
                                         }
                                     @endphp
@@ -281,7 +281,7 @@
                 <div class="card-header bg-success text-white">
                     <h5 class="card-title mb-0">
                         <i class="fas fa-trophy me-2"></i>
-                        Top Produtos - Período Atual
+                        {{ __('reports.period_comparison.top_products_current') }}
                     </h5>
                 </div>
                 <div class="card-body p-0">
@@ -289,9 +289,9 @@
                         <table class="table table-sm mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Produto</th>
-                                    <th class="text-center">Qtd</th>
-                                    <th class="text-end">Receita</th>
+                                    <th>{{ __('reports.common.product') }}</th>
+                                    <th class="text-center">{{ __('reports.common.qty') }}</th>
+                                    <th class="text-end">{{ __('reports.common.revenue') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -304,7 +304,7 @@
                                 @empty
                                     <tr>
                                         <td colspan="3" class="text-center text-muted py-3">
-                                            Nenhum produto vendido
+                                            {{ __('reports.period_comparison.empty') }}
                                         </td>
                                     </tr>
                                 @endforelse
@@ -319,7 +319,7 @@
                 <div class="card-header bg-secondary text-white">
                     <h5 class="card-title mb-0">
                         <i class="fas fa-history me-2"></i>
-                        Top Produtos - Período Anterior
+                        {{ __('reports.period_comparison.top_products_previous') }}
                     </h5>
                 </div>
                 <div class="card-body p-0">
@@ -327,9 +327,9 @@
                         <table class="table table-sm mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Produto</th>
-                                    <th class="text-center">Qtd</th>
-                                    <th class="text-end">Receita</th>
+                                    <th>{{ __('reports.common.product') }}</th>
+                                    <th class="text-center">{{ __('reports.common.qty') }}</th>
+                                    <th class="text-end">{{ __('reports.common.revenue') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -342,7 +342,7 @@
                                 @empty
                                     <tr>
                                         <td colspan="3" class="text-center text-muted py-3">
-                                            Nenhum produto vendido
+                                            {{ __('reports.period_comparison.empty') }}
                                         </td>
                                     </tr>
                                 @endforelse
@@ -375,14 +375,14 @@
                 labels: labels,
                 datasets: [
                     {
-                        label: 'Período Atual',
+                        label: '{{ __('reports.period_comparison.period_current') }}',
                         data: currentData,
                         backgroundColor: 'rgba(54, 162, 235, 0.8)',
                         borderColor: 'rgba(54, 162, 235, 1)',
                         borderWidth: 1
                     },
                     {
-                        label: 'Período Anterior',
+                        label: '{{ __('reports.period_comparison.period_previous') }}',
                         data: previousData,
                         backgroundColor: 'rgba(201, 203, 207, 0.8)',
                         borderColor: 'rgba(201, 203, 207, 1)',
