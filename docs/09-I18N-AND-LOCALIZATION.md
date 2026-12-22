@@ -1,6 +1,6 @@
 # Internacionalização e Localização
 
-**Actualizado:** 2026-12-21 · **Estado geral: PARTIALLY IMPLEMENTED** (passo 1 feito)
+**Actualizado:** 2026-12-22 · **Estado geral: PARTIALLY IMPLEMENTED** (passos 1–2 feitos; passo 3 em curso)
 
 ## 1. Estado verificado
 
@@ -39,7 +39,7 @@ Um middleware `SetLocale` após `IdentifyTenant` chama `app()->setLocale()` e `C
 ### Chaves de tradução
 - Ficheiros por domínio: `lang/pt/pos.php`, `lang/pt/sales.php`, `lang/pt/common.php`, e os equivalentes em `lang/en`.
 - Chaves descritivas: `__('pos.checkout.total_due')`.
-- JavaScript (POS, Alpine): exportar as chaves necessárias para um objecto `window.i18n` na view, em vez de texto fixo no script.
+- JavaScript (POS, Alpine): exportar as chaves necessárias para um objecto `window.i18n` na view, em vez de texto fixo no script. **Nota (2026-12-22):** no ecrã principal do POS as strings em Alpine (`x-text`, estados online/offline, rótulos) foram migradas com `{{ __('pos....') }}` embebido no markup/atributos; `partials/scripts.blade.php` (toasts/alertas em JS puro) ainda usa texto fixo e será tratado via `window.i18n`.
 - Validação: copiar `validation.php` do framework para `lang/pt` e traduzir.
 
 ### Formatação
@@ -50,7 +50,7 @@ Um middleware `SetLocale` após `IdentifyTenant` chama `app()->setLocale()` e `C
 
 1. ~~`lang/pt/validation.php` e `APP_LOCALE=pt` — elimina mistura de idiomas imediatamente.~~ **Feito (2026-12-21).**
 2. ~~Middleware `SetLocale` e selector no perfil.~~ **Feito (2026-12-21):** `SetLocale` no grupo web (após `IdentifyTenant`), precedência sessão → `users.locale` → `tenants.settings['locale']` → `config`; selector em `profile/edit` + rota pública `POST /locale`; idiomas em `config('app.supported_locales')`.
-3. Migração por módulo. **Em curso (2026-12-21):** feitos layout/menus (`partials/sidebar.blade.php` + `layouts/app.blade.php` → `nav.php`/`layout.php`), a barra superior (`partials/topbar.blade.php` → `topbar.php`) e o dashboard (`dashboard/index.blade.php` → `dashboard.php`). A seguir: POS, listagens, relatórios. **Regra:** guardar `&` como texto simples nos ficheiros de idioma (o `{{ }}` escapa-o); usar `&amp;` só com saída não escapada. A localização de datas (Carbon) ainda está pendente — ver §4.4.
+3. Migração por módulo. **Em curso (2026-12-22):** feitos layout/menus (`partials/sidebar.blade.php` + `layouts/app.blade.php` → `nav.php`/`layout.php`), a barra superior (`partials/topbar.blade.php` → `topbar.php`), o dashboard (`dashboard/index.blade.php` → `dashboard.php`) e o **ecrã principal do POS** (`pos/index.blade.php` + `partials/{header,catalog,cart,mobile-nav}` → `pos.php`). A seguir: restantes partials do POS (modais, `scripts.blade.php`, recibos), listagens e relatórios. **Regra:** guardar `&` como texto simples nos ficheiros de idioma (o `{{ }}` escapa-o); usar `&amp;` só com saída não escapada. A localização de datas (Carbon) ainda está pendente — ver §4.4.
 4. Teste de cobertura. **Feito (2026-12-21), base:** `tests/Feature/I18n/TranslationCoverageTest.php` garante paridade de chaves pt/en por ficheiro e resolução por locale; estender a cada módulo migrado.
 
 ## 5. Como adicionar um idioma

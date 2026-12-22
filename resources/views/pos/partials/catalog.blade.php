@@ -12,14 +12,14 @@
                        x-model="searchQuery"
                        @input.debounce.250ms="searchProducts()"
                        @keydown.enter="handleBarcodeScan()"
-                       placeholder="[F2] Ler Código de Barras, SKU ou Nome..."
-                       aria-label="Pesquisar produto por código de barras, SKU ou nome"
+                       placeholder="{{ __('pos.catalog.search_placeholder') }}"
+                       aria-label="{{ __('pos.catalog.search_aria') }}"
                        class="w-full pl-11 pr-10 py-2.5 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-tenant focus:border-tenant outline-none shadow-sm transition placeholder:text-slate-400 dark:placeholder:text-slate-500">
                 <button x-show="searchQuery.length > 0"
                         x-cloak
                         @click="searchQuery = ''; searchProducts(); $refs.searchInput.focus()"
                         type="button"
-                        aria-label="Limpar texto de pesquisa"
+                        aria-label="{{ __('pos.catalog.clear_search_aria') }}"
                         class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer">
                     <i class="fa-solid fa-circle-xmark text-sm"></i>
                 </button>
@@ -32,28 +32,28 @@
                         :class="selectedType === 'all' ? 'bg-tenant text-tenant-contrast shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-tenant-contrast'"
                         class="px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap min-h-[34px] cursor-pointer">
                     <i class="fa-solid fa-border-all text-[11px]"></i>
-                    <span>Todos</span>
+                    <span>{{ __('pos.catalog.all') }}</span>
                 </button>
                 <button type="button"
                         @click="selectedType = 'physical'; searchProducts()"
                         :class="selectedType === 'physical' ? 'bg-tenant text-tenant-contrast shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-tenant-contrast'"
                         class="px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap min-h-[34px] cursor-pointer">
                     <i class="fa-solid fa-box text-[11px]"></i>
-                    <span>Produtos</span>
+                    <span>{{ __('pos.catalog.products') }}</span>
                 </button>
                 <button type="button"
                         @click="selectedType = 'service'; searchProducts()"
                         :class="selectedType === 'service' ? 'bg-violet-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
                         class="px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap min-h-[34px] cursor-pointer">
                     <i class="fa-solid fa-screwdriver-wrench text-[11px]"></i>
-                    <span>Serviços</span>
+                    <span>{{ __('pos.catalog.services') }}</span>
                 </button>
                 <button type="button"
                         @click="selectedType = 'low-stock'; searchProducts()"
                         :class="selectedType === 'low-stock' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
                         class="px-2.5 py-1.5 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap min-h-[34px] cursor-pointer">
                     <i class="fa-solid fa-triangle-exclamation text-[11px]"></i>
-                    <span>Stock Baixo</span>
+                    <span>{{ __('pos.catalog.low_stock') }}</span>
                 </button>
             </div>
         </div>
@@ -66,7 +66,7 @@
                 :class="selectedCategory === null ? 'bg-tenant text-tenant-contrast shadow-sm font-bold' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 font-medium'"
                 class="px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition flex items-center gap-1.5 min-h-[32px] cursor-pointer">
             <i class="fa-solid fa-layer-group text-[10px]"></i>
-            <span>Todas Categorias</span>
+            <span>{{ __('pos.catalog.all_categories') }}</span>
         </button>
         @foreach($categories as $cat)
         <button type="button"
@@ -84,7 +84,7 @@
         <template x-if="isLoading">
             <div class="col-span-full flex flex-col items-center justify-center py-16 text-slate-400 gap-3">
                 <i class="fa-solid fa-circle-notch animate-spin text-tenant-ink text-2xl"></i>
-                <span class="text-xs font-semibold">Carregando catálogo da loja...</span>
+                <span class="text-xs font-semibold">{{ __('pos.catalog.loading') }}</span>
             </div>
         </template>
 
@@ -94,12 +94,12 @@
                 <div class="w-14 h-14 rounded-2xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 text-2xl mb-3 shadow-inner">
                     <i class="fa-solid fa-box-open"></i>
                 </div>
-                <h4 class="text-sm font-bold text-slate-700 dark:text-slate-300">Nenhum artigo ou serviço encontrado</h4>
-                <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1">Tente pesquisar por outro termo ou limpe os filtros para visualizar os produtos disponíveis.</p>
+                <h4 class="text-sm font-bold text-slate-700 dark:text-slate-300">{{ __('pos.catalog.empty_title') }}</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1">{{ __('pos.catalog.empty_sub') }}</p>
                 <button type="button"
                         @click="selectedType = 'all'; selectedCategory = null; searchQuery = ''; searchProducts()"
                         class="mt-3.5 px-3.5 py-1.5 rounded-xl bg-tenant hover:bg-tenant-hover text-tenant-contrast text-xs font-bold transition shadow-sm cursor-pointer">
-                    Limpar Filtros e Ver Todos
+                    {{ __('pos.catalog.clear_filters') }}
                 </button>
             </div>
         </template>
@@ -113,7 +113,7 @@
                 <template x-if="product.is_on_promotion">
                     <span class="absolute top-0 right-0 bg-rose-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-bl-lg shadow-sm flex items-center gap-0.5">
                         <i class="fa-solid fa-tag text-[7px]"></i>
-                        <span x-text="product.discount_percent > 0 ? '-' + product.discount_percent + '%' : 'PROMO'"></span>
+                        <span x-text="product.discount_percent > 0 ? '-' + product.discount_percent + '%' : '{{ __('pos.catalog.promo') }}'"></span>
                     </span>
                 </template>
 
@@ -142,7 +142,7 @@
                                 : (product.stock_quantity > product.min_stock_level 
                                     ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' 
                                     : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300')"
-                          x-text="product.type === 'service' ? 'Serviço' : 'Qtd: ' + product.stock_quantity"></span>
+                          x-text="product.type === 'service' ? '{{ __('pos.catalog.service_label') }}' : '{{ __('pos.catalog.qty_prefix') }}' + product.stock_quantity"></span>
                 </div>
             </div>
         </template>
@@ -151,15 +151,15 @@
     {{-- Footer Catalog Summary Bar --}}
     <div class="p-2.5 sm:px-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium shrink-0">
         <div class="flex items-center gap-3">
-            <span>Listados: <strong class="text-slate-900 dark:text-white font-bold" x-text="products.length"></strong></span>
+            <span>{{ __('pos.catalog.listed') }} <strong class="text-slate-900 dark:text-white font-bold" x-text="products.length"></strong></span>
             <span class="text-slate-300 dark:text-slate-700">|</span>
-            <span>Artigos: <strong class="text-tenant-ink font-bold" x-text="products.filter(p => p.type !== 'service').length"></strong></span>
+            <span>{{ __('pos.catalog.items') }} <strong class="text-tenant-ink font-bold" x-text="products.filter(p => p.type !== 'service').length"></strong></span>
             <span class="text-slate-300 dark:text-slate-700">|</span>
-            <span>Serviços: <strong class="text-violet-600 dark:text-violet-400 font-bold" x-text="products.filter(p => p.type === 'service').length"></strong></span>
+            <span>{{ __('pos.catalog.services_count') }} <strong class="text-violet-600 dark:text-violet-400 font-bold" x-text="products.filter(p => p.type === 'service').length"></strong></span>
         </div>
         <div class="hidden sm:flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Catálogo Ativo</span>
+            <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">{{ __('pos.catalog.active') }}</span>
         </div>
     </div>
 </div>
