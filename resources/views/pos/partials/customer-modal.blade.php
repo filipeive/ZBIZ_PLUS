@@ -8,8 +8,8 @@
         {{-- Header --}}
         <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
             <div>
-                <h3 class="text-sm font-black text-slate-900 dark:text-white font-heading" x-text="showNewCustomerForm ? 'Cadastrar Novo Cliente' : 'Selecionar Cliente'"></h3>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400" x-text="showNewCustomerForm ? 'Registe os dados do cliente para associar à venda' : 'Pesquise ou registe um novo cliente para a venda'"></p>
+                <h3 class="text-sm font-black text-slate-900 dark:text-white font-heading" x-text="showNewCustomerForm ? '{{ __('pos.customer.title_new') }}' : '{{ __('pos.customer.title_select') }}'"></h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400" x-text="showNewCustomerForm ? '{{ __('pos.customer.sub_new') }}' : '{{ __('pos.customer.sub_select') }}'"></p>
             </div>
             <div class="flex items-center gap-2">
                 <button type="button" 
@@ -17,11 +17,11 @@
                         class="text-xs font-bold px-3 py-1.5 rounded-xl transition cursor-pointer min-h-[34px] flex items-center gap-1"
                         :class="showNewCustomerForm ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300' : 'bg-tenant text-tenant-contrast hover:bg-tenant-hover shadow-sm'">
                     <i class="fa-solid" :class="showNewCustomerForm ? 'fa-arrow-left' : 'fa-plus'"></i>
-                    <span x-text="showNewCustomerForm ? 'Voltar à Lista' : '+ Novo Cliente'"></span>
+                    <span x-text="showNewCustomerForm ? '{{ __('pos.customer.back_to_list') }}' : '{{ __('pos.customer.new_customer') }}'"></span>
                 </button>
                 <button type="button" 
                         @click="showCustomerModal = false; showNewCustomerForm = false" 
-                        aria-label="Fechar modal de clientes"
+                        aria-label="{{ __('pos.customer.close_aria') }}"
                         class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
                     <i class="fa-solid fa-xmark text-sm"></i>
                 </button>
@@ -32,34 +32,34 @@
         <div x-show="showNewCustomerForm" x-cloak>
             <form @submit.prevent="saveQuickCustomer()" class="space-y-3">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nome Completo / Razão Social *</label>
-                    <input type="text" x-model="newCustomer.name" required placeholder="Ex: Farmácia Popular ou João Machel"
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{{ __('pos.customer.name_label') }}</label>
+                    <input type="text" x-model="newCustomer.name" required placeholder="{{ __('pos.customer.name_placeholder') }}"
                            class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant min-h-[40px]">
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Telefone (M-Pesa)</label>
-                        <input type="text" x-model="newCustomer.phone" placeholder="+258 84 123 4567"
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{{ __('pos.customer.phone_label') }}</label>
+                        <input type="text" x-model="newCustomer.phone" placeholder="{{ __('pos.customer.phone_placeholder') }}"
                                class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant min-h-[40px]">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">NUIT</label>
-                        <input type="text" x-model="newCustomer.nuit" placeholder="400123456" maxlength="15"
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{{ __('pos.customer.nuit_label') }}</label>
+                        <input type="text" x-model="newCustomer.nuit" placeholder="{{ __('pos.customer.nuit_placeholder') }}" maxlength="15"
                                class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant font-mono min-h-[40px]">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Limite de Crédito Máximo (MT)</label>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{{ __('pos.customer.credit_limit_label') }}</label>
                     <input type="number" step="0.01" min="0" x-model="newCustomer.credit_limit" placeholder="0.00"
                            class="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant font-mono min-h-[40px]">
                 </div>
                 <div class="pt-2 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800">
                     <button type="button" @click="showNewCustomerForm = false" class="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer min-h-[38px]">
-                        Cancelar
+                        {{ __('pos.customer.cancel') }}
                     </button>
                     <button type="submit" :disabled="isSavingCustomer" class="px-4 py-2 bg-tenant hover:bg-tenant-hover text-tenant-contrast font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-md transition cursor-pointer min-h-[38px]">
                         <i class="fa-solid fa-spinner animate-spin" x-show="isSavingCustomer" x-cloak></i>
-                        <span x-text="isSavingCustomer ? 'A guardar...' : 'Cadastrar e Selecionar'"></span>
+                        <span x-text="isSavingCustomer ? '{{ __('pos.customer.saving') }}' : '{{ __('pos.customer.save_select') }}'"></span>
                     </button>
                 </div>
             </form>
@@ -73,7 +73,7 @@
                 </span>
                 <input type="text" 
                        x-model="customerFilterQuery" 
-                       placeholder="Filtrar por nome, telefone ou NUIT..."
+                       placeholder="{{ __('pos.customer.filter_placeholder') }}"
                        class="w-full pl-8 pr-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-tenant min-h-[40px]">
             </div>
             
@@ -84,9 +84,9 @@
                         class="w-full text-left p-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-between transition cursor-pointer">
                     <span class="flex items-center gap-2 text-slate-700 dark:text-slate-300">
                         <i class="fa-solid fa-user-xmark text-slate-400"></i>
-                        <span>Cliente Avulso (Consumidor Final)</span>
+                        <span>{{ __('pos.customer.walk_in') }}</span>
                     </span>
-                    <span class="text-[10px] bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-400 font-bold uppercase">Padrão</span>
+                    <span class="text-[10px] bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-400 font-bold uppercase">{{ __('pos.customer.default_badge') }}</span>
                 </button>
 
                 <template x-for="c in filteredCustomers" :key="c.id">
@@ -98,7 +98,7 @@
                             <div class="font-bold text-slate-900 dark:text-white" x-text="c.name"></div>
                             <div class="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-2 mt-0.5">
                                 <span x-show="c.phone"><i class="fa-solid fa-phone mr-1"></i><span x-text="c.phone"></span></span>
-                                <span x-show="c.nuit">NUIT: <span x-text="c.nuit" class="font-mono"></span></span>
+                                <span x-show="c.nuit">{{ __('pos.customer.nuit_prefix') }} <span x-text="c.nuit" class="font-mono"></span></span>
                             </div>
                         </div>
                         <span class="text-tenant-ink font-bold text-sm" x-show="customer && customer.id === c.id" x-cloak>

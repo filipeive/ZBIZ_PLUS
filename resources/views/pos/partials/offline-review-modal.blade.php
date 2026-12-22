@@ -8,10 +8,10 @@
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg p-5 sm:p-6 space-y-4">
         <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
             <div>
-                <h3 class="text-sm font-black text-slate-900 dark:text-white font-heading">Vendas offline por rever</h3>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Rejeitadas pelo servidor. Continuam guardadas neste dispositivo e não foram registadas.</p>
+                <h3 class="text-sm font-black text-slate-900 dark:text-white font-heading">{{ __('pos.offline.title') }}</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ __('pos.offline.subtitle') }}</p>
             </div>
-            <button type="button" @click="showOfflineReviewModal = false" aria-label="Fechar"
+            <button type="button" @click="showOfflineReviewModal = false" aria-label="{{ __('pos.offline.close_aria') }}"
                     class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
                 <i class="fa-solid fa-xmark text-sm"></i>
             </button>
@@ -28,14 +28,14 @@
                     <div class="flex flex-wrap gap-2">
                         <button type="button" @click="retryOfflineSale(entry.offline_id)"
                                 class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer">
-                            Tentar de novo
+                            {{ __('pos.offline.retry') }}
                         </button>
                         <button type="button" x-show="canOverridePrice" @click="reviewOfflineSale(entry.offline_id)"
                                 class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-tenant text-tenant-contrast hover:bg-tenant-hover cursor-pointer">
-                            Rever e reenviar (autorizado)
+                            {{ __('pos.offline.review_authorized') }}
                         </button>
                         <span x-show="!canOverridePrice" class="text-[11px] text-slate-500 dark:text-slate-400 self-center">
-                            Peça a um utilizador autorizado (gerente) para rever esta venda neste dispositivo.
+                            {{ __('pos.offline.need_manager') }}
                         </span>
                     </div>
                 </div>
