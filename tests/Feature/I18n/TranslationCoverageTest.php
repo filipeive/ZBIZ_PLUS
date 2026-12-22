@@ -64,6 +64,7 @@ class TranslationCoverageTest extends TestCase
             ['invoice_pdf.php'],
             ['quotation_pdf.php'],
             ['receipt_book.php'],
+            ['document_templates.php'],
         ];
     }
 
