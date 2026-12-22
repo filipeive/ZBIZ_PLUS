@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
-@section('title', 'Apuramento de IVA & Declaração Fiscal (AT Moçambique)')
-@section('page-title', 'Mapa Fiscal de Apuramento de IVA')
+@section('title', __('reports.tax_iva.title'))
+@section('page-title', __('reports.tax_iva.page_title'))
 
 @php
     $theme = tenant_theme();
     $months = [
-        1 => 'Janeiro', 2 => 'Fevereiro', 3 => 'Março', 4 => 'Abril',
-        5 => 'Maio', 6 => 'Junho', 7 => 'Julho', 8 => 'Agosto',
-        9 => 'Setembro', 10 => 'Outubro', 11 => 'Novembro', 12 => 'Dezembro'
+        1 => __('reports.tax_iva.month_1'), 2 => __('reports.tax_iva.month_2'), 3 => __('reports.tax_iva.month_3'), 4 => __('reports.tax_iva.month_4'),
+        5 => __('reports.tax_iva.month_5'), 6 => __('reports.tax_iva.month_6'), 7 => __('reports.tax_iva.month_7'), 8 => __('reports.tax_iva.month_8'),
+        9 => __('reports.tax_iva.month_9'), 10 => __('reports.tax_iva.month_10'), 11 => __('reports.tax_iva.month_11'), 12 => __('reports.tax_iva.month_12')
     ];
 @endphp
 
@@ -23,29 +23,29 @@
             </div>
             <div>
                 <div class="flex items-center gap-2">
-                    <h2 class="text-lg font-black font-heading text-white">Declaração Periódica de IVA (Modelo A)</h2>
+                    <h2 class="text-lg font-black font-heading text-white">{{ __('reports.tax_iva.declaration_header') }}</h2>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        CIVA Moçambique (Taxa 16%)
+                        {{ __('reports.tax_iva.civa_badge') }}
                     </span>
                 </div>
                 <p class="text-xs text-slate-400">
-                    Apuramento fiscal de imposto liquidado em vendas e imposto dedutível para reporte à Autoridade Tributária (AT).
+                    {{ __('reports.tax_iva.declaration_sub') }}
                 </p>
             </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('reports.index') }}" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs rounded-xl border border-slate-700/80 transition flex items-center gap-1.5 shadow-sm" title="Central de Relatórios">
-                <i class="fa-solid fa-arrow-left"></i> <span class="hidden sm:inline">Relatórios</span>
+            <a href="{{ route('reports.index') }}" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs rounded-xl border border-slate-700/80 transition flex items-center gap-1.5 shadow-sm" title="{{ __('reports.common.reports_center') }}">
+                <i class="fa-solid fa-arrow-left"></i> <span class="hidden sm:inline">{{ __('reports.common.reports') }}</span>
             </a>
 
             <a href="{{ route('reports.tax-iva.pdf', ['month' => $month, 'year' => $year, 'branch_id' => $branchId]) }}" 
-               class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5" title="Descarregar Declaração PDF (Modelo A)">
-                <i class="fa-solid fa-file-pdf"></i> <span class="hidden sm:inline">Declaração PDF (Mod. A)</span><span class="sm:hidden">PDF</span>
+               class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5" title="{{ __('reports.tax_iva.pdf_download_title') }}">
+                <i class="fa-solid fa-file-pdf"></i> <span class="hidden sm:inline">{{ __('reports.tax_iva.pdf_label') }}</span><span class="sm:hidden">{{ __('reports.tax_iva.pdf_short') }}</span>
             </a>
 
-            <button type="button" onclick="window.print()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs rounded-xl border border-slate-700 transition flex items-center gap-1.5 shadow-sm" title="Imprimir Relatório">
-                <i class="fa-solid fa-print"></i> <span class="hidden sm:inline">Imprimir</span>
+            <button type="button" onclick="window.print()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs rounded-xl border border-slate-700 transition flex items-center gap-1.5 shadow-sm" title="{{ __('reports.tax_iva.print_report_title') }}">
+                <i class="fa-solid fa-print"></i> <span class="hidden sm:inline">{{ __('reports.common.print') }}</span>
             </button>
         </div>
     </div>
@@ -54,7 +54,7 @@
     <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl backdrop-blur-xl">
         <form method="GET" action="{{ route('reports.tax-iva') }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 items-end">
             <div>
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Mês de Referência</label>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">{{ __('reports.tax_iva.month_ref') }}</label>
                 <select name="month" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-2 {{ $theme['ring'] }} outline-none font-bold">
                     @foreach($months as $mNum => $mName)
                         <option value="{{ $mNum }}" {{ $month == $mNum ? 'selected' : '' }}>{{ $mName }}</option>
@@ -63,7 +63,7 @@
             </div>
 
             <div>
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Ano Fiscal</label>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">{{ __('reports.tax_iva.fiscal_year') }}</label>
                 <select name="year" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-2 {{ $theme['ring'] }} outline-none font-bold">
                     @for($y = date('Y'); $y >= 2023; $y--)
                         <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
@@ -73,9 +73,9 @@
 
             @if(isset($branches) && $branches->count() > 1)
             <div>
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Filial / Estabelecimento</label>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">{{ __('reports.tax_iva.branch_label') }}</label>
                 <select name="branch_id" class="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
-                    <option value="">Todas as Filiais (Consolidado)</option>
+                    <option value="">{{ __('reports.tax_iva.all_branches') }}</option>
                     @foreach($branches as $b)
                         <option value="{{ $b->id }}" {{ $branchId == $b->id ? 'selected' : '' }}>{{ $b->name }}</option>
                     @endforeach
@@ -85,13 +85,13 @@
 
             <div class="flex items-center gap-2">
                 <button type="submit" class="w-full px-4 py-2.5 {{ $theme['btn'] }} text-xs font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-calculator"></i> Apurar Período
+                    <i class="fa-solid fa-calculator"></i> {{ __('reports.tax_iva.calculate_period') }}
                 </button>
             </div>
 
             <div class="text-right sm:col-span-2 lg:col-span-1">
-                <span class="text-[11px] text-slate-400">Período:</span>
-                <p class="text-xs font-mono font-bold text-slate-200">{{ $startDate->format('d/m/Y') }} a {{ $endDate->format('d/m/Y') }}</p>
+                <span class="text-[11px] text-slate-400">{{ __('reports.tax_iva.period') }}</span>
+                <p class="text-xs font-mono font-bold text-slate-200">{{ $startDate->format('d/m/Y') }} {{ __('reports.tax_iva.date_sep') }} {{ $endDate->format('d/m/Y') }}</p>
             </div>
         </form>
     </div>
@@ -102,70 +102,70 @@
         <!-- Total Faturado Bruto -->
         <div class="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 shadow-xl backdrop-blur-xl relative overflow-hidden">
             <div class="flex items-center justify-between text-slate-400 mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider">Volume de Negócios Total</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider">{{ __('reports.tax_iva.total_turnover') }}</span>
                 <i class="fa-solid fa-receipt text-slate-500"></i>
             </div>
             <div class="text-2xl font-black font-mono text-white mb-1">
                 {{ number_format($totalGrossRevenue, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
             </div>
             <p class="text-[11px] text-slate-500">
-                Total faturado no período ({{ $totalSalesCount }} {{ Str::plural('fatura/venda', $totalSalesCount) }})
+                {{ __('reports.tax_iva.total_billed_period') }} ({{ $totalSalesCount }} {{ trans_choice('reports.tax_iva.invoices_sales', $totalSalesCount) }})
             </p>
         </div>
 
         <!-- Operações Isentas (Artigo 9º do CIVA) -->
         <div class="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 shadow-xl backdrop-blur-xl relative overflow-hidden">
             <div class="flex items-center justify-between text-slate-400 mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Vendas Isentas (Art. 9º CIVA)</span>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">Taxa 0%</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">{{ __('reports.tax_iva.exempt_sales') }}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">{{ __('reports.tax_iva.rate_0') }}</span>
             </div>
             <div class="text-2xl font-black font-mono text-amber-300 mb-1">
                 {{ number_format($exemptSalesTotal, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
             </div>
             <p class="text-[11px] text-slate-500">
-                Medicamentos essenciais e bens isentos ({{ $exemptSalesCount }} {{ Str::plural('operação', $exemptSalesCount) }})
+                {{ __('reports.tax_iva.exempt_goods') }} ({{ $exemptSalesCount }} {{ trans_choice('reports.tax_iva.operations', $exemptSalesCount) }})
             </p>
         </div>
 
         <!-- Base Tributável a 16% -->
         <div class="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 shadow-xl backdrop-blur-xl relative overflow-hidden">
             <div class="flex items-center justify-between text-slate-400 mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-400">Base de Incidência (16%)</span>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">Taxa Geral</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-400">{{ __('reports.tax_iva.taxable_base') }}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">{{ __('reports.tax_iva.rate_general') }}</span>
             </div>
             <div class="text-2xl font-black font-mono text-blue-300 mb-1">
                 {{ number_format($taxableBase, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
             </div>
             <p class="text-[11px] text-slate-500">
-                Base tributável líquida sujeita a IVA ({{ $taxableSalesCount }} {{ Str::plural('operação', $taxableSalesCount) }})
+                {{ __('reports.tax_iva.taxable_net') }} ({{ $taxableSalesCount }} {{ trans_choice('reports.tax_iva.operations', $taxableSalesCount) }})
             </p>
         </div>
 
         <!-- IVA Liquidado (Output Tax) -->
         <div class="bg-slate-900/80 border border-emerald-500/30 rounded-3xl p-5 shadow-xl backdrop-blur-xl relative overflow-hidden bg-gradient-to-br from-emerald-950/20 to-slate-900">
             <div class="flex items-center justify-between text-slate-400 mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">1. IVA Liquidado (Cobrado)</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">{{ __('reports.tax_iva.iva_liquidado') }}</span>
                 <i class="fa-solid fa-arrow-down-long text-emerald-400"></i>
             </div>
             <div class="text-3xl font-black font-mono text-emerald-400 mb-1">
                 {{ number_format($ivaLiquidado, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
             </div>
             <p class="text-[11px] text-emerald-500/80">
-                Imposto cobrado aos clientes (Campo 10 / Modelo A)
+                {{ __('reports.tax_iva.iva_liquidado_desc') }}
             </p>
         </div>
 
         <!-- IVA Dedutível (Input Tax) -->
         <div class="bg-slate-900/80 border border-purple-500/30 rounded-3xl p-5 shadow-xl backdrop-blur-xl relative overflow-hidden bg-gradient-to-br from-purple-950/20 to-slate-900">
             <div class="flex items-center justify-between text-slate-400 mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-purple-400">2. IVA Dedutível (Despesas)</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-purple-400">{{ __('reports.tax_iva.iva_dedutivel') }}</span>
                 <i class="fa-solid fa-arrow-up-long text-purple-400"></i>
             </div>
             <div class="text-3xl font-black font-mono text-purple-400 mb-1">
                 {{ number_format($ivaDedutivel, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
             </div>
             <p class="text-[11px] text-purple-400/80">
-                Suportado em aquisições documentadas (Campo 20 / Modelo A)
+                {{ __('reports.tax_iva.iva_dedutivel_desc') }}
             </p>
         </div>
 
@@ -174,40 +174,40 @@
         <div class="bg-gradient-to-br from-rose-950/40 via-slate-900 to-slate-900 border-2 border-rose-500/50 rounded-3xl p-5 shadow-2xl relative overflow-hidden">
             <div class="flex items-center justify-between text-rose-300 mb-2">
                 <span class="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
-                    <i class="fa-solid fa-building-columns text-rose-400"></i> 3. Saldo a Pagar à AT
+                    <i class="fa-solid fa-building-columns text-rose-400"></i> {{ __('reports.tax_iva.balance_payable') }}
                 </span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-500 text-white">Exigível</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-500 text-white">{{ __('reports.tax_iva.payable_badge') }}</span>
             </div>
             <div class="text-3xl font-black font-mono text-rose-400 mb-1">
                 {{ number_format($impostoAPagar, 2, ',', '.') }} <span class="text-xs text-rose-300 font-normal">MT</span>
             </div>
             <p class="text-[11px] text-rose-300/80">
-                Valor a entregar à Autoridade Tributária até ao dia 15/20 do mês seguinte.
+                {{ __('reports.tax_iva.payable_desc') }}
             </p>
         </div>
         @elseif($creditoAReportar > 0)
         <div class="bg-gradient-to-br from-emerald-950/40 via-slate-900 to-slate-900 border-2 border-emerald-500/50 rounded-3xl p-5 shadow-2xl relative overflow-hidden">
             <div class="flex items-center justify-between text-emerald-300 mb-2">
                 <span class="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
-                    <i class="fa-solid fa-scale-balanced text-emerald-400"></i> 3. Crédito Fiscal a Reportar
+                    <i class="fa-solid fa-scale-balanced text-emerald-400"></i> {{ __('reports.tax_iva.credit_report') }}
                 </span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-600 text-white">A Favor</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-600 text-white">{{ __('reports.tax_iva.credit_badge') }}</span>
             </div>
             <div class="text-3xl font-black font-mono text-emerald-400 mb-1">
                 {{ number_format($creditoAReportar, 2, ',', '.') }} <span class="text-xs text-emerald-300 font-normal">MT</span>
             </div>
             <p class="text-[11px] text-emerald-300/80">
-                IVA a favor da empresa para deduzir em declarações futuras.
+                {{ __('reports.tax_iva.credit_desc') }}
             </p>
         </div>
         @else
         <div class="bg-slate-900/80 border border-slate-700 rounded-3xl p-5 shadow-xl backdrop-blur-xl">
             <div class="flex items-center justify-between text-slate-400 mb-2">
-                <span class="text-xs font-black uppercase tracking-wider">3. Saldo Nulo</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-700 text-slate-200">Equilibrado</span>
+                <span class="text-xs font-black uppercase tracking-wider">{{ __('reports.tax_iva.balance_zero') }}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-slate-700 text-slate-200">{{ __('reports.tax_iva.balanced_badge') }}</span>
             </div>
             <div class="text-3xl font-black font-mono text-slate-300 mb-1">0,00 MT</div>
-            <p class="text-[11px] text-slate-500">Sem imposto a pagar nem crédito apurado no período.</p>
+            <p class="text-[11px] text-slate-500">{{ __('reports.tax_iva.balance_zero_desc') }}</p>
         </div>
         @endif
 
@@ -219,10 +219,10 @@
             <i class="fa-solid fa-scale-balanced"></i>
         </span>
         <div class="text-xs text-slate-400 leading-relaxed">
-            <strong class="text-slate-200">Nota Legal & Enquadramento Fiscal (CIVA Moçambique):</strong>
-            Nos termos do Código do IVA moçambicano, as operações sujeitas à taxa normal são liquidadas a <strong>16%</strong>.
-            As transmissões de medicamentos essenciais e certos produtos farmacêuticos e alimentares beneficiam de <strong>isenção completa ao abrigo do Artigo 9º do CIVA</strong>.
-            O apuramento periódico (Modelo A) deve ser submetido mensalmente à Direcção-Geral dos Impostos (DGIM / AT) acompanhado da respetiva guia de pagamento (DAR-B).
+            <strong class="text-slate-200">{{ __('reports.tax_iva.legal_title') }}</strong>
+            {{ __('reports.tax_iva.legal_p1') }} <strong>16%</strong>.
+            {{ __('reports.tax_iva.legal_p2') }} <strong>{{ __('reports.tax_iva.legal_exemption') }}</strong>.
+            {{ __('reports.tax_iva.legal_p3') }}
         </div>
     </div>
 
@@ -231,12 +231,12 @@
         <div class="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
                 <h3 class="text-sm font-black font-heading text-white flex items-center gap-2">
-                    <i class="fa-solid fa-file-invoice text-emerald-400"></i> Relação de Vendas & Faturas Emitidas (IVA Liquidado)
+                    <i class="fa-solid fa-file-invoice text-emerald-400"></i> {{ __('reports.tax_iva.table1_title') }}
                 </h3>
-                <p class="text-xs text-slate-400">Documentos emitidos com segregação de base tributável e IVA liquidado.</p>
+                <p class="text-xs text-slate-400">{{ __('reports.tax_iva.table1_sub') }}</p>
             </div>
             <span class="text-xs font-mono font-bold text-slate-400 bg-slate-800 px-3 py-1 rounded-xl">
-                {{ $sales->count() }} registos
+                {{ $sales->count() }} {{ __('reports.tax_iva.records') }}
             </span>
         </div>
 
@@ -244,15 +244,15 @@
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px] font-bold border-b border-slate-800">
                     <tr>
-                        <th class="py-3 px-4">Data / Hora</th>
-                        <th class="py-3 px-4">Documento</th>
-                        <th class="py-3 px-4">Cliente / NUIT</th>
-                        <th class="py-3 px-4 text-center">Regime</th>
-                        <th class="py-3 px-4 text-right">Base Tributável</th>
-                        <th class="py-3 px-4 text-center">Taxa</th>
-                        <th class="py-3 px-4 text-right">IVA Liquidado</th>
-                        <th class="py-3 px-4 text-right">Total Fatura</th>
-                        <th class="py-3 px-4 text-center">Ações</th>
+                        <th class="py-3 px-4">{{ __('reports.tax_iva.th_datetime') }}</th>
+                        <th class="py-3 px-4">{{ __('reports.tax_iva.th_document') }}</th>
+                        <th class="py-3 px-4">{{ __('reports.tax_iva.th_customer_nuit') }}</th>
+                        <th class="py-3 px-4 text-center">{{ __('reports.tax_iva.th_regime') }}</th>
+                        <th class="py-3 px-4 text-right">{{ __('reports.tax_iva.th_taxable_base') }}</th>
+                        <th class="py-3 px-4 text-center">{{ __('reports.tax_iva.th_rate') }}</th>
+                        <th class="py-3 px-4 text-right">{{ __('reports.tax_iva.th_iva_liquidado') }}</th>
+                        <th class="py-3 px-4 text-right">{{ __('reports.tax_iva.th_total_invoice') }}</th>
+                        <th class="py-3 px-4 text-center">{{ __('reports.common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-800/60 font-sans">
@@ -275,19 +275,19 @@
                                 <span class="block text-[10px] text-slate-500 font-normal uppercase">{{ $sale->invoice_type ?? 'VD' }}</span>
                             </td>
                             <td class="py-3 px-4">
-                                <div class="font-medium text-slate-200">{{ $sale->customer_name ?? 'Consumidor Final' }}</div>
+                                <div class="font-medium text-slate-200">{{ $sale->customer_name ?? __('reports.tax_iva.consumer_final') }}</div>
                                 <div class="text-[10px] font-mono text-slate-400">
-                                    {{ $sale->customer_nuit ? 'NUIT: ' . $sale->customer_nuit : 'Sem NUIT' }}
+                                    {{ $sale->customer_nuit ? __('reports.tax_iva.nuit_prefix') . ' ' . $sale->customer_nuit : __('reports.tax_iva.no_nuit') }}
                                 </div>
                             </td>
                             <td class="py-3 px-4 text-center">
                                 @if($isExempt)
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                                        Isento (Art. 9º)
+                                        {{ __('reports.tax_iva.regime_exempt') }}
                                     </span>
                                 @else
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                        Tributado (16%)
+                                        {{ __('reports.tax_iva.regime_taxed') }}
                                     </span>
                                 @endif
                             </td>
@@ -304,10 +304,10 @@
                                 {{ number_format((float)$sale->total_amount, 2, ',', '.') }} MT
                             </td>
                             <td class="py-3 px-4 text-center whitespace-nowrap">
-                                <a href="{{ route('sales.show', $sale->id) }}" class="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition inline-flex items-center" title="Ver Venda">
+                                <a href="{{ route('sales.show', $sale->id) }}" class="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition inline-flex items-center" title="{{ __('reports.tax_iva.view_sale') }}">
                                     <i class="fa-solid fa-eye text-xs"></i>
                                 </a>
-                                <a href="{{ route('sales.print', $sale->id) }}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition inline-flex items-center ml-1" title="Talão">
+                                <a href="{{ route('sales.print', $sale->id) }}" target="_blank" class="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition inline-flex items-center ml-1" title="{{ __('reports.tax_iva.receipt_talao') }}">
                                     <i class="fa-solid fa-print text-xs"></i>
                                 </a>
                             </td>
@@ -316,7 +316,7 @@
                         <tr>
                             <td colspan="9" class="py-8 text-center text-slate-500">
                                 <i class="fa-solid fa-circle-info text-2xl mb-2"></i>
-                                <p>Nenhuma venda ou fatura registada no período selecionado.</p>
+                                <p>{{ __('reports.tax_iva.empty_sales') }}</p>
                             </td>
                         </tr>
                     @endforelse
@@ -324,7 +324,7 @@
                 @if($sales->count() > 0)
                 <tfoot class="bg-slate-950/80 font-bold border-t border-slate-800 text-slate-200">
                     <tr>
-                        <td colspan="4" class="py-3 px-4 text-right uppercase text-[10px] tracking-wider text-slate-400">Totais do Período:</td>
+                        <td colspan="4" class="py-3 px-4 text-right uppercase text-[10px] tracking-wider text-slate-400">{{ __('reports.tax_iva.totals_period') }}</td>
                         <td class="py-3 px-4 text-right font-mono text-blue-400">{{ number_format($taxableBase, 2, ',', '.') }} MT</td>
                         <td class="py-3 px-4"></td>
                         <td class="py-3 px-4 text-right font-mono text-emerald-400">{{ number_format($ivaLiquidado, 2, ',', '.') }} MT</td>
@@ -342,12 +342,12 @@
         <div class="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
                 <h3 class="text-sm font-black font-heading text-white flex items-center gap-2">
-                    <i class="fa-solid fa-receipt text-purple-400"></i> Despesas & Aquisições Documentadas (IVA Suportado / Dedutível)
+                    <i class="fa-solid fa-receipt text-purple-400"></i> {{ __('reports.tax_iva.table2_title') }}
                 </h3>
-                <p class="text-xs text-slate-400">Despesas com fatura/recibo elegíveis para dedução fiscal ao abrigo do Art. 19º e 20º do CIVA.</p>
+                <p class="text-xs text-slate-400">{{ __('reports.tax_iva.table2_sub') }}</p>
             </div>
             <span class="text-xs font-mono font-bold text-slate-400 bg-slate-800 px-3 py-1 rounded-xl">
-                {{ $expenses->count() }} registos
+                {{ $expenses->count() }} {{ __('reports.tax_iva.records') }}
             </span>
         </div>
 
@@ -355,12 +355,12 @@
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-950/60 text-slate-400 uppercase tracking-wider text-[10px] font-bold border-b border-slate-800">
                     <tr>
-                        <th class="py-3 px-4">Data</th>
-                        <th class="py-3 px-4">Descrição da Despesa</th>
-                        <th class="py-3 px-4">Categoria</th>
-                        <th class="py-3 px-4">Comprovativo / Recibo</th>
-                        <th class="py-3 px-4 text-right">Valor Bruto</th>
-                        <th class="py-3 px-4 text-right">IVA Dedutível (16%)</th>
+                        <th class="py-3 px-4">{{ __('reports.common.date') }}</th>
+                        <th class="py-3 px-4">{{ __('reports.tax_iva.th_expense_desc') }}</th>
+                        <th class="py-3 px-4">{{ __('reports.common.category') }}</th>
+                        <th class="py-3 px-4">{{ __('reports.tax_iva.th_receipt') }}</th>
+                        <th class="py-3 px-4 text-right">{{ __('reports.tax_iva.th_gross_value') }}</th>
+                        <th class="py-3 px-4 text-right">{{ __('reports.tax_iva.th_iva_deductible') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-800/60">
@@ -379,7 +379,7 @@
                             </td>
                             <td class="py-3 px-4 text-slate-400">
                                 <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-[11px]">
-                                    {{ $expense->category?->name ?? 'Geral' }}
+                                    {{ $expense->category?->name ?? __('reports.common.general') }}
                                 </span>
                             </td>
                             <td class="py-3 px-4 font-mono">
@@ -387,10 +387,10 @@
                                     <span class="text-emerald-400 font-bold"><i class="fa-solid fa-file-lines mr-1"></i>{{ $expense->receipt_number }}</span>
                                 @elseif($expense->receipt_file_path)
                                     <a href="{{ $expense->receipt_file_url }}" target="_blank" class="text-blue-400 hover:underline">
-                                        <i class="fa-solid fa-paperclip mr-1"></i> Anexo
+                                        <i class="fa-solid fa-paperclip mr-1"></i> {{ __('reports.tax_iva.attachment') }}
                                     </a>
                                 @else
-                                    <span class="text-slate-500 italic">Sem comprovativo</span>
+                                    <span class="text-slate-500 italic">{{ __('reports.tax_iva.no_receipt') }}</span>
                                 @endif
                             </td>
                             <td class="py-3 px-4 text-right font-mono text-slate-300">
@@ -404,7 +404,7 @@
                         <tr>
                             <td colspan="6" class="py-8 text-center text-slate-500">
                                 <i class="fa-solid fa-inbox text-2xl mb-2"></i>
-                                <p>Nenhuma despesa registada no período selecionado.</p>
+                                <p>{{ __('reports.tax_iva.empty_expenses') }}</p>
                             </td>
                         </tr>
                     @endforelse
@@ -412,7 +412,7 @@
                 @if($expenses->count() > 0)
                 <tfoot class="bg-slate-950/80 font-bold border-t border-slate-800 text-slate-200">
                     <tr>
-                        <td colspan="4" class="py-3 px-4 text-right uppercase text-[10px] tracking-wider text-slate-400">Total de Despesas do Período:</td>
+                        <td colspan="4" class="py-3 px-4 text-right uppercase text-[10px] tracking-wider text-slate-400">{{ __('reports.tax_iva.total_expenses_period') }}</td>
                         <td class="py-3 px-4 text-right font-mono text-white">{{ number_format($totalExpenses, 2, ',', '.') }} MT</td>
                         <td class="py-3 px-4 text-right font-mono text-purple-400">{{ number_format($ivaDedutivel, 2, ',', '.') }} MT</td>
                     </tr>
