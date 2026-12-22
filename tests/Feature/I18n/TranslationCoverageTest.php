@@ -49,6 +49,7 @@ class TranslationCoverageTest extends TestCase
             ['suppliers.php'],
             ['expenses.php'],
             ['users.php'],
+            ['branches.php'],
         ];
     }
 
