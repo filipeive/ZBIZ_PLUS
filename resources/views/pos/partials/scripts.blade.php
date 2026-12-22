@@ -1,4 +1,5 @@
 <script>
+    const POS_I18N = @json(__('pos.js'));
     document.addEventListener('alpine:init', () => {
         Alpine.data('posApp', () => ({
             isOnline: navigator.onLine,
@@ -247,7 +248,7 @@
                     if (data.success) {
                         if (Number(data.tenant_id) !== Number(this.tenantId)) {
                             this.products = [];
-                            this.notifyError('Sessão de empresa alterada', 'Recarregue o POS para sincronizar o catálogo da empresa atual.');
+                            this.notifyError(POS_I18N.tenant_changed_title, POS_I18N.tenant_changed_text);
                             return;
                         }
 
@@ -276,29 +277,29 @@
             notifyError(title, message) {
                 Swal.fire({
                     icon: 'error',
-                    title: title || 'Atenção',
+                    title: title || POS_I18N.default_error_title,
                     text: message,
                     customClass: { popup: 'dark-swal' },
                     confirmButtonColor: '#ef4444',
-                    confirmButtonText: 'Entendido'
+                    confirmButtonText: POS_I18N.btn_understood
                 });
             },
 
             notifyWarning(title, message) {
                 Swal.fire({
                     icon: 'warning',
-                    title: title || 'Aviso de Stock',
+                    title: title || POS_I18N.default_warning_title,
                     text: message,
                     customClass: { popup: 'dark-swal' },
                     confirmButtonColor: '#f59e0b',
-                    confirmButtonText: 'Ok'
+                    confirmButtonText: POS_I18N.btn_ok
                 });
             },
 
             notifySuccess(title, message) {
                 Swal.fire({
                     icon: 'success',
-                    title: title || 'Sucesso',
+                    title: title || POS_I18N.default_success_title,
                     text: message,
                     customClass: { popup: 'dark-swal' },
                     confirmButtonColor: '#10b981',
@@ -310,13 +311,13 @@
             addToCart(product) {
                 const stockAvail = (product.stock_quantity !== undefined) ? product.stock_quantity : (product.stock || 0);
                 if (product.type === 'product' && stockAvail <= 0) {
-                    this.notifyWarning('Stock Esgotado', 'O artigo "' + product.name + '" não possui stock disponível neste momento.');
+                    this.notifyWarning(POS_I18N.stock_out_title, POS_I18N.stock_out_text.replace(':name', product.name));
                     return;
                 }
                 const existing = this.cart.find(item => item.product_id === product.id);
                 if (existing) {
                     if (product.type === 'product' && (existing.quantity + 1) > stockAvail) {
-                        this.notifyWarning('Stock Insuficiente', 'A quantidade solicitada excede o stock disponível (Máximo: ' + stockAvail + ' un)!');
+                        this.notifyWarning(POS_I18N.stock_insufficient_title, POS_I18N.stock_insufficient_text.replace(':max', stockAvail));
                         return;
                     }
                     existing.quantity += 1;
@@ -339,7 +340,7 @@
             increaseQty(index) {
                 const item = this.cart[index];
                 if (item.type === 'product' && (item.quantity + 1) > item.max_stock) {
-                    this.notifyWarning('Limite Atingido', 'Quantidade máxima disponível em stock já adicionada (' + item.max_stock + ' un)!');
+                    this.notifyWarning(POS_I18N.limit_reached_title, POS_I18N.limit_reached_text.replace(':max', item.max_stock));
                     return;
                 }
                 item.quantity += 1;
@@ -370,7 +371,7 @@
             openCheckoutModal() {
                 if (!this.canSellWithoutShift && !this.shift) {
                     this.openOpenShiftModal();
-                    this.notifyWarning('Caixa não aberto', 'Abra o caixa de hoje antes de finalizar uma venda.');
+                    this.notifyWarning(POS_I18N.shift_closed_title, POS_I18N.shift_closed_checkout);
                     return;
                 }
 
@@ -410,7 +411,7 @@
                 if (!this.canSellWithoutShift && !this.shift) {
                     this.showCheckoutModal = false;
                     this.openOpenShiftModal();
-                    this.notifyWarning('Caixa não aberto', 'Abra o caixa de hoje antes de registar uma venda.');
+                    this.notifyWarning(POS_I18N.shift_closed_title, POS_I18N.shift_closed_submit);
                     return;
                 }
 
@@ -462,7 +463,7 @@
                         const data = await res.json();
                         if (data.success) {
                             window.open(data.receipt_url + '?autoprint=1', '_blank', 'width=400,height=600');
-                            this.notifySuccess('Venda Concluída!', 'Venda #' + data.sale_id + ' processada com sucesso.');
+                            this.notifySuccess(POS_I18N.sale_done_title, POS_I18N.sale_done_text.replace(':id', data.sale_id));
                             this.clearCart();
                             this.clearSelectedTable();
                             if (this.isRestaurant) {
@@ -471,7 +472,7 @@
                             this.showCheckoutModal = false;
                             this.isOnline = true;
                         } else {
-                            this.notifyError('Erro na Venda', data.message || 'Ocorreu um erro ao processar a venda.');
+                            this.notifyError(POS_I18N.sale_error_title, data.message || POS_I18N.sale_error_fallback);
                         }
                         return;
                     }
@@ -480,10 +481,10 @@
                     if (res.status === 419) {
                         Swal.fire({
                             icon: 'warning',
-                            title: 'Sessão Expirada',
-                            text: 'A sua sessão de segurança expirou. Por favor, recarregue a página para continuar a vender sem inconsistências.',
+                            title: POS_I18N.session_expired_title,
+                            text: POS_I18N.session_expired_text,
                             confirmButtonColor: '#0f172a',
-                            confirmButtonText: '<i class="fa-solid fa-rotate-right mr-1"></i> Recarregar Página',
+                            confirmButtonText: '<i class="fa-solid fa-rotate-right mr-1"></i> ' + POS_I18N.btn_reload,
                             allowOutsideClick: false
                         }).then(() => {
                             window.location.reload();
@@ -495,7 +496,7 @@
                     if (res.status === 422) {
                         // Rejected before anything was persisted: the next attempt may use a new key.
                         this.checkoutAttemptId = null;
-                        let errorMsg = 'Dados da venda inválidos.';
+                        let errorMsg = POS_I18N.sale_invalid;
                         try {
                             const errData = await res.json();
                             if (errData.errors) {
@@ -506,31 +507,31 @@
                             }
                         } catch (ignore) {}
 
-                        this.notifyError('Validação da Venda', errorMsg);
+                        this.notifyError(POS_I18N.sale_validation_title, errorMsg);
                         return;
                     }
 
                     // 5. Erro Interno do Servidor (500+)
                     if (res.status >= 500) {
-                        let serverMsg = 'Ocorreu um erro interno no servidor (Código #' + res.status + '). A venda NÃO foi registada.';
+                        let serverMsg = POS_I18N.server_error_text.replace(':code', res.status);
                         try {
                             const errData = await res.json();
                             if (errData.message) {
-                                serverMsg += ' Detalhe: ' + errData.message;
+                                serverMsg += ' ' + POS_I18N.detail + ' ' + errData.message;
                             }
                         } catch (ignore) {}
 
-                        this.notifyError('Erro no Servidor', serverMsg);
+                        this.notifyError(POS_I18N.server_error_title, serverMsg);
                         return;
                     }
 
                     // 6. Outros códigos de erro HTTP
-                    let genericMsg = 'Não foi possível processar a venda (HTTP ' + res.status + ').';
+                    let genericMsg = POS_I18N.generic_sale_error.replace(':code', res.status);
                     try {
                         const errData = await res.json();
                         if (errData.message) genericMsg = errData.message;
                     } catch (ignore) {}
-                    this.notifyError('Atenção', genericMsg);
+                    this.notifyError(POS_I18N.default_error_title, genericMsg);
 
                 } catch (networkError) {
                     console.warn('Exceção de rede na venda:', networkError);
@@ -538,7 +539,7 @@
                     if (!isReachable) {
                         this.handleOfflineFallback(payload, 'Queda de conexão comprovada: ' + networkError.message);
                     } else {
-                        this.notifyError('Falha de Comunicação', 'Não foi possível concluir o envio da venda. Verifique os dados e tente novamente.');
+                        this.notifyError(POS_I18N.comm_fail_title, POS_I18N.comm_fail_text);
                     }
                 } finally {
                     this.isSubmitting = false;
@@ -551,7 +552,7 @@
                 localStorage.setItem(this.offlineQueueKey(), JSON.stringify(this.offlineQueue));
                 this.clearCart();
                 this.showCheckoutModal = false;
-                this.notifyWarning('Modo Offline Ativado', 'Sem conexão com o servidor. A venda foi guardada com segurança em cache local e será sincronizada assim que a rede voltar.');
+                this.notifyWarning(POS_I18N.offline_mode_title, POS_I18N.offline_mode_text);
 
                 // Telemetria não bloqueante para auditoria no Laravel
                 try {
@@ -594,13 +595,13 @@
                         this.showCustomerModal = false;
                         this.showNewCustomerForm = false;
                         this.newCustomer = { name: '', phone: '', nuit: '', credit_limit: 0 };
-                        this.notifySuccess('Cliente Registado', `Cliente "${data.customer.name}" adicionado e selecionado.`);
+                        this.notifySuccess(POS_I18N.customer_saved_title, POS_I18N.customer_saved_text.replace(':name', data.customer.name));
                     } else {
-                        this.notifyError('Erro ao registar', data.message || 'Não foi possível registar o cliente.');
+                        this.notifyError(POS_I18N.customer_error_title, data.message || POS_I18N.customer_error_fallback);
                     }
                 } catch (e) {
                     console.error(e);
-                    this.notifyError('Erro de Rede', 'Falha ao comunicar com o servidor.');
+                    this.notifyError(POS_I18N.network_error_title, POS_I18N.network_error_text);
                 } finally {
                     this.isSavingCustomer = false;
                 }
@@ -652,13 +653,13 @@
                         };
                         this.showOpenShiftModal = false;
                         this.openShiftForm = { opening_balance: 0, notes: '' };
-                        this.notifySuccess('Caixa Aberto!', 'Turno de caixa aberto com sucesso. Boas vendas!');
+                        this.notifySuccess(POS_I18N.shift_opened_title, POS_I18N.shift_opened_text);
                     } else {
-                        this.notifyError('Erro ao abrir caixa', data.message || 'Não foi possível abrir o turno.');
+                        this.notifyError(POS_I18N.shift_open_error_title, data.message || POS_I18N.shift_open_error_fallback);
                     }
                 } catch (e) {
                     console.error(e);
-                    this.notifyError('Erro de Rede', 'Falha ao comunicar com o servidor.');
+                    this.notifyError(POS_I18N.network_error_title, POS_I18N.network_error_text);
                 } finally {
                     this.isSubmittingShift = false;
                 }
@@ -667,7 +668,7 @@
             async submitCloseShift() {
                 if (!this.shift) return;
                 if (this.closeShiftForm.closing_balance_actual === '' || this.closeShiftForm.closing_balance_actual === null) {
-                    this.notifyWarning('Valor Obrigatório', 'Por favor insira o montante físico apurado na gaveta.');
+                    this.notifyWarning(POS_I18N.value_required_title, POS_I18N.value_required_text);
                     return;
                 }
                 this.isSubmittingShift = true;
@@ -685,41 +686,41 @@
                     if (data.success) {
                         this.showCloseShiftModal = false;
                         const diff = Number(data.difference || 0);
-                        let diffMessage = 'Caixa balanceado perfeitamente (Diferença: 0.00 MT)';
+                        let diffMessage = POS_I18N.cash_balanced;
                         let icon = 'success';
                         if (diff > 0) {
-                            diffMessage = `Apurada SOBRA em caixa de +${this.formatCurrency(diff)}.`;
+                            diffMessage = POS_I18N.cash_over.replace(':amount', this.formatCurrency(diff));
                             icon = 'info';
                         } else if (diff < 0) {
-                            diffMessage = `Apurada QUEBRA em caixa de ${this.formatCurrency(diff)}.`;
+                            diffMessage = POS_I18N.cash_short.replace(':amount', this.formatCurrency(diff));
                             icon = 'warning';
                         }
 
                         Swal.fire({
                             icon: icon,
-                            title: 'Caixa Fechado com Sucesso!',
+                            title: POS_I18N.cash_closed_title,
                             html: `
                                 <div class="text-left space-y-3">
                                     <div class="rounded-2xl border ${diff < 0 ? 'border-rose-400/30 bg-rose-500/10' : (diff > 0 ? 'border-emerald-400/30 bg-emerald-500/10' : 'border-sky-400/30 bg-sky-500/10')} p-3 text-center">
                                         <div class="text-[10px] font-black uppercase tracking-widest ${diff < 0 ? 'text-rose-600 dark:text-rose-300' : (diff > 0 ? 'text-emerald-600 dark:text-emerald-300' : 'text-sky-600 dark:text-sky-300')}">
-                                            ${diff < 0 ? 'Quebra de Caixa' : (diff > 0 ? 'Sobra de Caixa' : 'Caixa Certo')}
+                                            ${diff < 0 ? POS_I18N.label_short : (diff > 0 ? POS_I18N.label_over : POS_I18N.label_exact)}
                                         </div>
                                         <div class="mt-1 text-sm font-bold text-slate-900 dark:text-white">${diffMessage}</div>
                                     </div>
 
                                     <div class="grid grid-cols-2 gap-2">
                                         <div class="swal-card">
-                                            <div class="swal-card-label">Esperado pelo sistema</div>
+                                            <div class="swal-card-label">${POS_I18N.expected_system}</div>
                                             <div class="swal-card-value">${this.formatCurrency(data.expected_cash)}</div>
                                         </div>
                                         <div class="swal-card">
-                                            <div class="swal-card-label">Contagem física</div>
+                                            <div class="swal-card-label">${POS_I18N.physical_count}</div>
                                             <div class="swal-card-value">${this.formatCurrency(data.actual_cash)}</div>
                                         </div>
                                     </div>
 
                                     <div class="flex items-center justify-between rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2.5">
-                                        <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Diferença apurada</span>
+                                        <span class="text-xs font-bold text-slate-700 dark:text-slate-300">${POS_I18N.difference}</span>
                                         <strong class="text-base font-black ${diff < 0 ? 'text-rose-600 dark:text-rose-400' : (diff > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-sky-400')}">
                                             ${diff > 0 ? '+' : ''}${this.formatCurrency(diff)}
                                         </strong>
@@ -730,11 +731,11 @@
                             width: 460,
                             showDenyButton: true,
                             denyButtonColor: '#059669',
-                            denyButtonText: '<i class="fa-solid fa-file-pdf mr-1"></i> Relatório A4',
+                            denyButtonText: '<i class="fa-solid fa-file-pdf mr-1"></i> ' + POS_I18N.btn_report_a4,
                             confirmButtonColor: '#0f172a',
-                            confirmButtonText: '<i class="fa-solid fa-receipt mr-1"></i> Talão 80mm',
+                            confirmButtonText: '<i class="fa-solid fa-receipt mr-1"></i> ' + POS_I18N.btn_slip_80,
                             showCancelButton: true,
-                            cancelButtonText: 'Fechar'
+                            cancelButtonText: POS_I18N.btn_close
                         }).then((result) => {
                             if (result.isConfirmed && data.receipt_url) {
                                 window.open(data.receipt_url + '?autoprint=1', '_blank', 'width=400,height=600');
@@ -745,11 +746,11 @@
 
                         this.shift = null;
                     } else {
-                        this.notifyError('Erro ao fechar caixa', data.message || 'Ocorreu um erro ao encerrar o turno.');
+                        this.notifyError(POS_I18N.shift_close_error_title, data.message || POS_I18N.shift_close_error_fallback);
                     }
                 } catch (e) {
                     console.error(e);
-                    this.notifyError('Erro de Rede', 'Falha ao comunicar com o servidor.');
+                    this.notifyError(POS_I18N.network_error_title, POS_I18N.network_error_text);
                 } finally {
                     this.isSubmittingShift = false;
                 }
@@ -767,7 +768,7 @@
                 this.activeTableOrderId = table.active_order?.id || null;
                 this.isTableOrderLoaded = false;
                 this.showTableModal = false;
-                this.notifyInfo('Mesa Selecionada', table.name + ' vinculada ao carrinho.');
+                this.notifyInfo(POS_I18N.table_selected_title, POS_I18N.table_selected_text.replace(':name', table.name));
             },
 
             clearSelectedTable() {
@@ -809,7 +810,7 @@
                 this.isLoading = true;
                 try {
                     const res = await fetch('{{ url("pos/table-order") }}/' + tableId);
-                    if (!res.ok) throw new Error('Não foi possível carregar a comanda.');
+                    if (!res.ok) throw new Error(POS_I18N.order_load_error);
                     const data = await res.json();
                     if (data.success && data.order) {
                         this.activeTableOrderId = data.order.id;
@@ -826,12 +827,12 @@
                         }));
                         this.isTableOrderLoaded = true;
                         this.showTableModal = false;
-                        this.notifySuccess('Consumo Carregado!', 'Conta da ' + (data.order.table_name || 'mesa') + ' pronta para fecho ou acréscimo.');
+                        this.notifySuccess(POS_I18N.order_loaded_title, POS_I18N.order_loaded_text.replace(':table', data.order.table_name || POS_I18N.table_fallback));
                     } else {
-                        this.notifyInfo('Mesa Vazia', 'Esta mesa não possui nenhum pedido aberto.');
+                        this.notifyInfo(POS_I18N.table_empty_title, POS_I18N.table_empty_text);
                     }
                 } catch (e) {
-                    this.notifyError('Erro ao Carregar', e.message);
+                    this.notifyError(POS_I18N.load_error_title, e.message);
                 } finally {
                     this.isLoading = false;
                 }
@@ -843,7 +844,7 @@
                     return;
                 }
                 if (this.cart.length === 0) {
-                    this.notifyWarning('Carrinho Vazio', 'Adicione artigos antes de enviar para a cozinha.');
+                    this.notifyWarning(POS_I18N.cart_empty_title, POS_I18N.cart_empty_text);
                     return;
                 }
 
@@ -871,15 +872,15 @@
 
                     const data = await res.json();
                     if (res.ok && data.success) {
-                        this.notifySuccess('Pedido Enviado!', data.message);
+                        this.notifySuccess(POS_I18N.order_sent_title, data.message);
                         this.clearCart();
                         this.clearSelectedTable();
                         await this.fetchTables();
                     } else {
-                        this.notifyError('Erro ao Enviar Pedido', data.message || 'Verifique os dados da mesa.');
+                        this.notifyError(POS_I18N.order_send_error_title, data.message || POS_I18N.order_send_error_fallback);
                     }
                 } catch (e) {
-                    this.notifyError('Falha na Comunicação', 'Não foi possível contactar o servidor.');
+                    this.notifyError(POS_I18N.comm_fail_table_title, POS_I18N.comm_fail_table_text);
                 } finally {
                     this.isSubmitting = false;
                 }
@@ -911,7 +912,7 @@
 
                 if (toSend.length === 0) {
                     if (this.offlineReviewItems.length > 0 && !onlyIds) {
-                        this.notifyWarning('Vendas offline por rever', this.offlineReviewItems.length + ' venda(s) offline aguardam revisão por um utilizador autorizado.');
+                        this.notifyWarning(POS_I18N.offline_review_title, POS_I18N.offline_review_pending.replace(':count', this.offlineReviewItems.length));
                     }
                     return;
                 }
@@ -974,10 +975,10 @@
                         this.isOnline = true;
 
                         if (syncedCount > 0) {
-                            this.notifySuccess('Sincronização', syncedCount + ' venda(s) offline sincronizada(s).');
+                            this.notifySuccess(POS_I18N.sync_title, POS_I18N.sync_done.replace(':count', syncedCount));
                         }
                         if (reviewCount > 0) {
-                            this.notifyWarning('Vendas offline por rever', reviewCount + ' venda(s) foram rejeitadas (ex.: preço alterado) e continuam guardadas neste dispositivo. Abra "Rever" para as reenviar com autorização.');
+                            this.notifyWarning(POS_I18N.offline_review_title, POS_I18N.offline_rejected.replace(':count', reviewCount));
                         }
                     } else if (res.status === 419) {
                         console.warn('Sync offline adiado: Sessão ou token expirado.');
@@ -1002,15 +1003,15 @@
              */
             reviewOfflineSale(offlineId) {
                 if (!this.canOverridePrice) {
-                    this.notifyError('Autorização necessária', 'Esta venda tem de ser revista por um utilizador com permissão para autorizar preços.');
+                    this.notifyError(POS_I18N.auth_required_title, POS_I18N.auth_required_text);
                     return;
                 }
                 const item = this.offlineQueue.find(entry => entry.offline_id === offlineId);
                 if (!item) return;
 
-                const reason = (prompt('Motivo da revisão (obrigatório). A venda será registada com os preços praticados offline:', '') || '').trim();
+                const reason = (prompt(POS_I18N.review_reason_prompt, '') || '').trim();
                 if (reason === '') {
-                    this.notifyWarning('Revisão cancelada', 'Indique o motivo para reenviar a venda.');
+                    this.notifyWarning(POS_I18N.review_cancelled_title, POS_I18N.review_cancelled_text);
                     return;
                 }
 
