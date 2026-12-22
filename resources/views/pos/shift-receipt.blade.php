@@ -1,9 +1,10 @@
+@php(app()->setLocale(tenant_document_locale($shift->tenant)))
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fecho de Caixa #{{ $shift->id }}</title>
+    <title>{{ __('pos_receipt.shift.page_title', ['id' => $shift->id]) }}</title>
     <style>
         @page {
             margin: 0;
@@ -52,19 +53,19 @@
 </head>
 <body>
     <div class="no-print">
-        <button class="btn-print" onclick="window.print()">🖨️ IMPRIMIR FECHO DE CAIXA (80mm)</button>
-        <button class="btn-print" style="background: #475569;" onclick="window.close()">✖ FECHAR JANELA</button>
+        <button class="btn-print" onclick="window.print()">{{ __('pos_receipt.shift.print_btn') }}</button>
+        <button class="btn-print" style="background: #475569;" onclick="window.close()">{{ __('pos_receipt.shift.close_btn') }}</button>
     </div>
 
     <!-- Cabeçalho da Empresa -->
     <div class="text-center">
         @if(!empty($shift->tenant?->logo_url))
             <div style="margin-bottom: 6px;">
-                <img src="{{ $shift->tenant->logo_url }}" alt="Logo" style="max-height: 48px; max-width: 150px; object-fit: contain;">
+                <img src="{{ $shift->tenant->logo_url }}" alt="{{ __('pos_receipt.sale.logo_alt') }}" style="max-height: 48px; max-width: 150px; object-fit: contain;">
             </div>
         @endif
         <h2 style="margin: 0; font-size: 15px; font-weight: bold;">{{ $shift->tenant?->name ?? config('app.name', 'ZBIZ+') }}</h2>
-        <div style="font-size: 11px;">{{ $shift->branch?->name ?? 'Balcão de Atendimento' }}</div>
+        <div style="font-size: 11px;">{{ $shift->branch?->name ?? __('pos_receipt.shift.branch_fallback') }}</div>
         @if($shift->tenant?->nuit)
             <div style="font-size: 11px;">NUIT: {{ $shift->tenant->nuit }}</div>
         @endif
@@ -77,49 +78,49 @@
 
     <!-- Título do Documento Fiscal/Operacional -->
     <div class="text-center">
-        <div style="font-weight: bold; font-size: 13px;">RELATÓRIO DE FECHO DE CAIXA</div>
-        <div style="font-size: 11px;">(FECHO Z / TURNO DE OPERADOR)</div>
+        <div style="font-weight: bold; font-size: 13px;">{{ __('pos_receipt.shift.report_title') }}</div>
+        <div style="font-size: 11px;">{{ __('pos_receipt.shift.report_sub') }}</div>
     </div>
 
     <div class="divider"></div>
 
     <!-- Metadados do Turno -->
-    <div><strong>Turno Nº:</strong> #{{ str_pad($shift->id, 5, '0', STR_PAD_LEFT) }}</div>
-    <div><strong>Operador:</strong> {{ $shift->user?->name ?? 'Caixa' }}</div>
-    <div><strong>Abertura:</strong> {{ $shift->opened_at->format('d/m/Y H:i') }}</div>
-    <div><strong>Fecho:</strong> {{ $shift->closed_at ? $shift->closed_at->format('d/m/Y H:i') : 'Ainda Aberto' }}</div>
+    <div><strong>{{ __('pos_receipt.shift.shift_no') }}</strong> #{{ str_pad($shift->id, 5, '0', STR_PAD_LEFT) }}</div>
+    <div><strong>{{ __('pos_receipt.shift.operator') }}</strong> {{ $shift->user?->name ?? __('pos_receipt.shift.operator_fallback') }}</div>
+    <div><strong>{{ __('pos_receipt.shift.opened') }}</strong> {{ $shift->opened_at->format('d/m/Y H:i') }}</div>
+    <div><strong>{{ __('pos_receipt.shift.closed') }}</strong> {{ $shift->closed_at ? $shift->closed_at->format('d/m/Y H:i') : __('pos_receipt.shift.still_open') }}</div>
     @if($shift->closed_at)
-        <div><strong>Duração:</strong> {{ $shift->opened_at->diffInHours($shift->closed_at) }}h {{ $shift->opened_at->diff($shift->closed_at)->i }}m</div>
+        <div><strong>{{ __('pos_receipt.shift.duration') }}</strong> {{ $shift->opened_at->diffInHours($shift->closed_at) }}h {{ $shift->opened_at->diff($shift->closed_at)->i }}m</div>
     @endif
-    <div><strong>Qtd Vendas:</strong> {{ $shift->sales()->count() }} transações</div>
+    <div><strong>{{ __('pos_receipt.shift.sales_count') }}</strong> {{ $shift->sales()->count() }} {{ __('pos_receipt.shift.transactions') }}</div>
 
     <div class="divider"></div>
 
     <!-- Resumo por Método de Pagamento -->
-    <div style="font-weight: bold; margin-bottom: 2px;">RESUMO DE VENDAS DO TURNO</div>
+    <div style="font-weight: bold; margin-bottom: 2px;">{{ __('pos_receipt.shift.sales_summary') }}</div>
     <table class="table">
         <tr>
-            <td>(+) Numerário (Dinheiro):</td>
+            <td>{{ __('pos_receipt.shift.cash_line') }}</td>
             <td class="text-right">{{ number_format($shift->cash_sales_total, 2, ',', '.') }} MT</td>
         </tr>
         <tr>
-            <td>(+) Carteira M-Pesa:</td>
+            <td>{{ __('pos_receipt.shift.mpesa_line') }}</td>
             <td class="text-right">{{ number_format($shift->mpesa_sales_total, 2, ',', '.') }} MT</td>
         </tr>
         <tr>
-            <td>(+) Carteira e-Mola:</td>
+            <td>{{ __('pos_receipt.shift.emola_line') }}</td>
             <td class="text-right">{{ number_format($shift->emola_sales_total, 2, ',', '.') }} MT</td>
         </tr>
         <tr>
-            <td>(+) Cartão / POS:</td>
+            <td>{{ __('pos_receipt.shift.card_line') }}</td>
             <td class="text-right">{{ number_format($shift->card_sales_total, 2, ',', '.') }} MT</td>
         </tr>
         <tr>
-            <td>(+) Crédito / Fiado:</td>
+            <td>{{ __('pos_receipt.shift.credit_line') }}</td>
             <td class="text-right">{{ number_format($shift->credit_sales_total, 2, ',', '.') }} MT</td>
         </tr>
         <tr style="border-top: 1px dashed #000; font-weight: bold;">
-            <td>(=) TOTAL FATURADO:</td>
+            <td>{{ __('pos_receipt.shift.total_billed') }}</td>
             <td class="text-right">{{ number_format($shift->total_sales_amount, 2, ',', '.') }} MT</td>
         </tr>
     </table>
@@ -127,22 +128,22 @@
     <div class="divider"></div>
 
     <!-- Auditoria de Numerário na Gaveta (Fecho Cego) -->
-    <div style="font-weight: bold; margin-bottom: 2px;">AUDITORIA DE NUMERÁRIO (GAVETA)</div>
+    <div style="font-weight: bold; margin-bottom: 2px;">{{ __('pos_receipt.shift.cash_audit') }}</div>
     <table class="table">
         <tr>
-            <td>Fundo de Maneio Inicial:</td>
+            <td>{{ __('pos_receipt.shift.opening_float') }}</td>
             <td class="text-right">{{ number_format($shift->opening_balance, 2, ',', '.') }} MT</td>
         </tr>
         <tr>
-            <td>(+) Vendas em Dinheiro:</td>
+            <td>{{ __('pos_receipt.shift.cash_sales') }}</td>
             <td class="text-right">{{ number_format($shift->cash_sales_total, 2, ',', '.') }} MT</td>
         </tr>
         <tr style="font-weight: bold; border-top: 1px dashed #000;">
-            <td>(=) Saldo Esperado Sistema:</td>
+            <td>{{ __('pos_receipt.shift.expected_system') }}</td>
             <td class="text-right">{{ number_format($shift->closing_balance_system ?? $shift->expected_cash, 2, ',', '.') }} MT</td>
         </tr>
         <tr style="font-weight: bold;">
-            <td>Contagem Física Real (Cega):</td>
+            <td>{{ __('pos_receipt.shift.physical_count') }}</td>
             <td class="text-right">{{ number_format($shift->closing_balance_actual ?? 0, 2, ',', '.') }} MT</td>
         </tr>
     </table>
@@ -155,20 +156,20 @@
             $diff = (float)($shift->difference ?? 0);
         @endphp
         @if(abs($diff) < 0.01)
-            <div class="status-badge" style="border-color: #000;">✓ SITUAÇÃO: CAIXA CERTO (0,00 MT)</div>
+            <div class="status-badge" style="border-color: #000;">{{ __('pos_receipt.shift.status_exact') }}</div>
         @elseif($diff < 0)
-            <div class="status-badge" style="border-color: #000;">⚠ QUEBRA DE CAIXA: {{ number_format($diff, 2, ',', '.') }} MT</div>
-            <div style="font-size: 10px;">(Falta de numerário apurada no turno)</div>
+            <div class="status-badge" style="border-color: #000;">{{ __('pos_receipt.shift.status_short', ['amount' => number_format($diff, 2, ',', '.')]) }}</div>
+            <div style="font-size: 10px;">{{ __('pos_receipt.shift.status_short_note') }}</div>
         @else
-            <div class="status-badge" style="border-color: #000;">⚠ SOBRA DE CAIXA: +{{ number_format($diff, 2, ',', '.') }} MT</div>
-            <div style="font-size: 10px;">(Excesso de numerário apurado no turno)</div>
+            <div class="status-badge" style="border-color: #000;">{{ __('pos_receipt.shift.status_over', ['amount' => number_format($diff, 2, ',', '.')]) }}</div>
+            <div style="font-size: 10px;">{{ __('pos_receipt.shift.status_over_note') }}</div>
         @endif
     </div>
 
     @if($shift->notes)
         <div class="divider"></div>
         <div style="font-size: 10px;">
-            <strong>Observações / Justificação:</strong><br>
+            <strong>{{ __('pos_receipt.shift.notes_label') }}</strong><br>
             {{ $shift->notes }}
         </div>
     @endif
@@ -178,20 +179,20 @@
     <!-- Linhas de Assinatura para Arquivo Físico -->
     <div style="margin-top: 25px; text-align: center;">
         <div>______________________________________</div>
-        <div style="font-size: 10px; font-weight: bold;">{{ $shift->user?->name ?? 'Operador de Caixa' }}</div>
-        <div style="font-size: 9px; color: #444;">Assinatura do Operador</div>
+        <div style="font-size: 10px; font-weight: bold;">{{ $shift->user?->name ?? __('pos_receipt.shift.operator_sign_fallback') }}</div>
+        <div style="font-size: 9px; color: #444;">{{ __('pos_receipt.shift.operator_sign') }}</div>
     </div>
 
     <div style="margin-top: 25px; text-align: center;">
         <div>______________________________________</div>
-        <div style="font-size: 10px; font-weight: bold;">Supervisor / Gerente de Loja</div>
-        <div style="font-size: 9px; color: #444;">Visto de Auditoria & Conferência</div>
+        <div style="font-size: 10px; font-weight: bold;">{{ __('pos_receipt.shift.supervisor') }}</div>
+        <div style="font-size: 9px; color: #444;">{{ __('pos_receipt.shift.supervisor_sign') }}</div>
     </div>
 
     <div class="divider"></div>
 
     <div class="text-center" style="font-size: 9px; margin-top: 5px;">
-        Processado por ZBIZ+ ERP • {{ now()->format('d/m/Y H:i:s') }}
+        {{ __('pos_receipt.shift.footer', ['datetime' => now()->format('d/m/Y H:i:s')]) }}
     </div>
 
     <script>

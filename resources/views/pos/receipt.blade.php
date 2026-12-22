@@ -1,9 +1,10 @@
+@php(app()->setLocale(tenant_document_locale($sale->tenant)))
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Recibo #{{ $sale->id }}</title>
+    <title>{{ __('pos_receipt.sale.page_title', ['id' => $sale->id]) }}</title>
     <style>
         @page {
             margin: 0;
@@ -42,17 +43,17 @@
 </head>
 <body>
     <div class="no-print">
-        <button class="btn-print" onclick="window.print()">IMPRIMIR RECIBO (80mm)</button>
+        <button class="btn-print" onclick="window.print()">{{ __('pos_receipt.sale.print_btn') }}</button>
     </div>
 
     <div class="text-center">
         @if(!empty($sale->tenant?->logo_url))
             <div style="margin-bottom: 6px;">
-                <img src="{{ $sale->tenant->logo_url }}" alt="Logo" style="max-height: 48px; max-width: 150px; object-fit: contain;">
+                <img src="{{ $sale->tenant->logo_url }}" alt="{{ __('pos_receipt.sale.logo_alt') }}" style="max-height: 48px; max-width: 150px; object-fit: contain;">
             </div>
         @endif
         <h2 style="margin: 0; font-size: 16px;">{{ $sale->tenant?->name ?? config('app.name', 'ZBIZ+') }}</h2>
-        <div>{{ $sale->branch?->name ?? 'Loja Principal' }}</div>
+        <div>{{ $sale->branch?->name ?? __('pos_receipt.sale.branch_fallback') }}</div>
         @if($sale->tenant?->nuit)
             <div>NUIT: {{ $sale->tenant->nuit }}</div>
         @endif
@@ -63,16 +64,16 @@
 
     <div class="divider"></div>
 
-    <div><strong>Doc:</strong> {{ $sale->official_invoice_title }}</div>
-    <div><strong>Nº:</strong> {{ $sale->invoice_number ?? ('#' . str_pad($sale->id, 6, '0', STR_PAD_LEFT)) }}</div>
-    <div><strong>Data:</strong> {{ $sale->created_at->format('d/m/Y H:i') }}</div>
-    <div><strong>Operador:</strong> {{ $sale->user?->name ?? 'Caixa' }}</div>
-    <div><strong>Cliente:</strong> {{ $sale->customer_display_name }}</div>
+    <div><strong>{{ __('pos_receipt.sale.doc') }}</strong> {{ $sale->official_invoice_title }}</div>
+    <div><strong>{{ __('pos_receipt.sale.number') }}</strong> {{ $sale->invoice_number ?? ('#' . str_pad($sale->id, 6, '0', STR_PAD_LEFT)) }}</div>
+    <div><strong>{{ __('pos_receipt.sale.date') }}</strong> {{ $sale->created_at->format('d/m/Y H:i') }}</div>
+    <div><strong>{{ __('pos_receipt.sale.operator') }}</strong> {{ $sale->user?->name ?? __('pos_receipt.sale.operator_fallback') }}</div>
+    <div><strong>{{ __('pos_receipt.sale.customer') }}</strong> {{ $sale->customer_display_name }}</div>
     @if($sale->customer?->nuit || $sale->customer_nuit)
-        <div><strong>NUIT Cliente:</strong> {{ $sale->customer?->nuit ?? $sale->customer_nuit }}</div>
+        <div><strong>{{ __('pos_receipt.sale.customer_nuit') }}</strong> {{ $sale->customer?->nuit ?? $sale->customer_nuit }}</div>
     @endif
     @if($sale->order?->restaurantTable)
-        <div><strong>Mesa:</strong> {{ $sale->order->restaurantTable->name }}</div>
+        <div><strong>{{ __('pos_receipt.sale.table') }}</strong> {{ $sale->order->restaurantTable->name }}</div>
     @endif
 
     <div class="divider"></div>
@@ -80,15 +81,15 @@
     <table class="table">
         <thead>
             <tr>
-                <th style="text-align: left;">Item</th>
-                <th class="text-center">Qtd</th>
-                <th class="text-right">Total</th>
+                <th style="text-align: left;">{{ __('pos_receipt.sale.col_item') }}</th>
+                <th class="text-center">{{ __('pos_receipt.sale.col_qty') }}</th>
+                <th class="text-right">{{ __('pos_receipt.sale.col_total') }}</th>
             </tr>
         </thead>
         <tbody>
             @foreach($sale->items as $item)
                 <tr>
-                    <td colspan="3" style="font-weight: bold;">{{ $item->product_name ?? $item->product?->name ?? 'Artigo' }}</td>
+                    <td colspan="3" style="font-weight: bold;">{{ $item->product_name ?? $item->product?->name ?? __('pos_receipt.sale.item_fallback') }}</td>
                 </tr>
                 <tr>
                     <td>{{ number_format($item->unit_price, 2, ',', '.') }} MT</td>
@@ -103,44 +104,44 @@
 
     <table class="table">
         <tr>
-            <td>Subtotal:</td>
+            <td>{{ __('pos_receipt.sale.subtotal') }}</td>
             <td class="text-right">{{ number_format($sale->subtotal, 2, ',', '.') }} MT</td>
         </tr>
         @if($sale->discount_amount > 0)
         <tr>
-            <td>Desconto:</td>
+            <td>{{ __('pos_receipt.sale.discount') }}</td>
             <td class="text-right">-{{ number_format($sale->discount_amount, 2, ',', '.') }} MT</td>
         </tr>
         @endif
         @if($sale->tax_amount > 0)
         <tr>
-            <td>IVA ({{ number_format($sale->tax_rate, 0) }}%):</td>
+            <td>{{ __('pos_receipt.sale.vat', ['rate' => number_format($sale->tax_rate, 0)]) }}</td>
             <td class="text-right">{{ number_format($sale->tax_amount, 2, ',', '.') }} MT</td>
         </tr>
         @elseif($sale->tax_regime === 'exempt')
         <tr>
-            <td style="font-size: 10px;">Regime IVA:</td>
-            <td class="text-right" style="font-size: 10px;">Isento (Art. 9º CIVA)</td>
+            <td style="font-size: 10px;">{{ __('pos_receipt.sale.vat_regime') }}</td>
+            <td class="text-right" style="font-size: 10px;">{{ __('pos_receipt.sale.vat_exempt') }}</td>
         </tr>
         @endif
         <tr style="font-size: 14px; font-weight: bold;">
-            <td>TOTAL:</td>
+            <td>{{ __('pos_receipt.sale.total') }}</td>
             <td class="text-right">{{ number_format($sale->total_amount, 2, ',', '.') }} MT</td>
         </tr>
         <tr>
-            <td>Pagamento ({{ $sale->formatted_payment_method }}):</td>
+            <td>{{ __('pos_receipt.sale.payment', ['method' => $sale->formatted_payment_method]) }}</td>
             <td class="text-right">{{ number_format($sale->display_amount_paid, 2, ',', '.') }} MT</td>
         </tr>
         @if($sale->payment_method === 'credit')
             @if($sale->debt && $sale->debt->remaining_amount > 0)
             <tr style="font-weight: bold;">
-                <td>Saldo Devedor:</td>
+                <td>{{ __('pos_receipt.sale.debt_balance') }}</td>
                 <td class="text-right">{{ number_format($sale->debt->remaining_amount, 2, ',', '.') }} MT</td>
             </tr>
             @endif
         @else
             <tr>
-                <td>Troco:</td>
+                <td>{{ __('pos_receipt.sale.change') }}</td>
                 <td class="text-right">{{ number_format($sale->display_change_amount, 2, ',', '.') }} MT</td>
             </tr>
         @endif
@@ -149,12 +150,12 @@
     <div class="divider"></div>
 
     <div class="text-center" style="font-size: 10px;">
-        <p>Obrigado pela preferência!</p>
-        <p>Documento processado por <strong>ZBIZ+</strong></p>
+        <p>{{ __('pos_receipt.sale.thanks') }}</p>
+        <p>{{ __('pos_receipt.sale.processed_by') }} <strong>ZBIZ+</strong></p>
     </div>
     <!-- botao de fechar ou fecha automaticamente a janela após 5 segundos de impressão -->
     <div class="text-center">
-        <button class="btn-print" onclick="window.close()">FECHAR</button>
+        <button class="btn-print" onclick="window.close()">{{ __('pos_receipt.sale.close_btn') }}</button>
     </div>
     <script>
         window.onload = function() {

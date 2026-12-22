@@ -42,7 +42,8 @@
             "app/Helpers/NotificationHelper.php",
             "app/Helpers/SearchHelper.php",
             "app/Helpers/tenancy.php",
-            "app/Helpers/dates.php"
+            "app/Helpers/dates.php",
+            "app/Helpers/locale.php"
         ]
     },
     "autoload-dev": {
