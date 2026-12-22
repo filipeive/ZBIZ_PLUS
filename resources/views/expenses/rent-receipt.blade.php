@@ -123,7 +123,7 @@
                 </tr>
                 <tr>
                     <td class="label">Data de Emissão</td>
-                    <td class="value">{{ $expense->expense_date->format('d \d\e F \d\e Y') }}</td>
+                    <td class="value">{{ localized_date($expense->expense_date, 'long') }}</td>
                 </tr>
                 @if($expense->notes)
                 <tr>

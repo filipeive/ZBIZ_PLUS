@@ -134,7 +134,7 @@
                         <tr class="hover:bg-slate-800/30 transition">
                             <td class="py-3.5 font-bold text-white">
                                 <i class="fa-solid fa-calendar mr-2 text-slate-500"></i>
-                                {{ ucfirst(\Carbon\Carbon::createFromFormat('Y-m', $sale->month ?? date('Y-m'))->locale('pt_BR')->translatedFormat('F / Y')) }}
+                                {{ localized_date(\Carbon\Carbon::createFromFormat('Y-m', $sale->month ?? date('Y-m')), 'month_year') }}
                             </td>
                             <td class="py-3.5 text-right font-black text-emerald-400 font-mono text-sm">
                                 {{ number_format($sale->total, 2, ',', '.') }} MT

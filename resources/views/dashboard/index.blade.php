@@ -26,7 +26,7 @@
                     <i class="fa-solid fa-store mr-1"></i> {{ current_branch()?->name ?? __('dashboard.header.active_branch_fallback') }}
                 </span>
                 <span class="text-[11px] text-slate-400 dark:text-slate-500 font-medium hidden sm:inline">
-                    · {{ now()->locale('pt')->translatedFormat('d \d\e F, Y') }}
+                    · {{ localized_date(now(), 'long') }}
                 </span>
             </div>
             <h1 class="text-xl sm:text-2xl font-extrabold font-heading text-slate-900 dark:text-white tracking-tight">

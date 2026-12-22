@@ -44,7 +44,7 @@ Um middleware `SetLocale` após `IdentifyTenant` chama `app()->setLocale()` e `C
 
 ### Formatação
 - Moeda e números pelo componente `x-ui.money`, que lê moeda e separadores do tenant.
-- Datas por um helper que aplica fuso e formato do tenant.
+- Datas por um helper que aplica fuso e formato do tenant. **Feito (idioma) 2026-12-22:** `localized_date($date, $preset)` em `app/Helpers/dates.php` (`isoFormat` no locale activo). Fuso do tenant ainda por aplicar.
 
 ## 4. Ordem de execução recomendada
 

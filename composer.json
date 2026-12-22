@@ -41,7 +41,8 @@
             "app/Helpers/permissions.php",
             "app/Helpers/NotificationHelper.php",
             "app/Helpers/SearchHelper.php",
-            "app/Helpers/tenancy.php"
+            "app/Helpers/tenancy.php",
+            "app/Helpers/dates.php"
         ]
     },
     "autoload-dev": {
