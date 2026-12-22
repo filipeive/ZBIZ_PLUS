@@ -107,4 +107,35 @@ return [
         'discount_label'     => 'Disc:',
     ],
 
+    'create' => [
+        // Wrapper: direct sale (create.blade)
+        'direct_meta_title'      => 'Direct Sale Registration',
+        'direct_description'     => 'Quick counter billing, invoice-receipt issuance, conversion to orders or credit sale.',
+        'open_pos_terminal'      => 'Open POS Terminal',
+        'sales_history'          => 'Sales History',
+        'bc_sales'               => 'Sales',
+        'bc_new_sale'            => 'New Sale',
+        // Wrapper: manual sale (manual-create.blade)
+        'manual_meta_title'      => 'Register Manual Sale',
+        'manual_page_title'      => 'Register Manual Sale & Billing',
+        'manual_header_title'    => 'Manual Sale Form',
+        'manual_description'     => 'Register sales with quick catalog selection, automatic or manual discounts and date/time customization.',
+        'pos_front'              => 'POS Checkout',
+        'back_history'           => 'Back to History',
+        'bc_manual_sale'         => 'Manual Sale',
+        // Shared (both wrappers + cart-panel)
+        'cart_finalize'          => 'Cart & Checkout',
+        'hide_metrics'           => 'Hide Metrics',
+        'show_metrics'           => 'Show Metrics',
+        'card_total_catalog'     => 'Total in Catalog',
+        'card_physical_products' => 'Physical Products',
+        'card_services_available'=> 'Available Services',
+        'card_low_stock_alert'   => 'Low Stock Alert',
+        'compact_catalog'        => 'Catalog:',
+        'compact_products'       => 'Products:',
+        'compact_services'       => 'Services:',
+        'compact_low_stock'      => 'Low Stock:',
+        'expand'                 => 'Expand',
+    ],
+
 ];

@@ -107,4 +107,35 @@ return [
         'discount_label'     => 'Desc:',
     ],
 
+    'create' => [
+        // Wrapper: venda directa (create.blade)
+        'direct_meta_title'      => 'Registo de Venda Directa',
+        'direct_description'     => 'Faturação rápida de balcão, emissão de factura-recibo, conversão em encomendas ou venda a crédito.',
+        'open_pos_terminal'      => 'Abrir Terminal POS',
+        'sales_history'          => 'Histórico de Vendas',
+        'bc_sales'               => 'Vendas',
+        'bc_new_sale'            => 'Nova Venda',
+        // Wrapper: venda manual (manual-create.blade)
+        'manual_meta_title'      => 'Registar Venda Manual',
+        'manual_page_title'      => 'Registar Venda Manual & Faturação',
+        'manual_header_title'    => 'Formulário de Venda Manual',
+        'manual_description'     => 'Registe vendas com seleção rápida de catálogo, descontos automáticos ou manuais e personalização de data/hora.',
+        'pos_front'              => 'Frente de Caixa POS',
+        'back_history'           => 'Voltar ao Histórico',
+        'bc_manual_sale'         => 'Venda Manual',
+        // Partilhado (ambos os wrappers + cart-panel)
+        'cart_finalize'          => 'Carrinho & Finalizar',
+        'hide_metrics'           => 'Ocultar Métricas',
+        'show_metrics'           => 'Ver Métricas',
+        'card_total_catalog'     => 'Total no Catálogo',
+        'card_physical_products' => 'Produtos Físicos',
+        'card_services_available'=> 'Serviços Disponíveis',
+        'card_low_stock_alert'   => 'Alerta Stock Baixo',
+        'compact_catalog'        => 'Catálogo:',
+        'compact_products'       => 'Produtos:',
+        'compact_services'       => 'Serviços:',
+        'compact_low_stock'      => 'Stock Baixo:',
+        'expand'                 => 'Expandir',
+    ],
+
 ];

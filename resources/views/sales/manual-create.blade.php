@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Registar Venda Manual')
-@section('page-title', 'Registar Venda Manual & Faturação')
+@section('title', __('sales.create.manual_meta_title'))
+@section('page-title', __('sales.create.manual_page_title'))
 
 @php
     $theme = tenant_theme();
@@ -16,10 +16,10 @@
 @section('breadcrumbs')
     <li class="breadcrumb-item">
         <a href="{{ route('sales.index') }}" class="text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition">
-            <i class="fas fa-shopping-cart me-1"></i> Vendas
+            <i class="fas fa-shopping-cart me-1"></i> {{ __('sales.create.bc_sales') }}
         </a>
     </li>
-    <li class="breadcrumb-item text-slate-800 dark:text-white font-semibold">Venda Manual</li>
+    <li class="breadcrumb-item text-slate-800 dark:text-white font-semibold">{{ __('sales.create.bc_manual_sale') }}</li>
 @endsection
 
 @section('content')
@@ -27,8 +27,8 @@
 
     {{-- Header & Navegação Rápida --}}
     <x-ui.page-header
-        title="Formulário de Venda Manual"
-        description="Registe vendas com seleção rápida de catálogo, descontos automáticos ou manuais e personalização de data/hora."
+        title="{{ __('sales.create.manual_header_title') }}"
+        description="{{ __('sales.create.manual_description') }}"
         icon="fa-solid fa-file-invoice-dollar"
     >
         <div class="flex flex-wrap items-center gap-2">
@@ -37,7 +37,7 @@
                     data-open-mobile-cart
                     class="lg:hidden px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold transition flex items-center gap-2 shadow-sm cursor-pointer">
                 <i class="fa-solid fa-cart-shopping"></i>
-                <span>Carrinho &amp; Finalizar</span>
+                <span>{{ __('sales.create.cart_finalize') }}</span>
                 <span id="header-mobile-cart-count" class="px-1.5 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-black">0</span>
             </button>
 
@@ -46,19 +46,19 @@
                     @click="showStats = !showStats; localStorage.setItem('zb_sales_stats_open', showStats)"
                     class="px-3.5 py-2 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-xs">
                 <i class="fa-solid fa-chart-pie text-sky-500"></i>
-                <span x-text="showStats ? 'Ocultar Métricas' : 'Ver Métricas'">Ocultar Métricas</span>
+                <span x-text="showStats ? '{{ __('sales.create.hide_metrics') }}' : '{{ __('sales.create.show_metrics') }}'">{{ __('sales.create.hide_metrics') }}</span>
                 <i class="fa-solid fa-chevron-up text-[10px] transition-transform duration-200" :class="!showStats && 'rotate-180'"></i>
             </button>
 
             <a href="{{ route('pos.index') }}" 
                class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-xs">
                 <i class="fa-solid fa-cash-register"></i>
-                <span>Frente de Caixa POS</span>
+                <span>{{ __('sales.create.pos_front') }}</span>
             </a>
             <a href="{{ route('sales.index') }}" 
                class="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-2">
                 <i class="fa-solid fa-arrow-left"></i>
-                <span>Voltar ao Histórico</span>
+                <span>{{ __('sales.create.back_history') }}</span>
             </a>
         </div>
     </x-ui.page-header>
@@ -75,25 +75,25 @@
         {{-- Modo Expandido: 4 Stat Cards --}}
         <div x-show="showStats" x-transition class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <x-ui.stat-card
-                title="Total no Catálogo"
+                title="{{ __('sales.create.card_total_catalog') }}"
                 :value="$totalCount"
                 icon="fa-solid fa-boxes-stacked"
                 color="sky"
             />
             <x-ui.stat-card
-                title="Produtos Físicos"
+                title="{{ __('sales.create.card_physical_products') }}"
                 :value="$productsCount"
                 icon="fa-solid fa-box"
                 color="emerald"
             />
             <x-ui.stat-card
-                title="Serviços Disponíveis"
+                title="{{ __('sales.create.card_services_available') }}"
                 :value="$servicesCount"
                 icon="fa-solid fa-wrench"
                 color="teal"
             />
             <x-ui.stat-card
-                title="Alerta Stock Baixo"
+                title="{{ __('sales.create.card_low_stock_alert') }}"
                 :value="$lowStockCount"
                 icon="fa-solid fa-triangle-exclamation"
                 color="amber"
@@ -107,27 +107,27 @@
             <div class="flex flex-wrap items-center gap-4 text-xs">
                 <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                     <i class="fa-solid fa-boxes-stacked text-sky-500"></i>
-                    <span>Catálogo:</span>
+                    <span>{{ __('sales.create.compact_catalog') }}</span>
                     <strong class="text-slate-900 dark:text-white tabular-nums">{{ $totalCount }}</strong>
                 </span>
                 <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                     <i class="fa-solid fa-box text-emerald-500"></i>
-                    <span>Produtos:</span>
+                    <span>{{ __('sales.create.compact_products') }}</span>
                     <strong class="text-slate-900 dark:text-white tabular-nums">{{ $productsCount }}</strong>
                 </span>
                 <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                     <i class="fa-solid fa-wrench text-teal-500"></i>
-                    <span>Serviços:</span>
+                    <span>{{ __('sales.create.compact_services') }}</span>
                     <strong class="text-slate-900 dark:text-white tabular-nums">{{ $servicesCount }}</strong>
                 </span>
                 <span class="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
                     <i class="fa-solid fa-triangle-exclamation"></i>
-                    <span>Stock Baixo:</span>
+                    <span>{{ __('sales.create.compact_low_stock') }}</span>
                     <strong class="tabular-nums">{{ $lowStockCount }}</strong>
                 </span>
             </div>
             <span class="text-[11px] font-bold text-sky-600 dark:text-sky-400 flex items-center gap-1">
-                <span>Expandir</span>
+                <span>{{ __('sales.create.expand') }}</span>
                 <i class="fa-solid fa-chevron-down text-[9px]"></i>
             </span>
         </div>
