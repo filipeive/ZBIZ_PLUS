@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Relatório de Comparação')
-@section('page-title', 'Análise Comparativa Especializada')
+@section('title', __('reports.comparison_specialized.title'))
+@section('page-title', __('reports.comparison_specialized.page_title'))
 @section('title-icon', 'fa-chart-bar')
 
 @section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('reports.index') }}">Relatórios</a></li>
-    <li class="breadcrumb-item active">Comparação Especializada</li>
+    <li class="breadcrumb-item"><a href="{{ route('reports.index') }}">{{ __('reports.common.reports') }}</a></li>
+    <li class="breadcrumb-item active">{{ __('reports.comparison_specialized.breadcrumb_active') }}</li>
 @endsection
 
 @section('content')
@@ -14,16 +14,16 @@
         <div>
             <h2 class="h3 mb-1 text-info fw-bold">
                 <i class="fas fa-chart-bar me-2"></i>
-                Análise Comparativa de Períodos
+                {{ __('reports.comparison_specialized.header') }}
             </h2>
-            <p class="text-muted mb-0">Análise de tendências, crescimento e previsões de performance</p>
+            <p class="text-muted mb-0">{{ __('reports.comparison_specialized.subtitle') }}</p>
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('reports.index') }}" class="btn btn-outline-secondary">
-                <i class="fas fa-arrow-left me-1"></i> Voltar
+                <i class="fas fa-arrow-left me-1"></i> {{ __('reports.common.back') }}
             </a>
             <button onclick="window.print()" class="btn btn-primary">
-                <i class="fas fa-print me-1"></i> Imprimir
+                <i class="fas fa-print me-1"></i> {{ __('reports.common.print') }}
             </button>
         </div>
     </div>
@@ -33,23 +33,23 @@
         <div class="card-header bg-white">
             <h5 class="card-title mb-0">
                 <i class="fas fa-cogs me-2"></i>
-                Configuração da Análise
+                {{ __('reports.comparison_specialized.config_analysis') }}
             </h5>
         </div>
         <div class="card-body">
             <form method="GET" action="{{ route('reports.comparison-specialized') }}">
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <label class="form-label">Tipo de Comparação</label>
+                        <label class="form-label">{{ __('reports.comparison_specialized.comparison_type') }}</label>
                         <select class="form-select" name="type" id="comparisonType">
-                            <option value="monthly" {{ $type == 'monthly' ? 'selected' : '' }}>Mensal</option>
-                            <option value="quarterly" {{ $type == 'quarterly' ? 'selected' : '' }}>Trimestral</option>
-                            <option value="yearly" {{ $type == 'yearly' ? 'selected' : '' }}>Anual</option>
-                            <option value="custom" {{ $type == 'custom' ? 'selected' : '' }}>Personalizado</option>
+                            <option value="monthly" {{ $type == 'monthly' ? 'selected' : '' }}>{{ __('reports.comparison_specialized.type_monthly') }}</option>
+                            <option value="quarterly" {{ $type == 'quarterly' ? 'selected' : '' }}>{{ __('reports.comparison_specialized.type_quarterly') }}</option>
+                            <option value="yearly" {{ $type == 'yearly' ? 'selected' : '' }}>{{ __('reports.comparison_specialized.type_yearly') }}</option>
+                            <option value="custom" {{ $type == 'custom' ? 'selected' : '' }}>{{ __('reports.comparison_specialized.type_custom') }}</option>
                         </select>
                     </div>
                     <div class="col-md-2" id="yearField" style="display: {{ in_array($type, ['monthly', 'quarterly']) ? 'block' : 'none' }}">
-                        <label class="form-label">Ano</label>
+                        <label class="form-label">{{ __('reports.comparison_specialized.year') }}</label>
                         <select class="form-select" name="year">
                             @for($y = now()->year; $y >= now()->year - 5; $y--)
                                 <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
@@ -57,17 +57,17 @@
                         </select>
                     </div>
                     <div class="col-md-3" id="customFromField" style="display: {{ $type == 'custom' ? 'block' : 'none' }}">
-                        <label class="form-label">Data Inicial</label>
+                        <label class="form-label">{{ __('reports.common.date_from') }}</label>
                         <input type="date" class="form-control" name="custom_date_from" value="{{ $customDateFrom }}">
                     </div>
                     <div class="col-md-3" id="customToField" style="display: {{ $type == 'custom' ? 'block' : 'none' }}">
-                        <label class="form-label">Data Final</label>
+                        <label class="form-label">{{ __('reports.common.date_to') }}</label>
                         <input type="date" class="form-control" name="custom_date_to" value="{{ $customDateTo }}">
                     </div>
                 </div>
                 <div class="text-center mt-3">
                     <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-sync me-1"></i> Atualizar Análise
+                        <i class="fas fa-sync me-1"></i> {{ __('reports.comparison_specialized.update_analysis') }}
                     </button>
                 </div>
             </form>
@@ -81,7 +81,7 @@
             <div class="card-header bg-gradient-info text-white">
                 <h5 class="card-title mb-0">
                     <i class="fas fa-chart-line me-2"></i>
-                    Análise de Tendências e Insights
+                    {{ __('reports.comparison_specialized.trends_insights') }}
                 </h5>
             </div>
             <div class="card-body">
@@ -98,7 +98,7 @@
                                 @endphp
                                 <i class="{{ $revenueIcon }} fa-2x"></i>
                             </div>
-                            <h6 class="text-muted">Tendência de Receita</h6>
+                            <h6 class="text-muted">{{ __('reports.comparison_specialized.revenue_trend') }}</h6>
                             <h5 class="{{ str_contains($revenueIcon, 'success') ? 'text-success' : (str_contains($revenueIcon, 'danger') ? 'text-danger' : 'text-warning') }}">
                                 {{ ucfirst($trends['revenue_trend']) }}
                             </h5>
@@ -116,7 +116,7 @@
                                 @endphp
                                 <i class="{{ $profitIcon }} fa-2x"></i>
                             </div>
-                            <h6 class="text-muted">Tendência de Lucro</h6>
+                            <h6 class="text-muted">{{ __('reports.comparison_specialized.profit_trend') }}</h6>
                             <h5 class="{{ str_contains($profitIcon, 'success') ? 'text-success' : (str_contains($profitIcon, 'danger') ? 'text-danger' : 'text-warning') }}">
                                 {{ ucfirst($trends['profit_trend']) }}
                             </h5>
@@ -127,7 +127,7 @@
                             <div class="mb-2">
                                 <i class="fas fa-trophy text-warning fa-2x"></i>
                             </div>
-                            <h6 class="text-muted">Melhor Período</h6>
+                            <h6 class="text-muted">{{ __('reports.comparison_specialized.best_period') }}</h6>
                             <h5 class="text-warning">{{ $trends['best_period']['period'] ?? 'N/A' }}</h5>
                             @if(isset($trends['best_period']['profit']))
                                 <small class="text-muted">{{ number_format($trends['best_period']['profit'], 0) }} MT</small>
@@ -139,7 +139,7 @@
                             <div class="mb-2">
                                 <i class="fas fa-percentage text-info fa-2x"></i>
                             </div>
-                            <h6 class="text-muted">Taxa de Crescimento</h6>
+                            <h6 class="text-muted">{{ __('reports.comparison_specialized.growth_rate') }}</h6>
                             <h5 class="text-info">
                                 {{ $trends['growth_rate'] >= 0 ? '+' : '' }}{{ number_format($trends['growth_rate'], 1) }}%
                             </h5>
@@ -155,7 +155,7 @@
             <div class="card-header bg-white">
                 <h5 class="card-title mb-0">
                     <i class="fas fa-chart-area me-2"></i>
-                    Evolução Comparativa - {{ ucfirst($type) }}
+                    {{ __('reports.comparison_specialized.comparative_evolution') }} {{ ucfirst($type) }}
                 </h5>
             </div>
             <div class="card-body">
@@ -168,7 +168,7 @@
             <div class="card-header bg-white">
                 <h5 class="card-title mb-0">
                     <i class="fas fa-table me-2"></i>
-                    Dados Comparativos Detalhados
+                    {{ __('reports.comparison_specialized.detailed_data') }}
                 </h5>
             </div>
             <div class="card-body p-0">
@@ -176,14 +176,14 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-dark">
                             <tr>
-                                <th>Período</th>
-                                <th class="text-center">Vendas</th>
-                                <th class="text-end">Receita</th>
-                                <th class="text-end">Despesas</th>
-                                <th class="text-end">Lucro</th>
-                                <th class="text-center">Margem</th>
-                                <th class="text-center">Crescimento</th>
-                                <th class="text-center">Performance</th>
+                                <th>{{ __('reports.comparison_specialized.period') }}</th>
+                                <th class="text-center">{{ __('reports.common.sales') }}</th>
+                                <th class="text-end">{{ __('reports.common.revenue') }}</th>
+                                <th class="text-end">{{ __('reports.common.expenses') }}</th>
+                                <th class="text-end">{{ __('reports.comparison_specialized.profit') }}</th>
+                                <th class="text-center">{{ __('reports.comparison_specialized.margin') }}</th>
+                                <th class="text-center">{{ __('reports.comparison_specialized.growth') }}</th>
+                                <th class="text-center">{{ __('reports.comparison_specialized.performance') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -218,13 +218,13 @@
                                     </td>
                                     <td class="text-center">
                                         @if($comparison['profit'] >= 0 && $comparison['margin'] >= 15)
-                                            <span class="badge bg-success">EXCELENTE</span>
+                                            <span class="badge bg-success">{{ __('reports.comparison_specialized.perf_excellent') }}</span>
                                         @elseif($comparison['profit'] >= 0 && $comparison['margin'] >= 5)
-                                            <span class="badge bg-info">BOM</span>
+                                            <span class="badge bg-info">{{ __('reports.comparison_specialized.perf_good') }}</span>
                                         @elseif($comparison['profit'] >= 0)
-                                            <span class="badge bg-warning">REGULAR</span>
+                                            <span class="badge bg-warning">{{ __('reports.comparison_specialized.perf_regular') }}</span>
                                         @else
-                                            <span class="badge bg-danger">PREJUÍZO</span>
+                                            <span class="badge bg-danger">{{ __('reports.comparison_specialized.perf_loss') }}</span>
                                         @endif
                                     </td>
                                 </tr>
@@ -232,7 +232,7 @@
                         </tbody>
                         <tfoot class="table-light">
                             <tr class="fw-bold">
-                                <td>MÉDIAS:</td>
+                                <td>{{ __('reports.comparison_specialized.averages') }}</td>
                                 <td class="text-center">{{ number_format($comparisons->avg('sales_count'), 0) }}</td>
                                 <td class="text-end text-success">{{ number_format($comparisons->avg('revenue'), 0) }} MT</td>
                                 <td class="text-end text-danger">{{ number_format($comparisons->avg('expenses'), 0) }} MT</td>
@@ -256,8 +256,8 @@
             <div class="card-header bg-warning text-dark">
                 <h5 class="card-title mb-0">
                     <i class="fas fa-crystal-ball me-2"></i>
-                    Previsões Baseadas em Tendência
-                    <small class="d-block mt-1">Projeções automáticas baseadas no histórico atual</small>
+                    {{ __('reports.comparison_specialized.forecasts') }}
+                    <small class="d-block mt-1">{{ __('reports.comparison_specialized.forecasts_sub') }}</small>
                 </h5>
             </div>
             <div class="card-body">
@@ -271,7 +271,7 @@
                                     <div class="progress mb-2" style="height: 8px;">
                                         <div class="progress-bar bg-warning" style="width: {{ $forecast['confidence'] }}%"></div>
                                     </div>
-                                    <small class="text-muted">Confiança: {{ $forecast['confidence'] }}%</small>
+                                    <small class="text-muted">{{ __('reports.comparison_specialized.confidence') }} {{ $forecast['confidence'] }}%</small>
                                 </div>
                             </div>
                         </div>
@@ -279,8 +279,7 @@
                 </div>
                 <div class="alert alert-info mt-3">
                     <i class="fas fa-info-circle me-2"></i>
-                    <strong>Nota:</strong> As previsões são baseadas na tendência linear dos dados históricos e servem como referência. 
-                    Fatores externos não são considerados no cálculo.
+                    <strong>{{ __('reports.comparison_specialized.note_title') }}</strong> {{ __('reports.comparison_specialized.note_body') }}
                 </div>
             </div>
         </div>
@@ -293,32 +292,32 @@
                     <div class="card-header bg-primary text-white">
                         <h5 class="card-title mb-0">
                             <i class="fas fa-calculator me-2"></i>
-                            Análise Estatística
+                            {{ __('reports.comparison_specialized.statistical_analysis') }}
                         </h5>
                     </div>
                     <div class="card-body">
                         <div class="row g-3">
                             <div class="col-6">
                                 <div class="text-center border rounded p-2">
-                                    <h6 class="text-muted mb-1">Receita Máxima</h6>
+                                    <h6 class="text-muted mb-1">{{ __('reports.comparison_specialized.revenue_max') }}</h6>
                                     <h5 class="text-success mb-0">{{ number_format($comparisons->max('revenue'), 0) }} MT</h5>
                                 </div>
                             </div>
                             <div class="col-6">
                                 <div class="text-center border rounded p-2">
-                                    <h6 class="text-muted mb-1">Receita Mínima</h6>
+                                    <h6 class="text-muted mb-1">{{ __('reports.comparison_specialized.revenue_min') }}</h6>
                                     <h5 class="text-danger mb-0">{{ number_format($comparisons->min('revenue'), 0) }} MT</h5>
                                 </div>
                             </div>
                             <div class="col-6">
                                 <div class="text-center border rounded p-2">
-                                    <h6 class="text-muted mb-1">Lucro Máximo</h6>
+                                    <h6 class="text-muted mb-1">{{ __('reports.comparison_specialized.profit_max') }}</h6>
                                     <h5 class="text-success mb-0">{{ number_format($comparisons->max('profit'), 0) }} MT</h5>
                                 </div>
                             </div>
                             <div class="col-6">
                                 <div class="text-center border rounded p-2">
-                                    <h6 class="text-muted mb-1">Margem Máxima</h6>
+                                    <h6 class="text-muted mb-1">{{ __('reports.comparison_specialized.margin_max') }}</h6>
                                     <h5 class="text-info mb-0">{{ number_format($comparisons->max('margin'), 1) }}%</h5>
                                 </div>
                             </div>
@@ -331,7 +330,7 @@
                     <div class="card-header bg-success text-white">
                         <h5 class="card-title mb-0">
                             <i class="fas fa-lightbulb me-2"></i>
-                            Recomendações Estratégicas
+                            {{ __('reports.comparison_specialized.strategic_recommendations') }}
                         </h5>
                     </div>
                     <div class="card-body">
@@ -339,28 +338,28 @@
                             @if(isset($trends['revenue_trend']) && $trends['revenue_trend'] == 'descending')
                                 <div class="list-group-item border-0 px-0">
                                     <i class="fas fa-exclamation-triangle text-warning me-2"></i>
-                                    <strong>Receita em Declínio:</strong> Revisar estratégias de vendas e marketing
+                                    <strong>{{ __('reports.comparison_specialized.rec_declining_title') }}</strong> {{ __('reports.comparison_specialized.rec_declining_body') }}
                                 </div>
                             @endif
                             
                             @if($comparisons->avg('margin') < 15)
                                 <div class="list-group-item border-0 px-0">
                                     <i class="fas fa-chart-line text-info me-2"></i>
-                                    <strong>Margem Baixa:</strong> Analisar precificação e custos operacionais
+                                    <strong>{{ __('reports.comparison_specialized.rec_low_margin_title') }}</strong> {{ __('reports.comparison_specialized.rec_low_margin_body') }}
                                 </div>
                             @endif
                             
                             @if($comparisons->where('profit', '<', 0)->count() > 0)
                                 <div class="list-group-item border-0 px-0">
                                     <i class="fas fa-times-circle text-danger me-2"></i>
-                                    <strong>Períodos Deficitários:</strong> Investigar causas dos prejuízos
+                                    <strong>{{ __('reports.comparison_specialized.rec_deficit_title') }}</strong> {{ __('reports.comparison_specialized.rec_deficit_body') }}
                                 </div>
                             @endif
                             
                             @if(isset($trends['growth_rate']) && $trends['growth_rate'] > 20)
                                 <div class="list-group-item border-0 px-0">
                                     <i class="fas fa-rocket text-success me-2"></i>
-                                    <strong>Crescimento Acelerado:</strong> Considerar expansão de capacidade
+                                    <strong>{{ __('reports.comparison_specialized.rec_fast_growth_title') }}</strong> {{ __('reports.comparison_specialized.rec_fast_growth_body') }}
                                 </div>
                             @endif
                             
@@ -379,12 +378,12 @@
                                 @if($consistency < 5)
                                     <div class="list-group-item border-0 px-0">
                                         <i class="fas fa-check-circle text-success me-2"></i>
-                                        <strong>Performance Consistente:</strong> Manter estratégias atuais
+                                        <strong>{{ __('reports.comparison_specialized.rec_consistent_title') }}</strong> {{ __('reports.comparison_specialized.rec_consistent_body') }}
                                     </div>
                                 @else
                                     <div class="list-group-item border-0 px-0">
                                         <i class="fas fa-chart-line text-warning me-2"></i>
-                                        <strong>Performance Inconsistente:</strong> Padronizar processos
+                                        <strong>{{ __('reports.comparison_specialized.rec_inconsistent_title') }}</strong> {{ __('reports.comparison_specialized.rec_inconsistent_body') }}
                                     </div>
                                 @endif
                             @endif
@@ -399,10 +398,10 @@
         <div class="card">
             <div class="card-body text-center py-5">
                 <i class="fas fa-chart-bar fa-4x text-muted mb-4"></i>
-                <h4 class="text-muted">Nenhum Dado Disponível</h4>
-                <p class="text-muted">Configure os filtros para gerar análises comparativas.</p>
+                <h4 class="text-muted">{{ __('reports.comparison_specialized.empty_title') }}</h4>
+                <p class="text-muted">{{ __('reports.comparison_specialized.empty_body') }}</p>
                 <p class="small text-muted">
-                    Certifique-se de que existe dados no período selecionado ou ajuste o tipo de comparação.
+                    {{ __('reports.comparison_specialized.empty_hint') }}
                 </p>
             </div>
         </div>
@@ -438,7 +437,7 @@
                 labels: comparisons.map(c => c.period),
                 datasets: [
                     {
-                        label: 'Receita (MT)',
+                        label: '{{ __('reports.comparison_specialized.chart_revenue') }}',
                         data: comparisons.map(c => c.revenue),
                         borderColor: '#28a745',
                         backgroundColor: 'rgba(40, 167, 69, 0.1)',
@@ -447,7 +446,7 @@
                         yAxisID: 'y'
                     },
                     {
-                        label: 'Despesas (MT)',
+                        label: '{{ __('reports.comparison_specialized.chart_expenses') }}',
                         data: comparisons.map(c => c.expenses),
                         borderColor: '#dc3545',
                         backgroundColor: 'rgba(220, 53, 69, 0.1)',
@@ -456,7 +455,7 @@
                         yAxisID: 'y'
                     },
                     {
-                        label: 'Lucro (MT)',
+                        label: '{{ __('reports.comparison_specialized.chart_profit') }}',
                         data: comparisons.map(c => c.profit),
                         borderColor: '#007bff',
                         backgroundColor: 'rgba(0, 123, 255, 0.1)',
@@ -465,7 +464,7 @@
                         yAxisID: 'y'
                     },
                     {
-                        label: 'Margem (%)',
+                        label: '{{ __('reports.comparison_specialized.chart_margin') }}',
                         data: comparisons.map(c => c.margin),
                         borderColor: '#ffc107',
                         backgroundColor: 'rgba(255, 193, 7, 0.1)',
@@ -493,7 +492,7 @@
                         position: 'left',
                         title: {
                             display: true,
-                            text: 'Valores (MT)'
+                            text: '{{ __('reports.comparison_specialized.axis_values') }}'
                         }
                     },
                     y1: {
@@ -502,7 +501,7 @@
                         position: 'right',
                         title: {
                             display: true,
-                            text: 'Margem (%)'
+                            text: '{{ __('reports.comparison_specialized.chart_margin') }}'
                         },
                         grid: {
                             drawOnChartArea: false,
