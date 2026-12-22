@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Demonstrativo de Fluxo de Caixa')
-@section('page-title', 'Demonstrativo de Fluxo de Caixa')
+@section('title', __('reports.cash_flow.title'))
+@section('page-title', __('reports.cash_flow.title'))
 
 @php
     $theme = tenant_theme();
@@ -20,17 +20,17 @@
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl backdrop-blur-xl">
         <div>
             <h2 class="text-lg font-black font-heading text-white flex items-center gap-2">
-                <i class="fa-solid fa-money-bill-transfer text-sky-400"></i> Demonstrativo de Fluxo de Caixa Real
+                <i class="fa-solid fa-money-bill-transfer text-sky-400"></i> {{ __('reports.cash_flow.header') }}
             </h2>
-            <p class="text-xs text-slate-400 mt-0.5">Conciliação de entradas financeiras efetivas (vendas e recebimentos) contra saídas (despesas e pagamentos).</p>
+            <p class="text-xs text-slate-400 mt-0.5">{{ __('reports.cash_flow.subtitle') }}</p>
         </div>
 
         <div class="flex items-center gap-2">
-            <a href="{{ route('reports.index') }}" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition shadow-sm" title="Central de Relatórios">
-                <i class="fa-solid fa-arrow-left"></i> <span class="hidden sm:inline">Central de Relatórios</span>
+            <a href="{{ route('reports.index') }}" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition shadow-sm" title="{{ __('reports.common.reports_center') }}">
+                <i class="fa-solid fa-arrow-left"></i> <span class="hidden sm:inline">{{ __('reports.common.reports_center') }}</span>
             </a>
-            <button type="button" onclick="window.print()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl border border-slate-700 transition flex items-center gap-1.5 shadow-sm" title="Imprimir ou Exportar PDF">
-                <i class="fa-solid fa-print"></i> <span class="hidden sm:inline">Imprimir / PDF</span>
+            <button type="button" onclick="window.print()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl border border-slate-700 transition flex items-center gap-1.5 shadow-sm" title="{{ __('reports.common.print_title') }}">
+                <i class="fa-solid fa-print"></i> <span class="hidden sm:inline">{{ __('reports.common.print_pdf') }}</span>
             </button>
         </div>
     </div>
@@ -39,16 +39,16 @@
     <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl backdrop-blur-xl">
         <form method="GET" action="{{ route('reports.cash-flow') }}" class="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 gap-3 items-end">
             <div>
-                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Data Inicial</label>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">{{ __('reports.common.date_from') }}</label>
                 <input type="date" name="date_from" value="{{ $dateFrom }}" class="w-full px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-1 focus:ring-emerald-500 outline-none">
             </div>
             <div>
-                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Data Final</label>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">{{ __('reports.common.date_to') }}</label>
                 <input type="date" name="date_to" value="{{ $dateTo }}" class="w-full px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:ring-1 focus:ring-emerald-500 outline-none">
             </div>
             <div>
                 <button type="submit" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-filter"></i> <span>Atualizar Fluxo</span>
+                    <i class="fa-solid fa-filter"></i> <span>{{ __('reports.cash_flow.update_flow') }}</span>
                 </button>
             </div>
         </form>
@@ -58,28 +58,28 @@
     <div class="space-y-2">
         <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-400 flex items-center gap-1.5">
-                <i class="fa-solid fa-chart-pie text-slate-500"></i> Totais do Período
+                <i class="fa-solid fa-chart-pie text-slate-500"></i> {{ __('reports.cash_flow.period_totals') }}
             </span>
             <button @click="toggleMetrics()" type="button" class="text-xs font-bold text-slate-400 hover:text-white transition flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60">
                 <i class="fa-solid" :class="metricsCollapsed ? 'fa-eye' : 'fa-eye-slash'"></i>
-                <span x-text="metricsCollapsed ? 'Ver Métricas' : 'Ocultar Métricas'"></span>
+                <span x-text="metricsCollapsed ? '{{ __('reports.common.show_metrics') }}' : '{{ __('reports.common.hide_metrics') }}'"></span>
             </button>
         </div>
 
         <!-- 1-Line Compact Summary Bar (When Collapsed) -->
         <div x-show="metricsCollapsed" x-cloak class="bg-slate-900/90 border border-slate-800 rounded-2xl px-5 py-3 shadow-lg flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-2">
-                <span class="text-slate-400">Total Entradas:</span>
+                <span class="text-slate-400">{{ __('reports.cash_flow.total_inflows_label') }}</span>
                 <span class="font-black text-emerald-400 font-mono">+{{ number_format($totalInflows, 2, ',', '.') }} MT</span>
             </div>
             <div class="hidden sm:block text-slate-700">|</div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-400">Total Saídas:</span>
+                <span class="text-slate-400">{{ __('reports.cash_flow.total_outflows_label') }}</span>
                 <span class="font-black text-rose-400 font-mono">-{{ number_format($totalOutflows, 2, ',', '.') }} MT</span>
             </div>
             <div class="hidden sm:block text-slate-700">|</div>
             <div class="flex items-center gap-2">
-                <span class="text-slate-400">Fluxo Líquido:</span>
+                <span class="text-slate-400">{{ __('reports.cash_flow.net_flow_label') }}</span>
                 <span class="font-black font-mono {{ $netCashFlow >= 0 ? 'text-teal-400' : 'text-rose-400' }}">{{ number_format($netCashFlow, 2, ',', '.') }} MT</span>
             </div>
         </div>
@@ -90,7 +90,7 @@
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl relative overflow-hidden group">
                 <div class="w-1.5 h-full absolute left-0 top-0 bg-emerald-500"></div>
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total de Entradas</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('reports.cash_flow.total_inflows') }}</span>
                     <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-lg">
                         <i class="fa-solid fa-arrow-down-left"></i>
                     </div>
@@ -99,7 +99,7 @@
                     <div class="text-3xl font-black font-heading text-emerald-400 font-mono">
                         {{ number_format($totalInflows, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
                     </div>
-                    <div class="text-xs text-slate-500 mt-1">vendas e recebimentos confirmados</div>
+                    <div class="text-xs text-slate-500 mt-1">{{ __('reports.cash_flow.confirmed_sales') }}</div>
                 </div>
             </div>
 
@@ -107,7 +107,7 @@
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl relative overflow-hidden group">
                 <div class="w-1.5 h-full absolute left-0 top-0 bg-rose-500"></div>
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total de Saídas</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('reports.cash_flow.total_outflows') }}</span>
                     <div class="w-10 h-10 rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center text-lg">
                         <i class="fa-solid fa-arrow-up-right"></i>
                     </div>
@@ -116,7 +116,7 @@
                     <div class="text-3xl font-black font-heading text-rose-400 font-mono">
                         {{ number_format($totalOutflows, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
                     </div>
-                    <div class="text-xs text-slate-500 mt-1">despesas e pagamentos operacionais</div>
+                    <div class="text-xs text-slate-500 mt-1">{{ __('reports.cash_flow.operational_expenses') }}</div>
                 </div>
             </div>
 
@@ -124,7 +124,7 @@
             <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl relative overflow-hidden group">
                 <div class="w-1.5 h-full absolute left-0 top-0 bg-sky-500"></div>
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Fluxo Líquido de Caixa</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">{{ __('reports.cash_flow.net_cash_flow') }}</span>
                     <div class="w-10 h-10 rounded-2xl bg-sky-500/10 text-sky-400 flex items-center justify-center text-lg">
                         <i class="fa-solid fa-scale-balanced"></i>
                     </div>
@@ -133,7 +133,7 @@
                     <div class="text-3xl font-black font-heading {{ $netCashFlow >= 0 ? 'text-emerald-400' : 'text-rose-400' }} font-mono">
                         {{ number_format($netCashFlow, 2, ',', '.') }} <span class="text-xs text-slate-400 font-normal">MT</span>
                     </div>
-                    <div class="text-xs text-slate-500 mt-1">saldo líquido do período</div>
+                    <div class="text-xs text-slate-500 mt-1">{{ __('reports.cash_flow.period_net_balance') }}</div>
                 </div>
             </div>
         </div>
@@ -146,8 +146,8 @@
         <div class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl">
             <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
                 <div>
-                    <h3 class="text-sm font-black font-heading text-white">Evolução do Fluxo de Caixa Diário</h3>
-                    <p class="text-xs text-slate-400">Comparativo de entradas vs saídas ao longo do período</p>
+                    <h3 class="text-sm font-black font-heading text-white">{{ __('reports.cash_flow.chart_evolution') }}</h3>
+                    <p class="text-xs text-slate-400">{{ __('reports.cash_flow.chart_evolution_sub') }}</p>
                 </div>
             </div>
             <div class="h-64 sm:h-72 w-full">
@@ -159,14 +159,14 @@
         <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
-                    <h3 class="text-sm font-black font-heading text-white">Meios de Recebimento</h3>
+                    <h3 class="text-sm font-black font-heading text-white">{{ __('reports.cash_flow.payment_means') }}</h3>
                 </div>
                 <div class="h-52 w-full relative flex items-center justify-center">
                     <canvas id="cashInflowsDoughnutChart"></canvas>
                 </div>
             </div>
             <div class="pt-3 border-t border-slate-800 text-[11px] text-slate-400 text-center">
-                Distribuição de entradas por canais de pagamento
+                {{ __('reports.cash_flow.inflows_distribution') }}
             </div>
         </div>
 
@@ -179,7 +179,7 @@
         <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                 <h3 class="text-sm font-black text-white font-heading flex items-center gap-2">
-                    <i class="fa-solid fa-wallet text-emerald-400"></i> Entradas por Canal de Pagamento
+                    <i class="fa-solid fa-wallet text-emerald-400"></i> {{ __('reports.cash_flow.inflows_by_channel') }}
                 </h3>
             </div>
             <div class="space-y-3">
@@ -189,7 +189,7 @@
                         <span class="font-mono font-black text-emerald-400">{{ number_format($amount, 2, ',', '.') }} MT</span>
                     </div>
                 @empty
-                    <p class="text-xs text-slate-500 text-center py-4">Nenhuma entrada registada no período.</p>
+                    <p class="text-xs text-slate-500 text-center py-4">{{ __('reports.cash_flow.no_inflows') }}</p>
                 @endforelse
             </div>
         </div>
@@ -198,7 +198,7 @@
         <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                 <h3 class="text-sm font-black text-white font-heading flex items-center gap-2">
-                    <i class="fa-solid fa-receipt text-rose-400"></i> Saídas por Categoria / Tipo
+                    <i class="fa-solid fa-receipt text-rose-400"></i> {{ __('reports.cash_flow.outflows_by_category') }}
                 </h3>
             </div>
             <div class="space-y-3">
@@ -208,7 +208,7 @@
                         <span class="font-mono font-black text-rose-400">-{{ number_format($amount, 2, ',', '.') }} MT</span>
                     </div>
                 @empty
-                    <p class="text-xs text-slate-500 text-center py-4">Nenhuma saída registada no período.</p>
+                    <p class="text-xs text-slate-500 text-center py-4">{{ __('reports.cash_flow.no_outflows') }}</p>
                 @endforelse
             </div>
         </div>
@@ -233,13 +233,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 labels: dailyData.map(d => d.date),
                 datasets: [
                     {
-                        label: 'Entradas (MT)',
+                        label: '{{ __('reports.cash_flow.chart_inflows') }}',
                         data: dailyData.map(d => d.inflow),
                         backgroundColor: 'rgba(16, 185, 129, 0.8)',
                         borderRadius: 6
                     },
                     {
-                        label: 'Saídas (MT)',
+                        label: '{{ __('reports.cash_flow.chart_outflows') }}',
                         data: dailyData.map(d => d.outflow),
                         backgroundColor: 'rgba(244, 63, 94, 0.8)',
                         borderRadius: 6
@@ -277,7 +277,7 @@ document.addEventListener('DOMContentLoaded', function () {
         new Chart(doughnutCtx, {
             type: 'doughnut',
             data: {
-                labels: labels.length > 0 ? labels : ['Sem Dados'],
+                labels: labels.length > 0 ? labels : ['{{ __('reports.cash_flow.no_data') }}'],
                 datasets: [{
                     data: values.length > 0 ? values : [1],
                     backgroundColor: [
