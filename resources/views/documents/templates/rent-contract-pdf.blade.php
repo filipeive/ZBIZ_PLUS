@@ -1,8 +1,9 @@
+@php(app()->setLocale(tenant_document_locale($tenant)))
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
-    <title>Contrato de Arrendamento Comercial</title>
+    <title>{{ __('rent_contract.doc_title') }}</title>
     <style>
         body { font-family: DejaVu Sans, sans-serif; color: #111; font-size: 12px; line-height: 1.55; }
         .container { padding: 24px 28px; }
@@ -23,44 +24,44 @@
 </head>
 <body>
     <div class="container">
-        <h1>CONTRATO DE ARRENDAMENTO COMERCIAL</h1>
-        <p class="muted" style="text-align:center;">com Acordo de Reabilitação do Estabelecimento</p>
+        <h1>{{ __('rent_contract.h1') }}</h1>
+        <p class="muted" style="text-align:center;">{{ __('rent_contract.subtitle') }}</p>
 
         <table class="parties">
             <tr>
                 <td>
-                    <h2>Arrendador</h2>
-                    <p><strong>Nome:</strong> {{ $contract['landlord_name'] }}</p>
-                    <p><strong>Estado Civil:</strong> {{ $contract['landlord_marital_status'] }}</p>
-                    <p><strong>Documento:</strong> {{ $contract['landlord_document'] }}</p>
-                    <p><strong>Morada:</strong> {{ $contract['landlord_address'] }}</p>
+                    <h2>{{ __('rent_contract.party_landlord') }}</h2>
+                    <p><strong>{{ __('rent_contract.label_name') }}</strong> {{ $contract['landlord_name'] }}</p>
+                    <p><strong>{{ __('rent_contract.label_marital') }}</strong> {{ $contract['landlord_marital_status'] }}</p>
+                    <p><strong>{{ __('rent_contract.label_document') }}</strong> {{ $contract['landlord_document'] }}</p>
+                    <p><strong>{{ __('rent_contract.label_address') }}</strong> {{ $contract['landlord_address'] }}</p>
                 </td>
                 <td>
-                    <h2>Arrendatário</h2>
-                    <p><strong>Nome:</strong> {{ $contract['tenant_name'] }}</p>
-                    <p><strong>Estado Civil:</strong> {{ $contract['tenant_marital_status'] }}</p>
-                    <p><strong>Documento:</strong> {{ $contract['tenant_document'] }}</p>
-                    <p><strong>Morada:</strong> {{ $contract['tenant_address'] }}</p>
+                    <h2>{{ __('rent_contract.party_tenant') }}</h2>
+                    <p><strong>{{ __('rent_contract.label_name') }}</strong> {{ $contract['tenant_name'] }}</p>
+                    <p><strong>{{ __('rent_contract.label_marital') }}</strong> {{ $contract['tenant_marital_status'] }}</p>
+                    <p><strong>{{ __('rent_contract.label_document') }}</strong> {{ $contract['tenant_document'] }}</p>
+                    <p><strong>{{ __('rent_contract.label_address') }}</strong> {{ $contract['tenant_address'] }}</p>
                 </td>
             </tr>
         </table>
 
         <div class="section">
-            <p><strong>Cláusula 1. Objecto.</strong> O presente contrato tem por objecto o arrendamento do estabelecimento comercial localizado em <strong>{{ $contract['property_location'] }}</strong>, destinado ao exercício da actividade de <strong>{{ $contract['business_activity'] }}</strong>.</p>
-            <p><strong>Cláusula 2. Prazo.</strong> O arrendamento tem prazo <strong>{{ $contract['contract_term'] }}</strong>, com início em <strong>{{ \Carbon\Carbon::parse($contract['contract_start_date'])->format('d/m/Y') }}</strong>, podendo ser renovado por acordo entre as partes.</p>
-            <p><strong>Cláusula 3. Renda.</strong> A renda mensal acordada é de <strong>MT {{ number_format((float) $contract['monthly_rent'], 2, ',', '.') }}</strong>, pagável até ao dia <strong>{{ $contract['payment_day'] }}</strong> de cada mês, através de <strong>{{ $contract['payment_methods'] }}</strong>.</p>
-            <p><strong>Cláusula 4. Aviso prévio.</strong> Em caso de rescisão ou necessidade de saída, deverá existir aviso prévio mínimo de <strong>{{ $contract['prior_notice_days'] }}</strong> dias.</p>
+            <p><strong>{{ __('rent_contract.clause1_label') }}</strong> {{ __('rent_contract.clause1_a') }} <strong>{{ $contract['property_location'] }}</strong>{{ __('rent_contract.clause1_b') }} <strong>{{ $contract['business_activity'] }}</strong>.</p>
+            <p><strong>{{ __('rent_contract.clause2_label') }}</strong> {{ __('rent_contract.clause2_a') }} <strong>{{ $contract['contract_term'] }}</strong>{{ __('rent_contract.clause2_b') }} <strong>{{ \Carbon\Carbon::parse($contract['contract_start_date'])->format('d/m/Y') }}</strong>{{ __('rent_contract.clause2_c') }}</p>
+            <p><strong>{{ __('rent_contract.clause3_label') }}</strong> {{ __('rent_contract.clause3_a') }} <strong>MT {{ number_format((float) $contract['monthly_rent'], 2, ',', '.') }}</strong>{{ __('rent_contract.clause3_b') }} <strong>{{ $contract['payment_day'] }}</strong> {{ __('rent_contract.clause3_c') }} <strong>{{ $contract['payment_methods'] }}</strong>.</p>
+            <p><strong>{{ __('rent_contract.clause4_label') }}</strong> {{ __('rent_contract.clause4_a') }} <strong>{{ $contract['prior_notice_days'] }}</strong> {{ __('rent_contract.clause4_b') }}</p>
         </div>
 
         <div class="section">
-            <h2>Reabilitação do Estabelecimento</h2>
-            <p>As partes reconhecem que o espaço necessitou de reabilitação prévia ao arrendamento. O investimento será recuperado por dedução mensal conforme descrito abaixo.</p>
+            <h2>{{ __('rent_contract.rehab_heading') }}</h2>
+            <p>{{ __('rent_contract.rehab_intro') }}</p>
 
             <table class="table">
                 <thead>
                     <tr>
-                        <th style="width: 70%;">Área de Trabalho</th>
-                        <th style="width: 30%;">Valor (MT)</th>
+                        <th style="width: 70%;">{{ __('rent_contract.rehab_col_area') }}</th>
+                        <th style="width: 30%;">{{ __('rent_contract.rehab_col_value') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -71,35 +72,35 @@
                         </tr>
                     @endforeach
                     <tr>
-                        <td><strong>Total do Investimento</strong></td>
+                        <td><strong>{{ __('rent_contract.rehab_total_label') }}</strong></td>
                         <td><strong>MT {{ number_format((float) $contract['rehab_total_investment'], 2, ',', '.') }}</strong></td>
                     </tr>
                 </tbody>
             </table>
 
-            <p><strong>Mecanismo de dedução:</strong> durante o período de abatimento, o arrendatário paga <strong>MT {{ number_format((float) $contract['rent_paid_amount'], 2, ',', '.') }}</strong> por mês, enquanto <strong>MT {{ number_format((float) $contract['rehab_monthly_deduction'], 2, ',', '.') }}</strong> são deduzidos ao saldo da reabilitação, por cerca de <strong>{{ $contract['rehab_estimated_months'] }}</strong> meses.</p>
+            <p><strong>{{ __('rent_contract.mech_label') }}</strong> {{ __('rent_contract.mech_a') }} <strong>MT {{ number_format((float) $contract['rent_paid_amount'], 2, ',', '.') }}</strong> {{ __('rent_contract.mech_b') }} <strong>MT {{ number_format((float) $contract['rehab_monthly_deduction'], 2, ',', '.') }}</strong> {{ __('rent_contract.mech_c') }} <strong>{{ $contract['rehab_estimated_months'] }}</strong> {{ __('rent_contract.mech_d') }}</p>
         </div>
 
         @if(!empty($contract['special_clauses']))
             <div class="section">
-                <h2>Cláusulas Complementares</h2>
+                <h2>{{ __('rent_contract.special_heading') }}</h2>
                 <p>{{ $contract['special_clauses'] }}</p>
             </div>
         @endif
 
         <div class="section">
-            <p>Feito em duas vias de igual teor e valor, ficando um exemplar com cada uma das partes.</p>
-            <p><strong>Local:</strong> {{ $contract['issue_location'] }} &nbsp;&nbsp;&nbsp; <strong>Data:</strong> ____ / ____ / ______</p>
+            <p>{{ __('rent_contract.closing_copies') }}</p>
+            <p><strong>{{ __('rent_contract.label_place') }}</strong> {{ $contract['issue_location'] }} &nbsp;&nbsp;&nbsp; <strong>{{ __('rent_contract.label_date') }}</strong> ____ / ____ / ______</p>
         </div>
 
         <table class="signature-grid">
             <tr>
                 <td>
-                    <div class="signature-line">O ARRENDADOR</div>
+                    <div class="signature-line">{{ __('rent_contract.sign_landlord') }}</div>
                     <div class="small">{{ $contract['landlord_name'] }}</div>
                 </td>
                 <td>
-                    <div class="signature-line">O ARRENDATÁRIO</div>
+                    <div class="signature-line">{{ __('rent_contract.sign_tenant') }}</div>
                     <div class="small">{{ $contract['tenant_name'] }}</div>
                 </td>
             </tr>
@@ -108,10 +109,10 @@
         <table class="signature-grid">
             <tr>
                 <td>
-                    <div class="signature-line">TESTEMUNHA 1</div>
+                    <div class="signature-line">{{ __('rent_contract.witness1') }}</div>
                 </td>
                 <td>
-                    <div class="signature-line">TESTEMUNHA 2</div>
+                    <div class="signature-line">{{ __('rent_contract.witness2') }}</div>
                 </td>
             </tr>
         </table>
