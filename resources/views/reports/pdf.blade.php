@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Relatório PDF</title>
+    <title>{{ __('reports.export.doc_title') }}</title>
     <style>
         body { font-family: Arial, sans-serif; font-size: 12px; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 20px;}
@@ -12,21 +12,21 @@
     </style>
 </head>
 <body>
-    <h2>Relatório de {{ ucfirst($reportType) }}</h2>
-    <p>Período: {{ $dateFrom }} a {{ $dateTo }}</p>
-    <p>Total de Vendas: {{ $totalSales }}</p>
-    <p>Total Receita: {{ number_format($totalRevenue, 2, ',', '.') }}</p>
-    <p>Total Despesas: {{ number_format($totalExpenses, 2, ',', '.') }}</p>
+    <h2>{{ __('reports.export.report_of') }} {{ ucfirst($reportType) }}</h2>
+    <p>{{ __('reports.export.period') }}: {{ $dateFrom }} {{ __('reports.export.date_range_sep') }} {{ $dateTo }}</p>
+    <p>{{ __('reports.export.total_sales') }}: {{ $totalSales }}</p>
+    <p>{{ __('reports.export.total_revenue') }}: {{ number_format($totalRevenue, 2, ',', '.') }}</p>
+    <p>{{ __('reports.export.total_expenses') }}: {{ number_format($totalExpenses, 2, ',', '.') }}</p>
 
     @if($sales->count())
-        <h3>Vendas</h3>
+        <h3>{{ __('reports.common.sales') }}</h3>
         <table>
             <thead>
                 <tr>
-                    <th>Data</th>
-                    <th>Cliente</th>
-                    <th>Valor</th>
-                    <th>Produtos</th>
+                    <th>{{ __('reports.common.date') }}</th>
+                    <th>{{ __('reports.common.customer') }}</th>
+                    <th>{{ __('reports.common.amount') }}</th>
+                    <th>{{ __('reports.common.products') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -47,14 +47,14 @@
     @endif
 
     @if($expenses->count())
-        <h3>Despesas</h3>
+        <h3>{{ __('reports.common.expenses') }}</h3>
         <table>
             <thead>
                 <tr>
-                    <th>Data</th>
-                    <th>Descrição</th>
-                    <th>Valor</th>
-                    <th>Usuário</th>
+                    <th>{{ __('reports.common.date') }}</th>
+                    <th>{{ __('reports.common.description') }}</th>
+                    <th>{{ __('reports.common.amount') }}</th>
+                    <th>{{ __('reports.common.user') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -71,15 +71,15 @@
     @endif
 
     @if($products->count())
-        <h3>Produtos</h3>
+        <h3>{{ __('reports.common.products') }}</h3>
         <table>
             <thead>
                 <tr>
-                    <th>Produto</th>
-                    <th>Categoria</th>
-                    <th>Preço Venda</th>
-                    <th>Estoque</th>
-                    <th>Status</th>
+                    <th>{{ __('reports.common.product') }}</th>
+                    <th>{{ __('reports.common.category') }}</th>
+                    <th>{{ __('reports.common.sale_price') }}</th>
+                    <th>{{ __('reports.common.stock') }}</th>
+                    <th>{{ __('reports.common.status') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -89,7 +89,7 @@
                         <td>{{ $product->category->name ?? '-' }}</td>
                         <td>{{ number_format($product->selling_price, 2, ',', '.') }}</td>
                         <td>{{ $product->stock_quantity }}</td>
-                        <td>{{ $product->is_active ? 'Ativo' : 'Inativo' }}</td>
+                        <td>{{ $product->is_active ? __('reports.common.active') : __('reports.common.inactive') }}</td>
                     </tr>
                 @endforeach
             </tbody>
