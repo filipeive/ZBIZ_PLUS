@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Insights do Negócio')
-@section('page-title', 'Business Intelligence')
+@section('title', __('reports.business_insights.title'))
+@section('page-title', __('reports.business_insights.page_title'))
 @section('title-icon', 'fa-lightbulb')
 
 @section('breadcrumbs')
-    <li class="breadcrumb-item"><a href="{{ route('reports.index') }}" class="hover:text-emerald-600">Relatórios</a></li>
-    <li class="breadcrumb-item active">Insights do Negócio</li>
+    <li class="breadcrumb-item"><a href="{{ route('reports.index') }}" class="hover:text-emerald-600">{{ __('reports.common.reports') }}</a></li>
+    <li class="breadcrumb-item active">{{ __('reports.business_insights.title') }}</li>
 @endsection
 
 @section('content')
@@ -19,16 +19,16 @@
                 <i class="fa-solid fa-lightbulb"></i>
             </div>
             <div>
-                <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Business Intelligence & Insights</h1>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Alertas automáticos, métricas avançadas e recomendações estratégicas para o seu negócio</p>
+                <h1 class="text-xl font-bold text-slate-900 dark:text-white tracking-tight">{{ __('reports.business_insights.header') }}</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ __('reports.business_insights.subtitle') }}</p>
             </div>
         </div>
         <div class="flex items-center gap-3">
             <a href="{{ route('reports.index') }}" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs transition flex items-center gap-2 border border-slate-200 dark:border-slate-700">
-                <i class="fa-solid fa-arrow-left"></i> Voltar
+                <i class="fa-solid fa-arrow-left"></i> {{ __('reports.common.back') }}
             </a>
             <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center gap-2">
-                <i class="fa-solid fa-print"></i> Imprimir Relatório
+                <i class="fa-solid fa-print"></i> {{ __('reports.business_insights.print_report') }}
             </button>
         </div>
     </div>
@@ -38,19 +38,19 @@
         <form method="GET" action="{{ route('reports.business-insights') }}" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
             <div>
                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    <i class="fa-solid fa-calendar text-slate-400 me-1"></i> Data Inicial
+                    <i class="fa-solid fa-calendar text-slate-400 me-1"></i> {{ __('reports.common.date_from') }}
                 </label>
                 <input type="date" name="date_from" value="{{ $dateFrom }}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    <i class="fa-solid fa-calendar text-slate-400 me-1"></i> Data Final
+                    <i class="fa-solid fa-calendar text-slate-400 me-1"></i> {{ __('reports.common.date_to') }}
                 </label>
                 <input type="date" name="date_to" value="{{ $dateTo }}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none">
             </div>
             <div>
                 <button type="submit" class="w-full px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-magnifying-glass"></i> Atualizar Análise
+                    <i class="fa-solid fa-magnifying-glass"></i> {{ __('reports.business_insights.update_analysis') }}
                 </button>
             </div>
         </form>
@@ -61,7 +61,7 @@
     <div class="bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-900/50 rounded-3xl p-6 shadow-sm">
         <div class="flex items-center gap-2 mb-4">
             <i class="fa-solid fa-triangle-exclamation text-amber-500 text-lg"></i>
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Alertas que Requerem Atenção ({{ count($alerts) }})</h2>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">{{ __('reports.business_insights.alerts_title', ['count' => count($alerts)]) }}</h2>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             @foreach($alerts as $alert)
@@ -87,7 +87,7 @@
     <div class="bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-900/50 rounded-3xl p-6 shadow-sm">
         <div class="flex items-center gap-2 mb-4">
             <i class="fa-solid fa-chart-line text-emerald-500 text-lg"></i>
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Insights Positivos ({{ count($insights) }})</h2>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">{{ __('reports.business_insights.positive_insights', ['count' => count($insights)]) }}</h2>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             @foreach($insights as $insight)
@@ -118,9 +118,9 @@
             <h3 class="text-2xl font-black {{ $metrics['grossMargin'] >= 30 ? 'text-emerald-600 dark:text-emerald-400' : ($metrics['grossMargin'] >= 15 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400') }}">
                 {{ number_format($metrics['grossMargin'], 1) }}%
             </h3>
-            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">Margem Bruta</p>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">{{ __('reports.business_insights.gross_margin') }}</p>
             <span class="mt-2 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $metrics['grossMargin'] >= 30 ? 'bg-emerald-500/10 text-emerald-600' : ($metrics['grossMargin'] >= 15 ? 'bg-amber-500/10 text-amber-600' : 'bg-rose-500/10 text-rose-600') }}">
-                {{ $metrics['grossMargin'] >= 30 ? 'Excelente' : ($metrics['grossMargin'] >= 15 ? 'Bom' : 'Atenção') }}
+                {{ $metrics['grossMargin'] >= 30 ? __('reports.business_insights.excellent') : ($metrics['grossMargin'] >= 15 ? __('reports.business_insights.good') : __('reports.business_insights.attention')) }}
             </span>
         </div>
 
@@ -132,9 +132,9 @@
             <h3 class="text-2xl font-black {{ $metrics['netMargin'] >= 15 ? 'text-emerald-600 dark:text-emerald-400' : ($metrics['netMargin'] >= 5 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400') }}">
                 {{ number_format($metrics['netMargin'], 1) }}%
             </h3>
-            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">Margem Líquida</p>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">{{ __('reports.business_insights.net_margin') }}</p>
             <span class="mt-2 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $metrics['netMargin'] >= 15 ? 'bg-emerald-500/10 text-emerald-600' : ($metrics['netMargin'] >= 5 ? 'bg-amber-500/10 text-amber-600' : 'bg-rose-500/10 text-rose-600') }}">
-                {{ $metrics['netMargin'] >= 15 ? 'Excelente' : ($metrics['netMargin'] >= 5 ? 'Bom' : 'Crítico') }}
+                {{ $metrics['netMargin'] >= 15 ? __('reports.business_insights.excellent') : ($metrics['netMargin'] >= 5 ? __('reports.business_insights.good') : __('reports.business_insights.critical')) }}
             </span>
         </div>
 
@@ -146,9 +146,9 @@
             <h3 class="text-2xl font-black {{ $metrics['revenueGrowth'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                 {{ $metrics['revenueGrowth'] >= 0 ? '+' : '' }}{{ number_format($metrics['revenueGrowth'], 1) }}%
             </h3>
-            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">Crescimento de Receita</p>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">{{ __('reports.business_insights.revenue_growth') }}</p>
             <span class="mt-2 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $metrics['revenueGrowth'] >= 10 ? 'bg-emerald-500/10 text-emerald-600' : ($metrics['revenueGrowth'] >= 0 ? 'bg-amber-500/10 text-amber-600' : 'bg-rose-500/10 text-rose-600') }}">
-                {{ $metrics['revenueGrowth'] >= 10 ? 'Acelerado' : ($metrics['revenueGrowth'] >= 0 ? 'Estável' : 'Declínio') }}
+                {{ $metrics['revenueGrowth'] >= 10 ? __('reports.business_insights.accelerated') : ($metrics['revenueGrowth'] >= 0 ? __('reports.business_insights.stable') : __('reports.business_insights.decline')) }}
             </span>
         </div>
 
@@ -160,9 +160,9 @@
             <h3 class="text-2xl font-black {{ $metrics['averageTicket'] >= 200 ? 'text-emerald-600 dark:text-emerald-400' : ($metrics['averageTicket'] >= 100 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400') }}">
                 {{ number_format($metrics['averageTicket'], 0) }} MT
             </h3>
-            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">Ticket Médio por Venda</p>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">{{ __('reports.business_insights.avg_ticket') }}</p>
             <span class="mt-2 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $metrics['averageTicket'] >= 200 ? 'bg-emerald-500/10 text-emerald-600' : ($metrics['averageTicket'] >= 100 ? 'bg-amber-500/10 text-amber-600' : 'bg-rose-500/10 text-rose-600') }}">
-                {{ $metrics['averageTicket'] >= 200 ? 'Alto' : ($metrics['averageTicket'] >= 100 ? 'Médio' : 'Baixo') }}
+                {{ $metrics['averageTicket'] >= 200 ? __('reports.business_insights.high') : ($metrics['averageTicket'] >= 100 ? __('reports.business_insights.medium') : __('reports.business_insights.low')) }}
             </span>
         </div>
     </div>
@@ -172,7 +172,7 @@
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm space-y-4">
         <div class="flex items-center gap-2">
             <i class="fa-solid fa-clipboard-list text-sky-500 text-lg"></i>
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Recomendações Estratégicas ({{ count($recommendations) }})</h2>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">{{ __('reports.business_insights.recommendations_title', ['count' => count($recommendations)]) }}</h2>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             @foreach($recommendations as $recommendation)
@@ -185,7 +185,7 @@
                     </div>
                     <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-3">{{ $recommendation['description'] }}</p>
                     <div class="pt-3 border-t border-slate-200 dark:border-slate-800/80">
-                        <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-0.5">Ação Sugerida:</span>
+                        <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-0.5">{{ __('reports.business_insights.suggested_action') }}</span>
                         <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">{{ $recommendation['action'] }}</p>
                     </div>
                 </div>
@@ -199,7 +199,7 @@
         <!-- Radar Chart -->
         <div class="lg:col-span-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
             <h2 class="text-base font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-                <i class="fa-solid fa-chart-pie text-emerald-500"></i> Análise de Performance Financeira
+                <i class="fa-solid fa-chart-pie text-emerald-500"></i> {{ __('reports.business_insights.performance_analysis') }}
             </h2>
             <div class="relative h-72 w-full">
                 <canvas id="performanceChart"></canvas>
@@ -209,7 +209,7 @@
         <!-- Health Gauge -->
         <div class="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col justify-between">
             <h2 class="text-base font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                <i class="fa-solid fa-heart-pulse text-rose-500"></i> Saúde do Negócio
+                <i class="fa-solid fa-heart-pulse text-rose-500"></i> {{ __('reports.business_insights.business_health') }}
             </h2>
 
             @php
@@ -225,15 +225,15 @@
                 $healthPercentage = ($healthScore / $totalChecks) * 100;
                 
                 if($healthPercentage >= 80) {
-                    $healthStatus = 'Excelente';
+                    $healthStatus = __('reports.business_insights.excellent');
                     $healthColorClass = 'text-emerald-600 dark:text-emerald-400';
                     $healthBadge = 'bg-emerald-500/10 text-emerald-600';
                 } elseif($healthPercentage >= 60) {
-                    $healthStatus = 'Bom';
+                    $healthStatus = __('reports.business_insights.good');
                     $healthColorClass = 'text-amber-600 dark:text-amber-400';
                     $healthBadge = 'bg-amber-500/10 text-amber-600';
                 } else {
-                    $healthStatus = 'Atenção Necessária';
+                    $healthStatus = __('reports.business_insights.attention_needed');
                     $healthColorClass = 'text-rose-600 dark:text-rose-400';
                     $healthBadge = 'bg-rose-500/10 text-rose-600';
                 }
@@ -244,7 +244,7 @@
                     <canvas id="healthGauge" width="140" height="140"></canvas>
                     <div class="absolute inset-0 flex flex-col items-center justify-center">
                         <span class="text-2xl font-black {{ $healthColorClass }}">{{ round($healthPercentage) }}%</span>
-                        <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Índice</span>
+                        <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{{ __('reports.business_insights.index_label') }}</span>
                     </div>
                 </div>
                 <h3 class="text-base font-bold mt-2 {{ $healthColorClass }}">{{ $healthStatus }}</h3>
@@ -252,27 +252,27 @@
 
             <div class="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
                 <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
-                    <span>Margem Bruta ≥ 20%</span>
+                    <span>{{ __('reports.business_insights.check_gross_margin') }}</span>
                     <i class="fa-solid fa-{{ $metrics['grossMargin'] >= 20 ? 'circle-check text-emerald-500' : 'circle-xmark text-rose-500' }}"></i>
                 </div>
                 <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
-                    <span>Margem Líquida ≥ 5%</span>
+                    <span>{{ __('reports.business_insights.check_net_margin') }}</span>
                     <i class="fa-solid fa-{{ $metrics['netMargin'] >= 5 ? 'circle-check text-emerald-500' : 'circle-xmark text-rose-500' }}"></i>
                 </div>
                 <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
-                    <span>Crescimento Positivo</span>
+                    <span>{{ __('reports.business_insights.check_growth') }}</span>
                     <i class="fa-solid fa-{{ $metrics['revenueGrowth'] >= 0 ? 'circle-check text-emerald-500' : 'circle-xmark text-rose-500' }}"></i>
                 </div>
                 <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
-                    <span>Ticket Médio ≥ 100 MT</span>
+                    <span>{{ __('reports.business_insights.check_ticket') }}</span>
                     <i class="fa-solid fa-{{ $metrics['averageTicket'] >= 100 ? 'circle-check text-emerald-500' : 'circle-xmark text-rose-500' }}"></i>
                 </div>
                 <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
-                    <span>Lucro Líquido Positivo</span>
+                    <span>{{ __('reports.business_insights.check_profit') }}</span>
                     <i class="fa-solid fa-{{ $metrics['netProfit'] > 0 ? 'circle-check text-emerald-500' : 'circle-xmark text-rose-500' }}"></i>
                 </div>
                 <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
-                    <span>Sem Alertas Críticos</span>
+                    <span>{{ __('reports.business_insights.check_no_alerts') }}</span>
                     <i class="fa-solid fa-{{ count($alerts) == 0 ? 'circle-check text-emerald-500' : 'circle-xmark text-rose-500' }}"></i>
                 </div>
             </div>
@@ -284,10 +284,10 @@
         <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 mb-4">
             <div>
                 <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <i class="fa-solid fa-clipboard-check text-emerald-500"></i> Resumo Executivo do Período
+                    <i class="fa-solid fa-clipboard-check text-emerald-500"></i> {{ __('reports.business_insights.executive_summary') }}
                 </h2>
                 <p class="text-xs text-slate-400 mt-0.5">
-                    Análise referente ao período de {{ \Carbon\Carbon::parse($dateFrom)->format('d/m/Y') }} até {{ \Carbon\Carbon::parse($dateTo)->format('d/m/Y') }}
+                    {{ __('reports.business_insights.period_analysis_prefix') }} {{ \Carbon\Carbon::parse($dateFrom)->format('d/m/Y') }} {{ __('reports.business_insights.date_between') }} {{ \Carbon\Carbon::parse($dateTo)->format('d/m/Y') }}
                 </p>
             </div>
             <span class="px-3 py-1 rounded-full text-xs font-bold {{ $healthBadge }}">
@@ -297,43 +297,43 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lg:col-span-2 space-y-3 text-xs text-slate-700 dark:text-slate-300">
-                <h3 class="font-bold text-sm text-slate-900 dark:text-white">Principais Descobertas:</h3>
+                <h3 class="font-bold text-sm text-slate-900 dark:text-white">{{ __('reports.business_insights.key_findings') }}</h3>
                 <ul class="space-y-2">
                     @if($metrics['netProfit'] > 0)
                         <li class="flex items-center gap-2">
                             <i class="fa-solid fa-circle-check text-emerald-500 text-sm"></i>
-                            <span>O negócio gerou um lucro líquido positivo de <strong>{{ number_format($metrics['netProfit'], 2, ',', '.') }} MT</strong> no período.</span>
+                            <span>{{ __('reports.business_insights.profit_prefix') }} <strong>{{ number_format($metrics['netProfit'], 2, ',', '.') }} MT</strong> {{ __('reports.business_insights.period_suffix') }}</span>
                         </li>
                     @else
                         <li class="flex items-center gap-2">
                             <i class="fa-solid fa-triangle-exclamation text-rose-500 text-sm"></i>
-                            <span>O negócio registou um prejuízo de <strong>{{ number_format(abs($metrics['netProfit']), 2, ',', '.') }} MT</strong> no período.</span>
+                            <span>{{ __('reports.business_insights.loss_prefix') }} <strong>{{ number_format(abs($metrics['netProfit']), 2, ',', '.') }} MT</strong> {{ __('reports.business_insights.period_suffix') }}</span>
                         </li>
                     @endif
 
                     <li class="flex items-center gap-2">
                         <i class="fa-solid fa-chart-pie text-sky-500 text-sm"></i>
-                        <span>Margem bruta de <strong>{{ number_format($metrics['grossMargin'], 1) }}%</strong> {{ $metrics['grossMargin'] >= 30 ? '(excelente rentabilidade)' : ($metrics['grossMargin'] >= 15 ? '(rentabilidade adequada)' : '(rentabilidade reduzida)') }}.</span>
+                        <span>{{ __('reports.business_insights.gross_margin_prefix') }} <strong>{{ number_format($metrics['grossMargin'], 1) }}%</strong> {{ $metrics['grossMargin'] >= 30 ? __('reports.business_insights.gross_excellent') : ($metrics['grossMargin'] >= 15 ? __('reports.business_insights.gross_adequate') : __('reports.business_insights.gross_reduced')) }}.</span>
                     </li>
 
                     <li class="flex items-center gap-2">
                         <i class="fa-solid fa-cart-shopping text-indigo-500 text-sm"></i>
-                        <span>Ticket médio de <strong>{{ number_format($metrics['averageTicket'], 2, ',', '.') }} MT</strong> com um total de <strong>{{ $metrics['totalSales'] }}</strong> vendas efetuadas.</span>
+                        <span>{{ __('reports.business_insights.ticket_prefix') }} <strong>{{ number_format($metrics['averageTicket'], 2, ',', '.') }} MT</strong> {{ __('reports.business_insights.ticket_mid') }} <strong>{{ $metrics['totalSales'] }}</strong> {{ __('reports.business_insights.ticket_suffix') }}</span>
                     </li>
 
                     @if($metrics['revenueGrowth'] != 0)
                         <li class="flex items-center gap-2">
                             <i class="fa-solid fa-{{ $metrics['revenueGrowth'] >= 0 ? 'arrow-trend-up text-emerald-500' : 'arrow-trend-down text-rose-500' }} text-sm"></i>
-                            <span>{{ $metrics['revenueGrowth'] >= 0 ? 'Crescimento de faturação' : 'Declínio de faturação' }} de <strong>{{ number_format(abs($metrics['revenueGrowth']), 1) }}%</strong> em relação ao período anterior.</span>
+                            <span>{{ $metrics['revenueGrowth'] >= 0 ? __('reports.business_insights.growth_up') : __('reports.business_insights.growth_down') }} {{ __('reports.business_insights.growth_mid') }} <strong>{{ number_format(abs($metrics['revenueGrowth']), 1) }}%</strong> {{ __('reports.business_insights.growth_suffix') }}</span>
                         </li>
                     @endif
                 </ul>
             </div>
 
             <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-center flex flex-col justify-center">
-                <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Critérios de Saúde Atendidos</span>
+                <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">{{ __('reports.business_insights.health_criteria_met') }}</span>
                 <span class="text-3xl font-black text-slate-900 dark:text-white mt-1 mb-2">{{ $healthScore }} / {{ $totalChecks }}</span>
-                <p class="text-xs text-slate-500 dark:text-slate-400">O sistema avalia 6 indicadores fundamentais de sustentabilidade financeira.</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">{{ __('reports.business_insights.health_criteria_desc') }}</p>
             </div>
         </div>
     </div>
@@ -356,9 +356,9 @@
             new Chart(ctx, {
                 type: 'radar',
                 data: {
-                    labels: ['Margem Bruta', 'Margem Líquida', 'Crescimento', 'Ticket Médio', 'Eficiência', 'Liquidez'],
+                    labels: ['{{ __('reports.business_insights.gross_margin') }}', '{{ __('reports.business_insights.net_margin') }}', '{{ __('reports.business_insights.radar_growth') }}', '{{ __('reports.business_insights.radar_ticket') }}', '{{ __('reports.business_insights.radar_efficiency') }}', '{{ __('reports.business_insights.radar_liquidity') }}'],
                     datasets: [{
-                        label: 'Performance Atual',
+                        label: '{{ __('reports.business_insights.performance_current') }}',
                         data: [
                             Math.min({{ $metrics['grossMargin'] }}, 50) / 50 * 100,
                             Math.min(Math.max({{ $metrics['netMargin'] }}, 0), 25) / 25 * 100,
