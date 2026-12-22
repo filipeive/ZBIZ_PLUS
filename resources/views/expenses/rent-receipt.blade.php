@@ -1,8 +1,9 @@
+@php app()->setLocale(tenant_document_locale($expense->tenant)); @endphp
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
-    <title>Recibo de Renda - {{ $expense->expense_date->format('m/Y') }}</title>
+    <title>{{ __('expenses.rent.doc_title', ['ref' => $expense->expense_date->format('m/Y')]) }}</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -93,8 +94,8 @@
                     <div style="color: #636e72;">{{ $contract['business_activity'] ?? 'Serviços de Reprografia' }}</div>
                 </td>
                 <td class="receipt-no">
-                    <h2>Recibo de Renda</h2>
-                    <div style="color: #b2bec3; font-weight: bold;">Ref: {{ $expense->expense_date->format('m/Y') }}</div>
+                    <h2>{{ __('expenses.rent.title') }}</h2>
+                    <div style="color: #b2bec3; font-weight: bold;">{{ __('expenses.rent.ref') }} {{ $expense->expense_date->format('m/Y') }}</div>
                 </td>
             </tr>
         </table>
@@ -102,32 +103,32 @@
         <div class="content-box">
             <table class="info-table">
                 <tr>
-                    <td class="label">Recebemos de</td>
-                    <td class="value">Senhor {{ $contract['landlord_name'] ?? 'Proprietário / Gerente do Imóvel' }}</td>
+                    <td class="label">{{ __('expenses.rent.received_from') }}</td>
+                    <td class="value">{{ __('expenses.rent.mr') }} {{ $contract['landlord_name'] ?? __('expenses.rent.landlord_fallback') }}</td>
                 </tr>
                 <tr>
-                    <td class="label">Mês Referência</td>
+                    <td class="label">{{ __('expenses.rent.reference_month') }}</td>
                     <td class="value">{{ $expense->expense_date->format('m/Y') }}</td>
                 </tr>
                 <tr>
-                    <td class="label">Localização</td>
+                    <td class="label">{{ __('expenses.rent.location') }}</td>
                     <td class="value">{{ $contract['property_location'] ?? '' }}</td>
                 </tr>
                 <tr>
-                    <td class="label">A Importância de</td>
+                    <td class="label">{{ __('expenses.rent.amount_of') }}</td>
                     <td class="value amount-text">MT {{ number_format($expense->amount, 2, ',', '.') }}</td>
                 </tr>
                 <tr>
-                    <td class="label">Referente a</td>
+                    <td class="label">{{ __('expenses.rent.regarding') }}</td>
                     <td class="value">{{ $expense->description }}</td>
                 </tr>
                 <tr>
-                    <td class="label">Data de Emissão</td>
+                    <td class="label">{{ __('expenses.rent.issue_date') }}</td>
                     <td class="value">{{ localized_date($expense->expense_date, 'long') }}</td>
                 </tr>
                 @if($expense->notes)
                 <tr>
-                    <td class="label">Observações</td>
+                    <td class="label">{{ __('expenses.rent.notes') }}</td>
                     <td class="value" style="font-size: 13px; font-weight: normal; color: #636e72;">{{ $expense->notes }}</td>
                 </tr>
                 @endif
@@ -137,19 +138,19 @@
         <table class="footer-table">
             <tr>
                 <td class="signature-box">
-                    <div class="signature-line">Assinatura do Locador</div>
-                    <div style="font-size: 10px; color: #636e72;">{{ $contract['landlord_name'] ?? 'Proprietário / Gerente do Imóvel' }}</div>
+                    <div class="signature-line">{{ __('expenses.rent.landlord_sign') }}</div>
+                    <div style="font-size: 10px; color: #636e72;">{{ $contract['landlord_name'] ?? __('expenses.rent.landlord_fallback') }}</div>
                 </td>
                 <td width="10%">&nbsp;</td>
                 <td class="signature-box">
-                    <div class="signature-line">Assinatura do Locatário</div>
+                    <div class="signature-line">{{ __('expenses.rent.tenant_sign') }}</div>
                     <div style="font-size: 10px; color: #636e72;">{{ $contract['tenant_name'] ?? 'Responsável Reprosys' }}</div>
                 </td>
             </tr>
         </table>
 
         <div style="margin-top: 80px; text-align: center; font-size: 9px; color: #b2bec3; text-transform: uppercase; letter-spacing: 1px;">
-            Este documento é um comprovante de quitação de aluguer.
+            {{ __('expenses.rent.legal_note') }}
         </div>
     </div>
 </body>

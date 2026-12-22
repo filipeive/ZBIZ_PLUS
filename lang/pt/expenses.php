@@ -143,6 +143,24 @@ return [
         'js_cat_comm_error'  => 'Erro de comunicação ao criar categoria.',
     ],
 
+    'rent' => [
+        'doc_title'         => 'Recibo de Renda - :ref',
+        'title'             => 'Recibo de Renda',
+        'ref'               => 'Ref:',
+        'received_from'     => 'Recebemos de',
+        'mr'                => 'Senhor',
+        'landlord_fallback' => 'Proprietário / Gerente do Imóvel',
+        'reference_month'   => 'Mês Referência',
+        'location'          => 'Localização',
+        'amount_of'         => 'A Importância de',
+        'regarding'         => 'Referente a',
+        'issue_date'        => 'Data de Emissão',
+        'notes'             => 'Observações',
+        'landlord_sign'     => 'Assinatura do Locador',
+        'tenant_sign'       => 'Assinatura do Locatário',
+        'legal_note'        => 'Este documento é um comprovante de quitação de aluguer.',
+    ],
+
     'edit' => [
         'title'           => 'Editar Despesa #:id',
         'page_title'      => 'Editar Despesa & Saída de Caixa',

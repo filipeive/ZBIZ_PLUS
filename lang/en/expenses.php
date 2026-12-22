@@ -143,6 +143,24 @@ return [
         'js_cat_comm_error'  => 'Communication error while creating the category.',
     ],
 
+    'rent' => [
+        'doc_title'         => 'Rent Receipt - :ref',
+        'title'             => 'Rent Receipt',
+        'ref'               => 'Ref:',
+        'received_from'     => 'Received from',
+        'mr'                => 'Mr.',
+        'landlord_fallback' => 'Owner / Property Manager',
+        'reference_month'   => 'Reference Month',
+        'location'          => 'Location',
+        'amount_of'         => 'The Amount of',
+        'regarding'         => 'Regarding',
+        'issue_date'        => 'Issue Date',
+        'notes'             => 'Notes',
+        'landlord_sign'     => 'Landlord Signature',
+        'tenant_sign'       => 'Tenant Signature',
+        'legal_note'        => 'This document is a proof of rent settlement.',
+    ],
+
     'edit' => [
         'title'           => 'Edit Expense #:id',
         'page_title'      => 'Edit Expense & Cash Outflow',
