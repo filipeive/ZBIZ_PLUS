@@ -985,12 +985,14 @@ class DebtController extends Controller
     public function updateOverdueStatus()
     {
         try {
-            $updatedCount = Debt::where('status', 'active')
-                ->where('due_date', '<', now()->toDateString())
-                ->update(['status' => 'overdue']);
+            $tenantId = current_tenant_id() ?? auth()->user()?->tenant_id;
+            abort_unless($tenantId, 403);
+
+            $updatedCount = \App\Jobs\UpdateOverdueDebtsJob::markOverdueForTenant((int) $tenantId);
 
             return response()->json([
                 'success' => true,
+                'updated' => $updatedCount,
                 'message' => "{$updatedCount} dívidas marcadas como vencidas.",
             ]);
 

@@ -15,3 +15,8 @@ Schedule::command('zbiz:sync-push --auto')
     ->withoutOverlapping()
     ->runInBackground();
 
+// Actualização diária idempotente de dívidas vencidas por tenant
+Schedule::job(new \App\Jobs\UpdateOverdueDebtsJob())
+    ->dailyAt('00:30')
+    ->withoutOverlapping();
+
