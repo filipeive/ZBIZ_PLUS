@@ -65,6 +65,14 @@
             </a>
         @endif
 
+        @if(userCan('edit_sales'))
+            <a href="{{ route('sales.returns.create', $sale->id) }}"
+               class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 font-bold text-xs transition">
+                <i class="fa-solid fa-rotate-left"></i>
+                <span>{{ __('sale_returns.button_register') }}</span>
+            </a>
+        @endif
+
         <a href="{{ route('pos.receipt', $sale->id) }}"
            target="_blank"
            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-800 transition shadow-sm">

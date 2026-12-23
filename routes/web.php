@@ -271,6 +271,8 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
             Route::get('/{sale}/edit', [SaleController::class, 'edit'])->name('edit');
             Route::put('/{sale}', [SaleController::class, 'update'])->name('update');
             Route::patch('/{sale}/payment-status', [SaleController::class, 'updatePaymentStatus'])->name('update-payment-status');
+            Route::get('/{sale}/returns/create', [\App\Http\Controllers\SaleReturnController::class, 'create'])->name('returns.create');
+            Route::post('/{sale}/returns', [\App\Http\Controllers\SaleReturnController::class, 'store'])->name('returns.store');
         });
 
         // Deletar vendas - delete_sales permission

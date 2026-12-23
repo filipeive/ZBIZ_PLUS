@@ -100,6 +100,11 @@ class Sale extends Model
         return $this->hasMany(SaleItem::class);
     }
 
+    public function returns(): HasMany
+    {
+        return $this->hasMany(SaleReturn::class);
+    }
+
     public function order(): HasOne
     {
         return $this->hasOne(Order::class);
