@@ -95,4 +95,47 @@ return [
         'empty_table_desc'   => 'There are no suppliers matching the search criteria.',
     ],
 
+    'form' => [
+        'back'             => 'Back to Suppliers',
+        'name'             => 'Company / Supplier Name',
+        'name_ph'          => 'E.g.: National Pharmaceutical Distributor, Ltd',
+        'contact_person'   => 'Contact Person / Salesperson',
+        'contact_ph'       => 'E.g.: Dr. Ana Paula or Mr. Carlos',
+        'contact_edit_ph'  => 'E.g.: Dr. Ana Paula',
+        'phone'            => 'Phone / Mobile',
+        'phone_ph'         => 'E.g.: +258 84 999 8888',
+        'email'            => 'Email Address',
+        'email_ph'         => 'orders@supplier.co.mz',
+        'nuit'             => 'Supplier NUIT',
+        'nuit_ph'          => 'E.g.: 400987654',
+        'nuit_hint'        => 'Important for invoicing and commercial expenses',
+        'address'          => 'Address / Warehouse',
+        'address_ph'       => 'E.g.: Machava Industrial Zone, Matola',
+        'bank_details'     => 'Bank Details (BIM, BCI, NIB, IBAN)',
+        'bank_details_ph'  => 'E.g.: Millennium BIM - Account: 123456789 | NIB: 000100000012345678901',
+        'payment_terms'    => 'Payment Terms & Deadlines',
+        'payment_terms_ph' => 'E.g.: Cash on Delivery, 15 Days, 30 Days',
+        'terms_edit_ph'    => 'E.g.: Cash on Delivery, 30 Days',
+        'is_active'        => 'Active / Enabled Supplier',
+        'notes'            => 'Internal Notes & Remarks',
+        'notes_ph'         => 'Information on supplied products, delivery times, agreed discounts...',
+        'cancel'           => 'Cancel',
+    ],
+
+    'create' => [
+        'title'      => 'New Supplier',
+        'page_title' => 'Register New Supplier',
+        'heading'    => 'New Commercial Supplier',
+        'subtitle'   => 'Record registration details, contact person, NUIT and bank details of the partner.',
+        'save'       => 'Save Supplier',
+    ],
+
+    'edit' => [
+        'title'      => 'Edit Supplier - :name',
+        'page_title' => 'Edit Supplier',
+        'heading'    => 'Edit Supplier: :name',
+        'subtitle'   => 'Update registration details, contacts and payment terms of the partner.',
+        'update'     => 'Update Supplier',
+    ],
+
 ];

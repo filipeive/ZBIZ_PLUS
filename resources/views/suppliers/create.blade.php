@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Novo Fornecedor')
-@section('page-title', 'Registar Novo Fornecedor')
+@section('title', __('suppliers.create.title'))
+@section('page-title', __('suppliers.create.page_title'))
 
 @php
     $theme = tenant_theme();
@@ -12,14 +12,14 @@
     
     <!-- Page Header D1/D2 -->
     <x-ui.page-header 
-        title="Novo Fornecedor Comercial" 
-        subtitle="Registe os dados cadastrais, pessoa de contacto, NUIT e coordenadas bancárias do parceiro."
+        :title="__('suppliers.create.heading')" 
+        :subtitle="__('suppliers.create.subtitle')"
     >
         <x-slot:actions>
             <a href="{{ route('suppliers.index') }}" 
                class="px-4 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl flex items-center gap-2 border border-slate-200 dark:border-slate-700 shadow-sm transition">
                 <i class="fa-solid fa-arrow-left"></i>
-                <span>Voltar aos Fornecedores</span>
+                <span>{{ __('suppliers.form.back') }}</span>
             </a>
         </x-slot:actions>
     </x-ui.page-header>
@@ -33,13 +33,13 @@
                 <!-- Nome da Empresa / Fornecedor -->
                 <div class="md:col-span-2">
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                        Nome da Empresa / Fornecedor <span class="text-rose-500">*</span>
+                        {{ __('suppliers.form.name') }} <span class="text-rose-500">*</span>
                     </label>
                     <input type="text" 
                            name="name" 
                            value="{{ old('name') }}" 
                            required 
-                           placeholder="Ex: Distribuidora Farmacêutica Nacional, Lda"
+                           placeholder="{{ __('suppliers.form.name_ph') }}"
                            class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 outline-none transition font-medium">
                     @error('name') <span class="text-rose-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                 </div>
@@ -47,24 +47,24 @@
                 <!-- Pessoa de Contacto -->
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                        Pessoa de Contacto / Vendedor
+                        {{ __('suppliers.form.contact_person') }}
                     </label>
                     <input type="text" 
                            name="contact_person" 
                            value="{{ old('contact_person') }}" 
-                           placeholder="Ex: Dra. Ana Paula ou Sr. Carlos"
+                           placeholder="{{ __('suppliers.form.contact_ph') }}"
                            class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 outline-none transition font-medium">
                 </div>
 
                 <!-- Telefone -->
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                        Telefone / Celular
+                        {{ __('suppliers.form.phone') }}
                     </label>
                     <input type="text" 
                            name="phone" 
                            value="{{ old('phone') }}" 
-                           placeholder="Ex: +258 84 999 8888"
+                           placeholder="{{ __('suppliers.form.phone_ph') }}"
                            class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 outline-none transition font-mono">
                     @error('phone') <span class="text-rose-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                 </div>
@@ -72,61 +72,61 @@
                 <!-- Email -->
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                        Endereço de E-mail
+                        {{ __('suppliers.form.email') }}
                     </label>
                     <input type="email" 
                            name="email" 
                            value="{{ old('email') }}" 
-                           placeholder="pedidos@fornecedor.co.mz"
+                           placeholder="{{ __('suppliers.form.email_ph') }}"
                            class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 outline-none transition font-medium">
                 </div>
 
                 <!-- NUIT -->
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                        NUIT do Fornecedor
+                        {{ __('suppliers.form.nuit') }}
                     </label>
                     <input type="text" 
                            name="nuit" 
                            value="{{ old('nuit') }}" 
-                           placeholder="Ex: 400987654" 
+                           placeholder="{{ __('suppliers.form.nuit_ph') }}" 
                            maxlength="15"
                            class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 outline-none transition font-mono">
-                    <span class="text-[11px] text-slate-400 mt-1 block">Importante para faturação e despesas comerciais</span>
+                    <span class="text-[11px] text-slate-400 mt-1 block">{{ __('suppliers.form.nuit_hint') }}</span>
                 </div>
 
                 <!-- Morada / Endereço -->
                 <div class="md:col-span-2">
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                        Endereço / Armazém
+                        {{ __('suppliers.form.address') }}
                     </label>
                     <input type="text" 
                            name="address" 
                            value="{{ old('address') }}" 
-                           placeholder="Ex: Zona Industrial da Machava, Matola"
+                           placeholder="{{ __('suppliers.form.address_ph') }}"
                            class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 outline-none transition font-medium">
                 </div>
 
                 <!-- Coordenadas Bancárias -->
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                        Dados Bancários (BIM, BCI, NIB, IBAN)
+                        {{ __('suppliers.form.bank_details') }}
                     </label>
                     <textarea name="bank_details" 
                               rows="2" 
-                              placeholder="Ex: Millennium BIM - Conta: 123456789 | NIB: 000100000012345678901"
+                              placeholder="{{ __('suppliers.form.bank_details_ph') }}"
                               class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 outline-none transition font-mono">{{ old('bank_details') }}</textarea>
                 </div>
 
                 <!-- Termos de Pagamento -->
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                        Termos & Prazos de Pagamento
+                        {{ __('suppliers.form.payment_terms') }}
                     </label>
                     <input type="text" 
                            name="payment_terms" 
                            value="{{ old('payment_terms') }}" 
-                           placeholder="Ex: Pronto Pagamento, 15 Dias, 30 Dias"
+                           placeholder="{{ __('suppliers.form.payment_terms_ph') }}"
                            class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 outline-none transition font-medium">
                     
                     <div class="flex items-center gap-2 pt-3">
@@ -137,7 +137,7 @@
                                {{ old('is_active', true) ? 'checked' : '' }} 
                                class="w-4 h-4 rounded bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-emerald-600 focus:ring-emerald-500">
                         <label for="is_active" class="text-xs text-slate-700 dark:text-slate-300 font-bold cursor-pointer">
-                            Fornecedor Ativo / Habilitado
+                            {{ __('suppliers.form.is_active') }}
                         </label>
                     </div>
                 </div>
@@ -145,11 +145,11 @@
                 <!-- Observações -->
                 <div class="md:col-span-2">
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                        Notas & Observações Internas
+                        {{ __('suppliers.form.notes') }}
                     </label>
                     <textarea name="notes" 
                               rows="2" 
-                              placeholder="Informações de produtos fornecidos, prazos de entrega, descontos acordados..."
+                              placeholder="{{ __('suppliers.form.notes_ph') }}"
                               class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-emerald-500 outline-none transition font-medium">{{ old('notes') }}</textarea>
                 </div>
             </div>
@@ -158,12 +158,12 @@
             <div class="pt-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-3">
                 <a href="{{ route('suppliers.index') }}" 
                    class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl transition">
-                    Cancelar
+                    {{ __('suppliers.form.cancel') }}
                 </a>
                 <button type="submit" 
                         class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-600/20 active:scale-95 transition flex items-center gap-2">
                     <i class="fa-solid fa-floppy-disk"></i>
-                    <span>Guardar Fornecedor</span>
+                    <span>{{ __('suppliers.create.save') }}</span>
                 </button>
             </div>
         </form>

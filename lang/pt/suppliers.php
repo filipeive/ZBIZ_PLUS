@@ -95,4 +95,47 @@ return [
         'empty_table_desc'   => 'Não existem fornecedores correspondentes aos critérios de pesquisa.',
     ],
 
+    'form' => [
+        'back'             => 'Voltar aos Fornecedores',
+        'name'             => 'Nome da Empresa / Fornecedor',
+        'name_ph'          => 'Ex: Distribuidora Farmacêutica Nacional, Lda',
+        'contact_person'   => 'Pessoa de Contacto / Vendedor',
+        'contact_ph'       => 'Ex: Dra. Ana Paula ou Sr. Carlos',
+        'contact_edit_ph'  => 'Ex: Dra. Ana Paula',
+        'phone'            => 'Telefone / Celular',
+        'phone_ph'         => 'Ex: +258 84 999 8888',
+        'email'            => 'Endereço de E-mail',
+        'email_ph'         => 'pedidos@fornecedor.co.mz',
+        'nuit'             => 'NUIT do Fornecedor',
+        'nuit_ph'          => 'Ex: 400987654',
+        'nuit_hint'        => 'Importante para faturação e despesas comerciais',
+        'address'          => 'Endereço / Armazém',
+        'address_ph'       => 'Ex: Zona Industrial da Machava, Matola',
+        'bank_details'     => 'Dados Bancários (BIM, BCI, NIB, IBAN)',
+        'bank_details_ph'  => 'Ex: Millennium BIM - Conta: 123456789 | NIB: 000100000012345678901',
+        'payment_terms'    => 'Termos & Prazos de Pagamento',
+        'payment_terms_ph' => 'Ex: Pronto Pagamento, 15 Dias, 30 Dias',
+        'terms_edit_ph'    => 'Ex: Pronto Pagamento, 30 Dias',
+        'is_active'        => 'Fornecedor Ativo / Habilitado',
+        'notes'            => 'Notas & Observações Internas',
+        'notes_ph'         => 'Informações de produtos fornecidos, prazos de entrega, descontos acordados...',
+        'cancel'           => 'Cancelar',
+    ],
+
+    'create' => [
+        'title'      => 'Novo Fornecedor',
+        'page_title' => 'Registar Novo Fornecedor',
+        'heading'    => 'Novo Fornecedor Comercial',
+        'subtitle'   => 'Registe os dados cadastrais, pessoa de contacto, NUIT e coordenadas bancárias do parceiro.',
+        'save'       => 'Guardar Fornecedor',
+    ],
+
+    'edit' => [
+        'title'      => 'Editar Fornecedor - :name',
+        'page_title' => 'Editar Fornecedor',
+        'heading'    => 'Editar Fornecedor: :name',
+        'subtitle'   => 'Atualize os dados cadastrais, contactos e condições de pagamento do parceiro.',
+        'update'     => 'Atualizar Fornecedor',
+    ],
+
 ];
