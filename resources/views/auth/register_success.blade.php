@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pré-Registo Concluído - ZBIZ+</title>
+    <title>{{ __('auth.register_success.meta_title') }}</title>
     <meta name="robots" content="noindex, nofollow">
     <link rel="canonical" href="{{ url()->current() }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -78,11 +78,11 @@
                 </div>
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold mb-3">
                     <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-                    <span>Aguardando Aprovação da Fdsmultiservices</span>
+                    <span>{{ __('auth.register_success.badge_pending') }}</span>
                 </div>
-                <h1 class="text-2xl font-black font-heading text-white">Pré-Registo Submetido!</h1>
+                <h1 class="text-2xl font-black font-heading text-white">{{ __('auth.register_success.heading') }}</h1>
                 <p class="text-xs text-slate-400 mt-1 max-w-md mx-auto">
-                    A sua solicitação foi recebida pelo administrador da plataforma. Iremos definir o seu período de teste e enviar um SMS com o link oficial de acesso.
+                    {{ __('auth.register_success.subtitle') }}
                 </p>
             </div>
 
@@ -90,9 +90,9 @@
             <div class="mb-6 p-4 bg-emerald-950/30 border border-emerald-500/30 rounded-2xl flex items-start gap-3.5">
                 <div class="text-emerald-400 text-lg mt-0.5"><i class="fa-solid fa-mobile-screen-button"></i></div>
                 <div class="text-xs">
-                    <div class="font-bold text-emerald-300">Como funciona o próximo passo?</div>
+                    <div class="font-bold text-emerald-300">{{ __('auth.register_success.next_step_title') }}</div>
                     <p class="text-slate-300 mt-1 leading-relaxed">
-                        Assim que a nossa equipa aprovar o seu pedido, receberá uma mensagem <strong>SMS</strong> no telemóvel <strong class="text-white font-mono">{{ session('reg_phone') }}</strong> com o link de ativação e a confirmação dos dias de teste do plano <strong class="text-emerald-400">{{ session('reg_plan_name', 'ZBIZ Starter') }}</strong>.
+                        {!! __('auth.register_success.next_step_html', ['phone' => e(session('reg_phone')), 'plan' => e(session('reg_plan_name', 'ZBIZ Starter'))]) !!}
                     </p>
                 </div>
             </div>
@@ -100,34 +100,34 @@
             <!-- Registration Summary Box -->
             <div class="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-5 mb-6 space-y-3">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 border-b border-slate-800 pb-2 flex justify-between items-center">
-                    <span>Resumo da Solicitação</span>
-                    <span class="text-emerald-400 font-normal">Plano: {{ session('reg_plan_name', 'ZBIZ Starter') }}</span>
+                    <span>{{ __('auth.register_success.summary_title') }}</span>
+                    <span class="text-emerald-400 font-normal">{{ __('auth.register_success.plan_badge', ['plan' => session('reg_plan_name', 'ZBIZ Starter')]) }}</span>
                 </div>
 
                 <div class="flex justify-between items-center text-xs">
-                    <span class="text-slate-400">Empresa:</span>
+                    <span class="text-slate-400">{{ __('auth.register_success.company_label') }}</span>
                     <span class="font-bold text-white">{{ session('reg_company_name') }}</span>
                 </div>
 
                 <div class="flex justify-between items-center text-xs">
-                    <span class="text-slate-400">Responsável:</span>
+                    <span class="text-slate-400">{{ __('auth.register_success.admin_label') }}</span>
                     <span class="font-bold text-slate-200">{{ session('reg_admin_name') }}</span>
                 </div>
 
                 <div class="flex justify-between items-center text-xs pt-1">
-                    <span class="text-slate-400">Telemóvel (SMS):</span>
+                    <span class="text-slate-400">{{ __('auth.register_success.phone_label') }}</span>
                     <span class="font-mono font-bold text-emerald-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">{{ session('reg_phone') }}</span>
                 </div>
 
                 <div class="flex justify-between items-center text-xs pt-1">
-                    <span class="text-slate-400">E-mail Registado:</span>
+                    <span class="text-slate-400">{{ __('auth.register_success.email_label') }}</span>
                     <span class="font-mono text-slate-300 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">{{ session('reg_email') }}</span>
                 </div>
 
                 <div class="flex justify-between items-center text-xs pt-1">
-                    <span class="text-slate-400">Estado:</span>
+                    <span class="text-slate-400">{{ __('auth.register_success.status_label') }}</span>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">
-                        Pendente de Validação
+                        {{ __('auth.register_success.status_pending') }}
                     </span>
                 </div>
             </div>
@@ -135,13 +135,13 @@
             <!-- Action buttons -->
             <div class="space-y-3">
                 @php
-                    $regWaMessage = 'Olá FDS Multiservices, acabei de fazer o pré-registo no ZBizPlus para a empresa ' . session('reg_company_name') . ' e gostaria de acelerar a aprovação do meu acesso.';
+                    $regWaMessage = __('auth.register_success.wa_prefill', ['company' => session('reg_company_name')]);
                 @endphp
                 <x-public.protected-contact
                    type="whatsapp"
                    value="258862134230"
                    :message="$regWaMessage"
-                   label="Contactar Administrador no WhatsApp"
+                   :label="__('auth.register_success.wa_button')"
                    icon="fa-brands fa-whatsapp text-lg"
                    class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition transform active:scale-95"
                 />
@@ -149,13 +149,13 @@
                 <a href="/" 
                    class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 transition">
                     <i class="fa-solid fa-house"></i>
-                    <span>Voltar à Página Inicial</span>
+                    <span>{{ __('auth.register_success.back_home') }}</span>
                 </a>
             </div>
 
             <!-- Support info -->
             <div class="mt-6 pt-4 border-t border-slate-800/60 text-center text-xs text-slate-400 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-                <span>Suporte Imediato:</span>
+                <span>{{ __('auth.register_success.immediate_support') }}</span>
                 <x-public.protected-contact
                     type="whatsapp"
                     value="258862134230"

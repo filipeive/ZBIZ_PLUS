@@ -1,19 +1,19 @@
 @extends('layouts.guest')
 
-@section('title', 'Confirmar senha')
-@section('subtitle', 'Confirme a sua senha para continuar')
+@section('title', __('auth.passwords_confirm.title'))
+@section('subtitle', __('auth.passwords_confirm.subtitle'))
 
 @section('content')
 <form method="POST" action="{{ route('password.confirm') }}" class="space-y-5">
     @csrf
 
     <div class="text-center mb-6">
-        <h1 class="auth-title">Confirmar senha</h1>
-        <p class="mt-2 auth-copy">Por segurança, confirme a sua senha antes de continuar.</p>
+        <h1 class="auth-title">{{ __('auth.passwords_confirm.heading') }}</h1>
+        <p class="mt-2 auth-copy">{{ __('auth.passwords_confirm.description') }}</p>
     </div>
 
     <div>
-        <label for="password" class="auth-label">Senha</label>
+        <label for="password" class="auth-label">{{ __('auth.passwords_confirm.password') }}</label>
         <div class="relative">
             <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center auth-icon">
                 <i class="fa-solid fa-lock"></i>
@@ -27,12 +27,12 @@
     </div>
 
     <button type="submit" class="auth-button">
-        Confirmar senha
+        {{ __('auth.passwords_confirm.submit') }}
     </button>
 
     @if (Route::has('password.request'))
         <div class="text-center">
-            <a href="{{ route('password.request') }}" class="auth-link">Esqueci-me da senha</a>
+            <a href="{{ route('password.request') }}" class="auth-link">{{ __('auth.passwords_confirm.forgot') }}</a>
         </div>
     @endif
 </form>
