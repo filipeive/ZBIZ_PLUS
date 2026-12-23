@@ -174,6 +174,9 @@
       }">
 
     <div class="w-full max-w-2xl relative z-10">
+        <div class="flex justify-end mb-4">
+            <x-public.locale-switcher variant="glass" />
+        </div>
         
         <!-- Header -->
         <div class="text-center mb-8">
@@ -303,6 +306,22 @@
                                 <p class="text-[11px] text-rose-500 font-medium mt-1"><i class="fa-solid fa-circle-exclamation mr-1"></i> {{ $message }}</p>
                             @enderror
                         </div>
+                    </div>
+
+                    <div class="pt-1">
+                        <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_locale">{{ __('auth.register.language_label') }}</label>
+                        <select name="locale" id="reg_locale" required
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none">
+                            @foreach(config('app.supported_locales', ['pt' => 'Português', 'en' => 'English']) as $locCode => $locLabel)
+                                <option value="{{ $locCode }}" {{ old('locale', app()->getLocale()) === $locCode ? 'selected' : '' }}>
+                                    {{ $locLabel }} ({{ strtoupper($locCode) }})
+                                </option>
+                            @endforeach
+                        </select>
+                        <p class="text-[10px] text-slate-500 mt-1"><i class="fa-solid fa-language mr-1 text-sky-600"></i> {{ __('auth.register.language_hint') }}</p>
+                        @error('locale')
+                            <p class="text-[11px] text-rose-500 font-medium mt-1"><i class="fa-solid fa-circle-exclamation mr-1"></i> {{ $message }}</p>
+                        @enderror
                     </div>
 
                     <button type="button" @click="nextStep(1)" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer">

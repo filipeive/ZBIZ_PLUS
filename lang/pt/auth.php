@@ -194,5 +194,16 @@ return [
         'submitting' => 'A registar e a enviar SMS...',
         'already_registered' => 'Já tem uma conta empresarial?',
         'sign_in' => 'Entrar no Sistema',
+        'language_label' => 'Idioma Principal do Sistema *',
+        'language_hint' => 'Define o idioma inicial da plataforma e dos documentos (faturas e recibos).',
+    ],
+
+    'guest' => [
+        'offline_badge' => 'Servidor Local Offline',
+        'default_title' => 'Acesso',
+        'default_subtitle' => 'Plataforma de Gestão & Faturação',
+        'verification_sent' => 'Um novo link de verificação foi enviado para o seu e-mail.',
+        'need_support' => 'Precisa de apoio técnico?',
+        'whatsapp_support' => 'WhatsApp Suporte',
     ],
 ];

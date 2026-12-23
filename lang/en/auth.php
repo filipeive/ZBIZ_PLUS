@@ -194,5 +194,16 @@ return [
         'submitting' => 'Registering and sending SMS...',
         'already_registered' => 'Already have a business account?',
         'sign_in' => 'Sign In',
+        'language_label' => 'Primary System Language *',
+        'language_hint' => 'Sets the default language for the platform and documents (invoices and receipts).',
+    ],
+
+    'guest' => [
+        'offline_badge' => 'Local Offline Server',
+        'default_title' => 'Access',
+        'default_subtitle' => 'Management & Billing Platform',
+        'verification_sent' => 'A new verification link has been sent to your email.',
+        'need_support' => 'Need technical support?',
+        'whatsapp_support' => 'WhatsApp Support',
     ],
 ];

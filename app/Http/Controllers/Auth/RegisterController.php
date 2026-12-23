@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class RegisterController extends Controller
 {
@@ -67,6 +68,8 @@ class RegisterController extends Controller
     {
         $this->abortIfOffline();
 
+        $supportedLocales = array_keys((array) config('app.supported_locales', ['pt' => 'Português', 'en' => 'English']));
+
         $validated = $request->validate([
             'company_name'   => 'required|string|max:150',
             'business_type'  => 'required|string|in:retail,pharmacy,reprography,restaurant,services,other',
@@ -79,6 +82,7 @@ class RegisterController extends Controller
             'phone'          => 'required|string|max:30',
             'password'       => 'required|string|min:6|confirmed',
             'plan_slug'      => 'required|string|exists:plans,slug',
+            'locale'         => ['nullable', 'string', Rule::in($supportedLocales)],
         ], [
             'company_name.required'  => 'O nome da empresa é obrigatório.',
             'business_type.required' => 'Selecione o ramo de atividade da sua empresa.',
@@ -91,7 +95,12 @@ class RegisterController extends Controller
             'password.confirmed'     => 'A confirmação da senha não confere.',
         ]);
 
-        $createdData = DB::transaction(function () use ($validated) {
+        $chosenLocale = $validated['locale'] ?? app()->getLocale() ?: (string) config('app.locale', 'pt');
+        if (!in_array($chosenLocale, $supportedLocales, true)) {
+            $chosenLocale = (string) config('app.locale', 'pt');
+        }
+
+        $createdData = DB::transaction(function () use ($validated, $chosenLocale) {
             // 1. Criar o Tenant
             $slug = Str::slug($validated['company_name']);
             if (Tenant::where('slug', $slug)->exists()) {
@@ -113,6 +122,10 @@ class RegisterController extends Controller
                 'license_status'       => 'pending',
                 'trial_ends_at'        => null,
                 'subscription_ends_at' => null,
+                'settings'             => [
+                    'locale'          => $chosenLocale,
+                    'document_locale' => $chosenLocale,
+                ],
             ]);
 
             // 2. Criar a Filial Principal (Sede)
@@ -173,6 +186,7 @@ class RegisterController extends Controller
                 'phone'             => $validated['phone'],
                 'password'          => Hash::make($validated['password']),
                 'role_id'           => $role->id,
+                'locale'            => $chosenLocale,
                 'is_active'         => false, // Ativado apenas após aprovação
                 'email_verified_at' => now(),
             ]);
@@ -213,6 +227,7 @@ class RegisterController extends Controller
 
         // 10. Gravar dados na sessão para a tela de confirmação (NÃO LOGAR O USUÁRIO)
         session([
+            'app_locale'       => $chosenLocale,
             'reg_pending'      => true,
             'reg_company_name' => $tenant->name,
             'reg_admin_name'   => $user->name,
@@ -220,6 +235,8 @@ class RegisterController extends Controller
             'reg_phone'        => SmsService::normalizePhone($validated['phone']) ?? $validated['phone'],
             'reg_plan_name'    => $plan?->name ?? 'ZBIZ Starter',
         ]);
+
+        app()->setLocale($chosenLocale);
 
         return redirect()->route('register.success');
     }
