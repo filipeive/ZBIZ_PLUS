@@ -1,19 +1,19 @@
 @extends('layouts.guest')
 
-@section('title', 'Confirmar senha')
-@section('subtitle', 'Confirme a sua senha para continuar')
+@section('title', __('auth.confirm_password.title'))
+@section('subtitle', __('auth.confirm_password.subtitle'))
 
 @section('content')
 <form method="POST" action="{{ route('password.confirm') }}" class="space-y-5">
     @csrf
 
     <div class="text-center mb-6">
-        <h1 class="auth-title">Confirmar senha</h1>
-        <p class="mt-2 auth-copy">Esta é uma área segura. Confirme a sua palavra-passe antes de continuar.</p>
+        <h1 class="auth-title">{{ __('auth.confirm_password.heading') }}</h1>
+        <p class="mt-2 auth-copy">{{ __('auth.confirm_password.description') }}</p>
     </div>
 
     <div>
-        <label for="password" class="auth-label">Palavra-passe</label>
+        <label for="password" class="auth-label">{{ __('auth.confirm_password.password') }}</label>
         <div class="relative">
             <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center auth-icon">
                 <i class="fa-solid fa-lock"></i>
@@ -25,6 +25,6 @@
         @enderror
     </div>
 
-    <button type="submit" class="auth-button">Confirmar</button>
+    <button type="submit" class="auth-button">{{ __('auth.confirm_password.submit') }}</button>
 </form>
 @endsection

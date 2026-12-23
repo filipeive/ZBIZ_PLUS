@@ -1,7 +1,7 @@
 @extends('layouts.guest')
 
-@section('title', 'Redefinir senha')
-@section('subtitle', 'Crie uma nova senha segura para a conta')
+@section('title', __('auth.reset_password.title'))
+@section('subtitle', __('auth.reset_password.subtitle'))
 
 @section('content')
 <form method="POST" action="{{ route('password.store') }}" class="space-y-5">
@@ -9,12 +9,12 @@
     <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
     <div class="text-center mb-4">
-        <h1 class="auth-title">Nova senha</h1>
-        <p class="mt-2 auth-copy">Confirme o e-mail e defina a sua nova senha.</p>
+        <h1 class="auth-title">{{ __('auth.reset_password.heading') }}</h1>
+        <p class="mt-2 auth-copy">{{ __('auth.reset_password.description') }}</p>
     </div>
 
     <div>
-        <label for="email" class="auth-label">E-mail</label>
+        <label for="email" class="auth-label">{{ __('auth.reset_password.email') }}</label>
         <input id="email" type="email" name="email" value="{{ old('email', $request->email) }}" required autofocus autocomplete="username"
                class="auth-input">
         @error('email')
@@ -23,7 +23,7 @@
     </div>
 
     <div>
-        <label for="password" class="auth-label">Senha</label>
+        <label for="password" class="auth-label">{{ __('auth.reset_password.password') }}</label>
         <input id="password" type="password" name="password" required autocomplete="new-password"
                class="auth-input">
         @error('password')
@@ -32,7 +32,7 @@
     </div>
 
     <div>
-        <label for="password_confirmation" class="auth-label">Confirmar senha</label>
+        <label for="password_confirmation" class="auth-label">{{ __('auth.reset_password.confirm_password') }}</label>
         <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password"
                class="auth-input">
         @error('password_confirmation')
@@ -41,7 +41,7 @@
     </div>
 
     <button type="submit" class="auth-button">
-        Guardar nova senha
+        {{ __('auth.reset_password.submit') }}
     </button>
 </form>
 @endsection

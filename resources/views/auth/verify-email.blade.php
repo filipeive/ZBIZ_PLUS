@@ -1,29 +1,29 @@
 @extends('layouts.guest')
 
-@section('title', 'Verificar e-mail')
-@section('subtitle', 'Confirme a sua conta para continuar')
+@section('title', __('auth.verify_email.title'))
+@section('subtitle', __('auth.verify_email.subtitle'))
 
 @section('content')
 <div class="space-y-5">
     <div class="text-center">
-        <h1 class="auth-title">Verificar e-mail</h1>
-        <p class="mt-2 auth-copy">Antes de continuar, confirme o endereço de e-mail usado na criação da conta.</p>
+        <h1 class="auth-title">{{ __('auth.verify_email.heading') }}</h1>
+        <p class="mt-2 auth-copy">{{ __('auth.verify_email.description') }}</p>
     </div>
     <div class="auth-card-soft p-4 text-xs text-slate-600">
-        Enviámos um link para o endereço indicado. Clique no link para ativar a sua conta antes de continuar a usar o ZBIZ+.
+        {{ __('auth.verify_email.notice') }}
     </div>
 
     <form method="POST" action="{{ route('verification.send') }}">
         @csrf
         <button type="submit" class="auth-button">
-            Reenviar verificação por e-mail
+            {{ __('auth.verify_email.resend') }}
         </button>
     </form>
 
     <form method="POST" action="{{ route('logout') }}">
         @csrf
         <button type="submit" class="auth-secondary-button">
-            Sair da conta
+            {{ __('auth.verify_email.logout') }}
         </button>
     </form>
 </div>

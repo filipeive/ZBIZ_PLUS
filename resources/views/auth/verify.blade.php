@@ -1,24 +1,24 @@
 @extends('layouts.guest')
 
-@section('title', 'Verificar e-mail')
-@section('subtitle', 'Confirme o seu endereço de e-mail')
+@section('title', __('auth.verify.title'))
+@section('subtitle', __('auth.verify.subtitle'))
 
 @section('content')
 <div class="space-y-5">
     <div class="text-center">
-        <h1 class="auth-title">Verificar e-mail</h1>
-        <p class="mt-2 auth-copy">Antes de continuar, verifique se recebeu o link de confirmação no seu e-mail.</p>
+        <h1 class="auth-title">{{ __('auth.verify.heading') }}</h1>
+        <p class="mt-2 auth-copy">{{ __('auth.verify.description') }}</p>
     </div>
 
     @if (session('resent'))
         <div class="auth-note" role="status">
-            <i class="fa-solid fa-circle-check mr-2"></i>Um novo link de verificação foi enviado para o seu e-mail.
+            <i class="fa-solid fa-circle-check mr-2"></i>{{ __('auth.verify.resent') }}
         </div>
     @endif
 
     <form method="POST" action="{{ route('verification.resend') }}">
         @csrf
-        <button type="submit" class="auth-button">Reenviar link de verificação</button>
+        <button type="submit" class="auth-button">{{ __('auth.verify.resend') }}</button>
     </form>
 </div>
 @endsection
