@@ -509,7 +509,7 @@ class SaleController extends Controller
 
     public function show(Sale $sale)
     {
-        $sale->load(['user', 'branch', 'customer', 'debt', 'items.product.category']);
+        $sale->load(['user', 'branch', 'customer', 'debt', 'items.product.category', 'returns.items.product', 'returns.user']);
         
         $stockMovements = StockMovement::where('tenant_id', $sale->tenant_id)
             ->where(function($q) use ($sale) {

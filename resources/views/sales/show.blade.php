@@ -354,6 +354,40 @@
             </div>
         @endif
 
+        {{-- Devoluções / Notas de Crédito Emitidas --}}
+        @if($sale->returns && $sale->returns->count() > 0)
+            <div class="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+                <h3 class="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-rotate-left text-rose-500"></i> {{ __('sale_returns.section_title') }} ({{ $sale->returns->count() }})
+                </h3>
+                <div class="space-y-2.5">
+                    @foreach($sale->returns as $ret)
+                        <div class="rounded-2xl border border-rose-200/70 bg-rose-50/40 p-4 text-xs dark:border-rose-500/30 dark:bg-rose-950/20">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono font-bold text-rose-700 dark:text-rose-300">{{ $ret->return_number }}</span>
+                                    <span class="text-slate-500 dark:text-slate-400">{{ $ret->return_date?->format('d/m/Y') }}</span>
+                                    <span class="text-slate-500 dark:text-slate-400">· {{ $ret->user?->name ?? '—' }}</span>
+                                </div>
+                                <span class="font-mono font-black text-rose-700 dark:text-rose-300">-{{ number_format((float) $ret->total_refund, 2, ',', '.') }} MT</span>
+                            </div>
+                            <p class="mt-1 text-slate-700 dark:text-slate-300">{{ $ret->reason }}</p>
+                            <div class="mt-2 flex flex-wrap gap-1.5">
+                                @foreach($ret->items as $rItem)
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300">
+                                        {{ number_format((float) $rItem->quantity, 3, ',', '.') }}× {{ $rItem->product?->name ?? '—' }}
+                                        <span class="text-[10px] {{ $rItem->restock ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
+                                            ({{ $rItem->restock ? __('sale_returns.restocked_badge') : __('sale_returns.damaged_badge') }})
+                                        </span>
+                                    </span>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         {{-- Auditoria Operacional & Movimentações de Stock --}}
         @if(isset($stockMovements) && $stockMovements->count() > 0)
             <div class="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-800">
