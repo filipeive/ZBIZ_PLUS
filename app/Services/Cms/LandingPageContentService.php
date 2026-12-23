@@ -505,9 +505,29 @@ class LandingPageContentService
     /**
      * Retorna o conteúdo formatado e em cache para renderização na página pública welcome.
      */
-    public function getAllForWelcome(): array
+    public function getAllForWelcome(?string $locale = null): array
     {
+        $locale = $locale ?? app()->getLocale();
         $defaults = $this->defaults();
+
+        if ($locale === 'en') {
+            $english = LandingPageEnglishDefaults::all();
+            try {
+                if (Schema::hasTable('landing_sections')) {
+                    $visibility = LandingSection::pluck('is_visible', 'section_key');
+                    foreach ($english as $key => &$section) {
+                        if ($visibility->has($key)) {
+                            $section['is_visible'] = (bool) $visibility->get($key);
+                        }
+                    }
+                    unset($section);
+                }
+            } catch (Throwable) {
+                // Keep English defaults visible if DB is unavailable.
+            }
+
+            return $english;
+        }
 
         try {
             if (!Schema::hasTable('landing_sections')) {
