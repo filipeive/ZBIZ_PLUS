@@ -858,4 +858,8 @@ return [
         'footer_suffix' => '• In accordance with the Value Added Tax Code (CIVA) of the Republic of Mozambique.',
     ],
 
+    'period_guard' => [
+        'capped' => 'To keep the system responsive, this report period was limited to the last :days days (:from to :to). Please use shorter ranges or export month by month.',
+    ],
+
 ];

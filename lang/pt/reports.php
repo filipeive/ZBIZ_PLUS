@@ -858,4 +858,8 @@ return [
         'footer_suffix' => '• Conforme o Código do Imposto sobre o Valor Acrescentado (CIVA) da República de Moçambique.',
     ],
 
+    'period_guard' => [
+        'capped' => 'Para manter o desempenho do sistema, o período deste relatório foi limitado aos últimos :days dias (:from a :to). Utilize períodos mais curtos ou exporte por mês.',
+    ],
+
 ];

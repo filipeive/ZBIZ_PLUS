@@ -38,6 +38,13 @@
         </div>
     </div>
 
+    @if(!empty($periodWarning))
+        <div class="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-200 flex items-start gap-2.5" role="status">
+            <i class="fa-solid fa-triangle-exclamation text-amber-400 mt-0.5 shrink-0"></i>
+            <span>{{ $periodWarning }}</span>
+        </div>
+    @endif
+
     <!-- Filtros Avançados -->
     <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl backdrop-blur-xl">
         <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">

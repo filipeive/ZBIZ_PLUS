@@ -44,6 +44,42 @@ class ReportController extends Controller
     {
         return current_branch_id() ?? auth()->user()?->branch_id;
     }
+
+    /**
+     * UX-02: prevents overly wide date ranges from exhausting PHP memory in heavy reports.
+     *
+     * @return array{0: string, 1: string, 2: ?string}
+     */
+    private function guardReportPeriod(string $dateFrom, string $dateTo, int $maxDays = 93): array
+    {
+        try {
+            $from = Carbon::parse($dateFrom)->startOfDay();
+        } catch (\Throwable) {
+            $from = now()->startOfMonth();
+        }
+
+        try {
+            $to = Carbon::parse($dateTo)->startOfDay();
+        } catch (\Throwable) {
+            $to = now()->startOfDay();
+        }
+
+        if ($from->gt($to)) {
+            [$from, $to] = [$to, $from];
+        }
+
+        $warning = null;
+        if ($from->diffInDays($to) + 1 > $maxDays) {
+            $from = $to->copy()->subDays($maxDays - 1);
+            $warning = __('reports.period_guard.capped', [
+                'days' => $maxDays,
+                'from' => $from->format('d/m/Y'),
+                'to' => $to->format('d/m/Y'),
+            ]);
+        }
+
+        return [$from->format('Y-m-d'), $to->format('Y-m-d'), $warning];
+    }
     public function index(Request $request)
     {
         $dateFrom = $request->input('date_from', now()->startOfMonth()->format('Y-m-d'));
@@ -920,8 +956,10 @@ class ReportController extends Controller
      */
     public function salesReport(Request $request)
     {
-        $dateFrom = $request->input('date_from', now()->startOfMonth()->format('Y-m-d'));
-        $dateTo = $request->input('date_to', now()->format('Y-m-d'));
+        [$dateFrom, $dateTo, $periodWarning] = $this->guardReportPeriod(
+            (string) $request->input('date_from', now()->startOfMonth()->format('Y-m-d')),
+            (string) $request->input('date_to', now()->format('Y-m-d'))
+        );
         $paymentMethod = $request->input('payment_method', 'all');
         $customerId = $request->input('customer_id');
 
@@ -1041,7 +1079,7 @@ class ReportController extends Controller
         $topProducts = $allProductSales->take(10);
 
         return view('reports.sales_specialized', compact(
-            'sales', 'dateFrom', 'dateTo', 'paymentMethod', 'customerId', 'productSearch',
+            'sales', 'dateFrom', 'dateTo', 'periodWarning', 'paymentMethod', 'customerId', 'productSearch',
             'totalSales', 'totalRevenue', 'totalCost', 'totalProfit', 
             'averageTicket', 'averageMargin', 'salesByMethod', 
             'salesByDay', 'topSellers', 'topProducts', 'allProductSales'
