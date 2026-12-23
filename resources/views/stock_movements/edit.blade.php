@@ -1,19 +1,19 @@
 @extends('layouts.app')
 
-@section('title', 'Editar Movimento de Estoque')
-@section('page-title', 'Editar Movimento de Estoque')
+@section('title', __('stock_movements.edit.title'))
+@section('page-title', __('stock_movements.edit.page_title'))
 @php
     $titleIcon = 'fas fa-edit';
 @endphp
 
 @section('breadcrumbs')
     <li class="breadcrumb-item">
-        <a href="{{ route('stock-movements.index') }}">Movimentos de Estoque</a>
+        <a href="{{ route('stock-movements.index') }}">{{ __('stock_movements.edit.breadcrumb_list') }}</a>
     </li>
     <li class="breadcrumb-item">
-        <a href="{{ route('stock-movements.show', $stockMovement) }}">Movimento #{{ $stockMovement->id }}</a>
+        <a href="{{ route('stock-movements.show', $stockMovement) }}">{{ __('stock_movements.edit.breadcrumb_item', ['id' => $stockMovement->id]) }}</a>
     </li>
-    <li class="breadcrumb-item active">Editar</li>
+    <li class="breadcrumb-item active">{{ __('stock_movements.edit.breadcrumb_edit') }}</li>
 @endsection
 
 @push('styles')
@@ -113,10 +113,9 @@
         <div class="d-flex align-items-center">
             <i class="fas fa-exclamation-triangle text-warning me-3 fs-4"></i>
             <div>
-                <h6 class="mb-1 text-warning">Atenção ao Editar Movimento</h6>
+                <h6 class="mb-1 text-warning">{{ __('stock_movements.edit.warning_title') }}</h6>
                 <p class="mb-0 text-muted">
-                    A alteração deste movimento pode afetar os cálculos de estoque. 
-                    Certifique-se de que as informações estão corretas antes de salvar.
+                    {{ __('stock_movements.edit.warning_text') }}
                 </p>
             </div>
         </div>
@@ -132,24 +131,24 @@
                 <div class="form-section">
                     <h5>
                         <i class="fas fa-cube me-2 text-primary"></i>
-                        Produto
+                        {{ __('stock_movements.edit.sec_product') }}
                     </h5>
                     
                     <div class="row g-3">
                         <div class="col-12">
-                            <label for="product_id" class="form-label required-field">Produto/Serviço</label>
+                            <label for="product_id" class="form-label required-field">{{ __('stock_movements.edit.product_label') }}</label>
                             <select class="form-select @error('product_id') is-invalid @enderror" 
                                     id="product_id" name="product_id" required>
-                                <option value="">Selecione um produto ou serviço...</option>
+                                <option value="">{{ __('stock_movements.edit.select_product') }}</option>
                                 @foreach($products as $product)
                                     <option value="{{ $product->id }}" 
                                             data-type="{{ $product->type }}"
                                             {{ (old('product_id', $stockMovement->product_id) == $product->id) ? 'selected' : '' }}>
                                         {{ $product->name }} 
                                         @if($product->type === 'service')
-                                            (Serviço)
+                                            {{ __('stock_movements.edit.type_service') }}
                                         @else
-                                            (Produto)
+                                            {{ __('stock_movements.edit.type_product') }}
                                         @endif
                                     </option>
                                 @endforeach
@@ -165,7 +164,7 @@
                 <div class="form-section">
                     <h5>
                         <i class="fas fa-exchange-alt me-2 text-primary"></i>
-                        Tipo de Movimento
+                        {{ __('stock_movements.edit.sec_type') }}
                     </h5>
                     
                     <div class="row g-3">
@@ -174,8 +173,8 @@
                                 <div class="type-icon">
                                     <i class="fas fa-arrow-up"></i>
                                 </div>
-                                <h6 class="fw-bold">Entrada</h6>
-                                <small class="text-muted">Recebimento de produtos</small>
+                                <h6 class="fw-bold">{{ __('stock_movements.edit.card_in_title') }}</h6>
+                                <small class="text-muted">{{ __('stock_movements.edit.card_in_desc') }}</small>
                             </div>
                         </div>
                         <div class="col-md-4">
@@ -183,8 +182,8 @@
                                 <div class="type-icon">
                                     <i class="fas fa-arrow-down"></i>
                                 </div>
-                                <h6 class="fw-bold">Saída</h6>
-                                <small class="text-muted">Venda ou consumo</small>
+                                <h6 class="fw-bold">{{ __('stock_movements.edit.card_out_title') }}</h6>
+                                <small class="text-muted">{{ __('stock_movements.edit.card_out_desc') }}</small>
                             </div>
                         </div>
                         <div class="col-md-4">
@@ -192,8 +191,8 @@
                                 <div class="type-icon">
                                     <i class="fas fa-edit"></i>
                                 </div>
-                                <h6 class="fw-bold">Ajuste</h6>
-                                <small class="text-muted">Correção de estoque</small>
+                                <h6 class="fw-bold">{{ __('stock_movements.edit.card_adj_title') }}</h6>
+                                <small class="text-muted">{{ __('stock_movements.edit.card_adj_desc') }}</small>
                             </div>
                         </div>
                     </div>
@@ -209,12 +208,12 @@
                 <div class="form-section">
                     <h5>
                         <i class="fas fa-info-circle me-2 text-primary"></i>
-                        Detalhes do Movimento
+                        {{ __('stock_movements.edit.sec_details') }}
                     </h5>
                     
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label for="quantity" class="form-label required-field">Quantidade</label>
+                            <label for="quantity" class="form-label required-field">{{ __('stock_movements.edit.qty_label') }}</label>
                             <input type="number" class="form-control @error('quantity') is-invalid @enderror" 
                                    id="quantity" name="quantity" min="1" 
                                    value="{{ old('quantity', $stockMovement->quantity) }}" required>
@@ -224,7 +223,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label for="movement_date" class="form-label required-field">Data do Movimento</label>
+                            <label for="movement_date" class="form-label required-field">{{ __('stock_movements.edit.date_label') }}</label>
                             <input type="date" class="form-control @error('movement_date') is-invalid @enderror" 
                                    id="movement_date" name="movement_date" 
                                    value="{{ old('movement_date', $stockMovement->movement_date->format('Y-m-d')) }}" required>
@@ -234,10 +233,10 @@
                         </div>
 
                         <div class="col-12">
-                            <label for="reason" class="form-label">Motivo/Observações</label>
+                            <label for="reason" class="form-label">{{ __('stock_movements.edit.reason_label') }}</label>
                             <textarea class="form-control @error('reason') is-invalid @enderror" 
                                       id="reason" name="reason" rows="3" 
-                                      placeholder="Descreva o motivo deste movimento (opcional)">{{ old('reason', $stockMovement->reason) }}</textarea>
+                                      placeholder="{{ __('stock_movements.edit.reason_ph') }}">{{ old('reason', $stockMovement->reason) }}</textarea>
                             @error('reason')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -249,12 +248,12 @@
                 <div class="form-section">
                     <h5>
                         <i class="fas fa-history me-2 text-primary"></i>
-                        Histórico do Movimento
+                        {{ __('stock_movements.edit.sec_history') }}
                     </h5>
                     
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label">Criado por</label>
+                            <label class="form-label">{{ __('stock_movements.edit.created_by') }}</label>
                             <div class="form-control-plaintext">
                                 <div class="d-flex align-items-center">
                                     <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-2" 
@@ -263,13 +262,13 @@
                                             {{ substr($stockMovement->user->name ?? 'S', 0, 1) }}
                                         </small>
                                     </div>
-                                    <span>{{ $stockMovement->user->name ?? 'Sistema' }}</span>
+                                    <span>{{ $stockMovement->user->name ?? __('stock_movements.edit.system') }}</span>
                                 </div>
                             </div>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label">Data de Criação</label>
+                            <label class="form-label">{{ __('stock_movements.edit.created_at') }}</label>
                             <div class="form-control-plaintext">
                                 {{ $stockMovement->created_at->format('d/m/Y H:i') }}
                             </div>
@@ -277,7 +276,7 @@
 
                         @if($stockMovement->updated_at != $stockMovement->created_at)
                             <div class="col-md-6">
-                                <label class="form-label">Última Atualização</label>
+                                <label class="form-label">{{ __('stock_movements.edit.updated_at') }}</label>
                                 <div class="form-control-plaintext">
                                     {{ $stockMovement->updated_at->format('d/m/Y H:i') }}
                                 </div>
@@ -309,65 +308,65 @@
                         <h6 id="preview-type">
                             @switch($stockMovement->movement_type)
                                 @case('in')
-                                    Entrada de Estoque
+                                    {{ __('stock_movements.edit.preview_in_title') }}
                                 @break
                                 @case('out')
-                                    Saída de Estoque
+                                    {{ __('stock_movements.edit.preview_out_title') }}
                                 @break
                                 @case('adjustment')
-                                    Ajuste de Estoque
+                                    {{ __('stock_movements.edit.preview_adj_title') }}
                                 @break
                                 @default
-                                    Selecione o tipo de movimento
+                                    {{ __('stock_movements.edit.preview_default_title') }}
                             @endswitch
                         </h6>
                         <p class="text-muted mb-3" id="preview-description">
                             @switch($stockMovement->movement_type)
                                 @case('in')
-                                    Aumentará o estoque disponível
+                                    {{ __('stock_movements.edit.preview_in_desc') }}
                                 @break
                                 @case('out')
-                                    Diminuirá o estoque disponível
+                                    {{ __('stock_movements.edit.preview_out_desc') }}
                                 @break
                                 @case('adjustment')
-                                    Correção manual do estoque
+                                    {{ __('stock_movements.edit.preview_adj_desc') }}
                                 @break
                                 @default
-                                    Escolha um produto e tipo de movimento para ver o resumo
+                                    {{ __('stock_movements.edit.preview_default_desc') }}
                             @endswitch
                         </p>
                         
                         <div class="row g-2 text-start" id="preview-details">
                             <div class="col-6">
-                                <strong>Produto:</strong>
+                                <strong>{{ __('stock_movements.edit.preview_product_label') }}</strong>
                             </div>
                             <div class="col-6" id="preview-product">
-                                {{ $stockMovement->product->name ?? 'Produto Removido' }}
+                                {{ $stockMovement->product->name ?? __('stock_movements.edit.product_removed') }}
                             </div>
                             <div class="col-6">
-                                <strong>Tipo:</strong>
+                                <strong>{{ __('stock_movements.edit.preview_type_label') }}</strong>
                             </div>
                             <div class="col-6" id="preview-movement-type">
                                 @switch($stockMovement->movement_type)
                                     @case('in')
-                                        <span class="badge badge-success">Entrada</span>
+                                        <span class="badge badge-success">{{ __('stock_movements.edit.card_in_title') }}</span>
                                     @break
                                     @case('out')
-                                        <span class="badge badge-danger">Saída</span>
+                                        <span class="badge badge-danger">{{ __('stock_movements.edit.card_out_title') }}</span>
                                     @break
                                     @case('adjustment')
-                                        <span class="badge badge-warning">Ajuste</span>
+                                        <span class="badge badge-warning">{{ __('stock_movements.edit.card_adj_title') }}</span>
                                     @break
                                 @endswitch
                             </div>
                             <div class="col-6">
-                                <strong>Quantidade:</strong>
+                                <strong>{{ __('stock_movements.edit.preview_qty_label') }}</strong>
                             </div>
                             <div class="col-6" id="preview-quantity">
                                 {{ $stockMovement->quantity }}
                             </div>
                             <div class="col-6">
-                                <strong>Data:</strong>
+                                <strong>{{ __('stock_movements.edit.preview_date_label') }}</strong>
                             </div>
                             <div class="col-6" id="preview-date">
                                 {{ $stockMovement->movement_date->format('d/m/Y') }}
@@ -379,13 +378,13 @@
                 <!-- Ações -->
                 <div class="d-grid gap-2 mt-3">
                     <button type="submit" class="btn btn-success btn-lg">
-                        <i class="fas fa-save me-2"></i>Salvar Alterações
+                        <i class="fas fa-save me-2"></i>{{ __('stock_movements.edit.save_changes') }}
                     </button>
                     <a href="{{ route('stock-movements.show', $stockMovement) }}" class="btn btn-outline-primary">
-                        <i class="fas fa-eye me-2"></i>Ver Detalhes
+                        <i class="fas fa-eye me-2"></i>{{ __('stock_movements.edit.view_details') }}
                     </a>
                     <a href="{{ route('stock-movements.index') }}" class="btn btn-outline-secondary">
-                        <i class="fas fa-arrow-left me-2"></i>Voltar à Lista
+                        <i class="fas fa-arrow-left me-2"></i>{{ __('stock_movements.edit.back_to_list') }}
                     </a>
                 </div>
             </div>
@@ -449,23 +448,23 @@
                     case 'in':
                         previewIcon.innerHTML = '<i class="fas fa-arrow-up text-white fs-2"></i>';
                         previewIcon.style.background = 'linear-gradient(45deg, var(--success-green), #22C55E)';
-                        previewType.textContent = 'Entrada de Estoque';
-                        previewDescription.textContent = 'Aumentará o estoque disponível';
-                        previewMovementType.innerHTML = '<span class="badge badge-success">Entrada</span>';
+                        previewType.textContent = @js(__('stock_movements.edit.preview_in_title'));
+                        previewDescription.textContent = @js(__('stock_movements.edit.preview_in_desc'));
+                        previewMovementType.innerHTML = '<span class="badge badge-success">' + @js(__('stock_movements.edit.card_in_title')) + '</span>';
                         break;
                     case 'out':
                         previewIcon.innerHTML = '<i class="fas fa-arrow-down text-white fs-2"></i>';
                         previewIcon.style.background = 'linear-gradient(45deg, var(--danger-red), #EF4444)';
-                        previewType.textContent = 'Saída de Estoque';
-                        previewDescription.textContent = 'Diminuirá o estoque disponível';
-                        previewMovementType.innerHTML = '<span class="badge badge-danger">Saída</span>';
+                        previewType.textContent = @js(__('stock_movements.edit.preview_out_title'));
+                        previewDescription.textContent = @js(__('stock_movements.edit.preview_out_desc'));
+                        previewMovementType.innerHTML = '<span class="badge badge-danger">' + @js(__('stock_movements.edit.card_out_title')) + '</span>';
                         break;
                     case 'adjustment':
                         previewIcon.innerHTML = '<i class="fas fa-edit text-white fs-2"></i>';
                         previewIcon.style.background = 'linear-gradient(45deg, var(--warning-orange), #F59E0B)';
-                        previewType.textContent = 'Ajuste de Estoque';
-                        previewDescription.textContent = 'Correção manual do estoque';
-                        previewMovementType.innerHTML = '<span class="badge badge-warning">Ajuste</span>';
+                        previewType.textContent = @js(__('stock_movements.edit.preview_adj_title'));
+                        previewDescription.textContent = @js(__('stock_movements.edit.preview_adj_desc'));
+                        previewMovementType.innerHTML = '<span class="badge badge-warning">' + @js(__('stock_movements.edit.card_adj_title')) + '</span>';
                         break;
                 }
             }
@@ -481,11 +480,11 @@
         form.addEventListener('submit', function(e) {
             if (!movementTypeInput.value) {
                 e.preventDefault();
-                showToast('Por favor, selecione o tipo de movimento.', 'warning');
+                showToast(@js(__('stock_movements.edit.js_select_type')), 'warning');
                 return false;
             }
 
-            if (confirm('Tem certeza que deseja salvar as alterações? Esta ação pode afetar os cálculos de estoque.')) {
+            if (confirm(@js(__('stock_movements.edit.js_confirm_save')))) {
                 return true;
             } else {
                 e.preventDefault();
