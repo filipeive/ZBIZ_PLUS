@@ -12,12 +12,18 @@ class StockTransfer extends Model
 
     protected $fillable = [
         'tenant_id',
+        'guide_number',
         'from_branch_id',
         'to_branch_id',
         'user_id',
         'product_id',
         'quantity',
         'status',
+        'received_by',
+        'received_at',
+        'cancelled_by',
+        'cancelled_at',
+        'cancellation_reason',
         'transfer_date',
         'notes',
     ];
@@ -25,6 +31,8 @@ class StockTransfer extends Model
     protected $casts = [
         'quantity'      => 'decimal:3',
         'transfer_date' => 'date',
+        'received_at'   => 'datetime',
+        'cancelled_at'  => 'datetime',
     ];
 
     public function fromBranch(): BelongsTo
@@ -45,5 +53,15 @@ class StockTransfer extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function receivedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'received_by');
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
     }
 }

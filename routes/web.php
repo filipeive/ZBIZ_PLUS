@@ -518,6 +518,9 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
             Route::get('/', [StockTransferController::class, 'index'])->name('index');
             Route::get('/create', [StockTransferController::class, 'create'])->name('create');
             Route::post('/', [StockTransferController::class, 'store'])->name('store');
+            Route::get('/{guideNumber}', [StockTransferController::class, 'show'])->name('show');
+            Route::post('/{guideNumber}/confirm', [StockTransferController::class, 'confirm'])->name('confirm');
+            Route::post('/{guideNumber}/cancel', [StockTransferController::class, 'cancel'])->name('cancel');
         });
 
     // ===== RELATÓRIOS =====

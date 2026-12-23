@@ -171,6 +171,143 @@ class MultiBranchStockTest extends TestCase
         $this->stockService->transferStock($otherProduct->id, $this->branchMaputo->id, $this->branchMatola->id, 2);
     }
 
+    public function test_dispatch_guide_creates_pending_transfers_and_notifies_destination(): void
+    {
+        $productA = Product::create([
+            'name' => 'Arroz 25kg',
+            'type' => 'product',
+            'purchase_price' => 1000,
+            'selling_price' => 1300,
+            'stock_quantity' => 20,
+        ]);
+        $productB = Product::create([
+            'name' => 'Óleo 5L',
+            'type' => 'product',
+            'purchase_price' => 450,
+            'selling_price' => 600,
+            'stock_quantity' => 10,
+        ]);
+        ProductBranch::create(['product_id' => $productA->id, 'branch_id' => $this->branchMaputo->id, 'stock_quantity' => 20]);
+        ProductBranch::create(['product_id' => $productB->id, 'branch_id' => $this->branchMaputo->id, 'stock_quantity' => 10]);
+
+        $destUser = \App\Models\User::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'branch_id' => $this->branchMatola->id,
+            'is_active' => true,
+        ]);
+
+        $action = app(\App\Actions\Inventory\TransferStockBetweenBranchesAction::class);
+        $result = $action->dispatchGuide(
+            items: [
+                ['product_id' => $productA->id, 'quantity' => 5],
+                ['product_id' => $productB->id, 'quantity' => 3],
+            ],
+            fromBranchId: $this->branchMaputo->id,
+            toBranchId: $this->branchMatola->id,
+            notes: 'Guia teste',
+            userId: $destUser->id,
+        );
+
+        $this->assertStringStartsWith('GR-', $result['guide_number']);
+        $this->assertCount(2, $result['transfers']);
+        $this->assertEquals(15, $this->stockService->getStock($productA->id, $this->branchMaputo->id));
+        $this->assertEquals(7, $this->stockService->getStock($productB->id, $this->branchMaputo->id));
+
+        // Destination stock is NOT incremented yet (still in transit)
+        $this->assertNull(ProductBranch::where('product_id', $productA->id)->where('branch_id', $this->branchMatola->id)->first());
+
+        $this->assertDatabaseHas('notifications', [
+            'tenant_id' => $this->tenant->id,
+            'user_id' => $destUser->id,
+            'type' => 'info',
+        ]);
+    }
+
+    public function test_confirm_receipt_increments_destination_and_blocks_duplicate_confirmation(): void
+    {
+        $product = Product::create([
+            'name' => 'Açúcar 1kg',
+            'type' => 'product',
+            'purchase_price' => 60,
+            'selling_price' => 85,
+            'stock_quantity' => 30,
+        ]);
+        ProductBranch::create(['product_id' => $product->id, 'branch_id' => $this->branchMaputo->id, 'stock_quantity' => 30]);
+
+        $originUser = \App\Models\User::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'branch_id' => $this->branchMaputo->id,
+            'is_active' => true,
+        ]);
+
+        $action = app(\App\Actions\Inventory\TransferStockBetweenBranchesAction::class);
+        $result = $action->dispatchGuide(
+            items: [['product_id' => $product->id, 'quantity' => 8]],
+            fromBranchId: $this->branchMaputo->id,
+            toBranchId: $this->branchMatola->id,
+            userId: $originUser->id,
+        );
+
+        $confirmedCount = $action->confirmReceipt($result['guide_number'], $originUser->id);
+        $this->assertSame(1, $confirmedCount);
+        $this->assertEquals(22, $this->stockService->getStock($product->id, $this->branchMaputo->id));
+        $this->assertEquals(8, $this->stockService->getStock($product->id, $this->branchMatola->id));
+
+        $this->assertDatabaseHas('stock_transfers', [
+            'guide_number' => $result['guide_number'],
+            'status' => 'completed',
+            'received_by' => $originUser->id,
+        ]);
+
+        $this->assertDatabaseHas('notifications', [
+            'tenant_id' => $this->tenant->id,
+            'user_id' => $originUser->id,
+            'type' => 'success',
+        ]);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $action->confirmReceipt($result['guide_number'], $originUser->id);
+    }
+
+    public function test_cancel_guide_restores_source_stock_and_marks_cancelled(): void
+    {
+        $product = Product::create([
+            'name' => 'Farinha Trigo',
+            'type' => 'product',
+            'purchase_price' => 50,
+            'selling_price' => 75,
+            'stock_quantity' => 12,
+        ]);
+        ProductBranch::create(['product_id' => $product->id, 'branch_id' => $this->branchMaputo->id, 'stock_quantity' => 12]);
+
+        $user = \App\Models\User::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'branch_id' => $this->branchMaputo->id,
+            'is_active' => true,
+        ]);
+
+        $action = app(\App\Actions\Inventory\TransferStockBetweenBranchesAction::class);
+        $result = $action->dispatchGuide(
+            items: [['product_id' => $product->id, 'quantity' => 4]],
+            fromBranchId: $this->branchMaputo->id,
+            toBranchId: $this->branchMatola->id,
+            userId: $user->id,
+        );
+
+        $this->assertEquals(8, $this->stockService->getStock($product->id, $this->branchMaputo->id));
+
+        $cancelled = $action->cancelGuide($result['guide_number'], 'Erro de lançamento', $user->id);
+        $this->assertSame(1, $cancelled);
+        $this->assertEquals(12, $this->stockService->getStock($product->id, $this->branchMaputo->id));
+
+        $this->assertDatabaseHas('stock_transfers', [
+            'guide_number' => $result['guide_number'],
+            'status' => 'cancelled',
+            'cancelled_by' => $user->id,
+            'cancellation_reason' => 'Erro de lançamento',
+        ]);
+    }
+
     /**
      * 2.1: a primeira saída numa filial sem linha ProductBranch não pode descontar duas vezes.
      * Antes: global 10, venda 2 → global 8, filial 6 (a linha nascia já com o global decrementado
