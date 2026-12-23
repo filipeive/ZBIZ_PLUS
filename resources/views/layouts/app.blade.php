@@ -95,7 +95,7 @@
         }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col antialiased transition-colors duration-200 lg:relative"
+<body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col antialiased transition-colors duration-200 lg:relative {{ request()->routeIs('reports.customer-profitability', 'reports.comparison-specialized', 'reports.period-comparison', 'reports.sales-by-product', 'sales.edit', 'stock-movements.edit', 'debts.index', 'debts.show', 'debts.create', 'debts.edit') ? 'legacy-bootstrap-compat' : '' }}"
       :class="{ 'sidebar-collapsed': sidebarCollapsed }"
       @keydown.escape.window="closeMobileSidebar()"
       x-data="{ 

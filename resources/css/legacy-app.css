@@ -855,3 +855,95 @@
         html.light ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
+
+        /* Bootstrap-era classes in selected operational views. Scoped by route
+           so these aliases cannot change other parts of the application. */
+        .legacy-bootstrap-compat .row { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; margin: 0; }
+        .legacy-bootstrap-compat .row > [class*="col-"] { min-width: 0; width: auto; max-width: none; padding: 0; }
+        .legacy-bootstrap-compat .row > .col-12 { grid-column: span 12; }
+        .legacy-bootstrap-compat .row > .col-6 { grid-column: span 6; }
+        .legacy-bootstrap-compat .row > .col-md-2, .legacy-bootstrap-compat .row > .col-md-3,
+        .legacy-bootstrap-compat .row > .col-md-4, .legacy-bootstrap-compat .row > .col-md-6,
+        .legacy-bootstrap-compat .row > .col-lg-2, .legacy-bootstrap-compat .row > .col-lg-3,
+        .legacy-bootstrap-compat .row > .col-lg-4, .legacy-bootstrap-compat .row > .col-lg-6,
+        .legacy-bootstrap-compat .row > .col-lg-8 { grid-column: span 12; }
+        @media (min-width: 768px) {
+            .legacy-bootstrap-compat .row > .col-md-2 { grid-column: span 2; }
+            .legacy-bootstrap-compat .row > .col-md-3 { grid-column: span 3; }
+            .legacy-bootstrap-compat .row > .col-md-4 { grid-column: span 4; }
+            .legacy-bootstrap-compat .row > .col-md-6 { grid-column: span 6; }
+        }
+        @media (min-width: 1024px) {
+            .legacy-bootstrap-compat .row > .col-lg-2 { grid-column: span 2; }
+            .legacy-bootstrap-compat .row > .col-lg-3 { grid-column: span 3; }
+            .legacy-bootstrap-compat .row > .col-lg-4 { grid-column: span 4; }
+            .legacy-bootstrap-compat .row > .col-lg-6 { grid-column: span 6; }
+            .legacy-bootstrap-compat .row > .col-lg-8 { grid-column: span 8; }
+        }
+        .legacy-bootstrap-compat .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.375rem; padding: .5rem .875rem; border: 1px solid transparent; border-radius: .625rem; font-size: .8125rem; font-weight: 600; line-height: 1.25; text-decoration: none; cursor: pointer; }
+        .legacy-bootstrap-compat .btn:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+        .legacy-bootstrap-compat .btn-primary { color: #fff; background: #2563eb; border-color: #2563eb; }
+        .legacy-bootstrap-compat .btn-primary:hover { color: #fff; background: #1d4ed8; }
+        .legacy-bootstrap-compat .btn-secondary { color: #334155; background: #e2e8f0; border-color: #cbd5e1; }
+        .legacy-bootstrap-compat .btn-success { color: #fff; background: #059669; border-color: #059669; }
+        .legacy-bootstrap-compat .btn-warning { color: #422006; background: #fbbf24; border-color: #fbbf24; }
+        .legacy-bootstrap-compat .btn-danger { color: #fff; background: #e11d48; border-color: #e11d48; }
+        .legacy-bootstrap-compat .btn-group-sm > .btn { min-height: 2rem; padding: .375rem .625rem; font-size: .75rem; }
+        .legacy-bootstrap-compat .btn-outline-primary, .legacy-bootstrap-compat .btn-outline-secondary,
+        .legacy-bootstrap-compat .btn-outline-warning, .legacy-bootstrap-compat .btn-outline-danger,
+        .legacy-bootstrap-compat .btn-outline-light { background: transparent; }
+        .legacy-bootstrap-compat .btn-outline-primary { color: #2563eb; border-color: #93c5fd; }
+        .legacy-bootstrap-compat .btn-outline-secondary, .legacy-bootstrap-compat .btn-outline-light { color: #475569; border-color: #cbd5e1; }
+        .legacy-bootstrap-compat .btn-outline-warning { color: #b45309; border-color: #fcd34d; }
+        .legacy-bootstrap-compat .btn-outline-danger { color: #e11d48; border-color: #fda4af; }
+        .legacy-bootstrap-compat .btn-sm { min-height: 2rem; padding: .375rem .625rem; font-size: .75rem; }
+        .legacy-bootstrap-compat .btn-lg { min-height: 2.75rem; padding: .625rem 1rem; font-size: .9375rem; }
+        .legacy-bootstrap-compat .btn-group { display: inline-flex; align-items: stretch; gap: .375rem; flex-wrap: wrap; }
+        .legacy-bootstrap-compat .badge { display: inline-flex; align-items: center; padding: .25rem .5rem; border-radius: 9999px; font-size: .7rem; font-weight: 700; line-height: 1.2; }
+        .legacy-bootstrap-compat .bg-success, .legacy-bootstrap-compat .badge-success { color: #047857; background: #d1fae5; }
+        .legacy-bootstrap-compat .bg-warning, .legacy-bootstrap-compat .badge-warning { color: #92400e; background: #fef3c7; }
+        .legacy-bootstrap-compat .bg-danger, .legacy-bootstrap-compat .badge-danger { color: #be123c; background: #ffe4e6; }
+        .legacy-bootstrap-compat .bg-primary, .legacy-bootstrap-compat .badge-primary { color: #1d4ed8; background: #dbeafe; }
+        .legacy-bootstrap-compat .bg-info, .legacy-bootstrap-compat .badge-info { color: #0369a1; background: #e0f2fe; }
+        .legacy-bootstrap-compat .bg-secondary, .legacy-bootstrap-compat .badge-secondary { color: #475569; background: #e2e8f0; }
+        .legacy-bootstrap-compat .bg-light, .legacy-bootstrap-compat .table-light { background: var(--app-surface-muted); color: var(--app-text); }
+        .legacy-bootstrap-compat .bg-white { background: var(--app-surface); color: var(--app-text); }
+        .legacy-bootstrap-compat .table { width: 100%; border-collapse: collapse; }
+        .legacy-bootstrap-compat .table th, .legacy-bootstrap-compat .table td { padding: .75rem; border-bottom: 1px solid var(--app-border); vertical-align: middle; }
+        .legacy-bootstrap-compat .table-sm th, .legacy-bootstrap-compat .table-sm td { padding: .4rem .5rem; }
+        .legacy-bootstrap-compat .table-hover tbody tr:hover { background: var(--app-surface-muted); }
+        .legacy-bootstrap-compat .table-light { background: var(--app-surface-muted); }
+        .legacy-bootstrap-compat .table-dark { background: var(--app-surface-muted); color: var(--app-text); }
+        .legacy-bootstrap-compat .table-success { background: #d1fae5; color: #065f46; }
+        .legacy-bootstrap-compat .table-warning { background: #fef3c7; color: #92400e; }
+        .legacy-bootstrap-compat .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .legacy-bootstrap-compat .text-success { color: #059669; }
+        .legacy-bootstrap-compat .text-danger { color: #e11d48; }
+        .legacy-bootstrap-compat .text-warning { color: #b45309; }
+        .legacy-bootstrap-compat .text-info { color: #0284c7; }
+        .legacy-bootstrap-compat .text-end { text-align: right; }
+        .legacy-bootstrap-compat .text-center { text-align: center; }
+        .legacy-bootstrap-compat .align-middle { vertical-align: middle; }
+        .legacy-bootstrap-compat .fw-bold { font-weight: 700; }
+        .legacy-bootstrap-compat .mb-0 { margin-bottom: 0; }
+        .legacy-bootstrap-compat .mb-3 { margin-bottom: .75rem; }
+        .legacy-bootstrap-compat .mb-4 { margin-bottom: 1rem; }
+        .legacy-bootstrap-compat .mt-2 { margin-top: .5rem; }
+        .legacy-bootstrap-compat .me-1 { margin-inline-end: .25rem; }
+        .legacy-bootstrap-compat .me-2 { margin-inline-end: .5rem; }
+        .legacy-bootstrap-compat .p-0 { padding: 0; }
+        .legacy-bootstrap-compat .w-100 { width: 100%; }
+        .legacy-bootstrap-compat .d-flex { display: flex; }
+        .legacy-bootstrap-compat .justify-content-between { justify-content: space-between; }
+        .legacy-bootstrap-compat .align-items-center { align-items: center; }
+        .legacy-bootstrap-compat .text-muted { color: var(--app-muted); }
+        .legacy-bootstrap-compat .card { overflow: hidden; border: 1px solid var(--app-border); border-radius: 1rem; background: var(--app-surface); color: var(--app-text); }
+        .legacy-bootstrap-compat .card-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--app-border); }
+        .legacy-bootstrap-compat .card-body { padding: 1.25rem; }
+        .legacy-bootstrap-compat .form-control, .legacy-bootstrap-compat .form-select { width: 100%; min-height: 2.5rem; padding: .625rem .75rem; border: 1px solid var(--app-border); border-radius: .625rem; background: var(--app-surface); color: var(--app-text); }
+        .legacy-bootstrap-compat .form-control:focus, .legacy-bootstrap-compat .form-select:focus { border-color: #3b82f6; outline: 2px solid rgb(59 130 246 / 20%); }
+        .legacy-bootstrap-compat .form-label { display: block; margin-bottom: .375rem; color: var(--app-muted); font-size: .8125rem; font-weight: 600; }
+        .legacy-bootstrap-compat .alert { padding: .875rem 1rem; border: 1px solid var(--app-border); border-radius: .75rem; }
+        .legacy-bootstrap-compat .alert-info { color: #075985; background: #e0f2fe; border-color: #bae6fd; }
+        .legacy-bootstrap-compat .alert-warning { color: #92400e; background: #fef3c7; border-color: #fde68a; }
+        .legacy-bootstrap-compat .alert-secondary { color: var(--app-text); background: var(--app-surface-muted); }

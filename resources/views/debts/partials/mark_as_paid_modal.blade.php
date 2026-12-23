@@ -7,9 +7,8 @@
                 </h5>
                 <button type="button" class="text-slate-400 hover:text-white" data-bs-dismiss="modal" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <form action="{{ route('debts.mark-as-paid', $debt) }}" method="POST">
+            <form action="{{ route('debts.add-payment', $debt) }}" method="POST">
                 @csrf
-                @method('PATCH')
                 <div class="modal-body space-y-4 py-4 text-xs text-slate-300">
                     <p>{{ __('debts.partials.settle_prose_1') }} <strong class="text-white">#{{ $debt->id }}</strong> {{ __('debts.partials.settle_prose_2') }} <strong class="text-white">{{ $debt->debtor_name }}</strong> {{ __('debts.partials.settle_prose_3') }}</p>
                     <p>{{ __('debts.partials.settle_prose_4') }} <strong class="text-rose-400 font-mono font-bold">MT {{ number_format($debt->remaining_amount, 2, ',', '.') }}</strong> {{ __('debts.partials.settle_prose_5') }}</p>
@@ -36,6 +35,7 @@
                     </div>
                 </div>
                 <div class="modal-footer border-t border-slate-800 pt-3 flex justify-end gap-2">
+                    <input type="hidden" name="amount" value="{{ number_format((float) $debt->remaining_amount, 2, '.', '') }}">
                     <button type="button" class="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl text-xs font-bold" data-bs-dismiss="modal">{{ __('debts.pay.cancel') }}</button>
                     <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md">{{ __('debts.partials.confirm_settlement') }}</button>
                 </div>
