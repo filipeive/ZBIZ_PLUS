@@ -11,6 +11,7 @@ use App\Http\Controllers\SaleController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\StockMovementController;
+use App\Http\Controllers\StockTransferController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\OrderController;
@@ -509,6 +510,15 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
             Route::delete('/{stockMovement}', [StockMovementController::class, 'destroy'])->name('destroy');
         });
     });
+
+    // Transferências de stock só estão disponíveis nos planos e papéis autorizados.
+    Route::prefix('stock-transfers')->name('stock-transfers.')
+        ->middleware(['feature:stock_transfers', 'permissions:manage_stock'])
+        ->group(function () {
+            Route::get('/', [StockTransferController::class, 'index'])->name('index');
+            Route::get('/create', [StockTransferController::class, 'create'])->name('create');
+            Route::post('/', [StockTransferController::class, 'store'])->name('store');
+        });
 
     // ===== RELATÓRIOS =====
     Route::prefix('reports')->name('reports.')->group(function () {

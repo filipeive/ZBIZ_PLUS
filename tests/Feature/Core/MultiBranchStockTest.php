@@ -111,6 +111,66 @@ class MultiBranchStockTest extends TestCase
         $this->assertEquals(15, $this->stockService->getStock($product->id, $this->branchMatola->id));
     }
 
+    public function test_stock_transfer_rejects_a_branch_from_another_tenant(): void
+    {
+        $product = Product::create([
+            'name' => 'Produto protegido',
+            'type' => 'product',
+            'purchase_price' => 10,
+            'selling_price' => 15,
+            'stock_quantity' => 10,
+        ]);
+        ProductBranch::create([
+            'product_id' => $product->id,
+            'branch_id' => $this->branchMaputo->id,
+            'stock_quantity' => 10,
+        ]);
+
+        $otherTenant = Tenant::create([
+            'name' => 'Outra empresa',
+            'slug' => 'outra-empresa',
+            'business_type' => 'retail',
+            'status' => 'active',
+        ]);
+        $otherBranch = Branch::create([
+            'tenant_id' => $otherTenant->id,
+            'name' => 'Filial externa',
+            'code' => 'EXT',
+            'is_main' => true,
+            'is_active' => true,
+        ]);
+
+        try {
+            $this->stockService->transferStock($product->id, $this->branchMaputo->id, $otherBranch->id, 2);
+            $this->fail('A transferência para outra empresa devia ser recusada.');
+        } catch (\InvalidArgumentException $exception) {
+            $this->assertStringContainsString('mesma empresa', $exception->getMessage());
+        }
+
+        $this->assertEquals(10, $this->stockService->getStock($product->id, $this->branchMaputo->id));
+    }
+
+    public function test_stock_transfer_rejects_a_product_from_another_tenant(): void
+    {
+        $otherTenant = Tenant::create([
+            'name' => 'Outra empresa',
+            'slug' => 'outra-empresa',
+            'business_type' => 'retail',
+            'status' => 'active',
+        ]);
+        $otherProduct = Product::withoutGlobalScopes()->create([
+            'tenant_id' => $otherTenant->id,
+            'name' => 'Produto externo',
+            'type' => 'product',
+            'purchase_price' => 10,
+            'selling_price' => 15,
+            'stock_quantity' => 10,
+        ]);
+
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $this->stockService->transferStock($otherProduct->id, $this->branchMaputo->id, $this->branchMatola->id, 2);
+    }
+
     /**
      * 2.1: a primeira saída numa filial sem linha ProductBranch não pode descontar duas vezes.
      * Antes: global 10, venda 2 → global 8, filial 6 (a linha nascia já com o global decrementado

@@ -40,6 +40,7 @@ return [
         'catalog_items'      => 'Artigos & Produtos',
         'categories'         => 'Categorias',
         'stock_movements'    => 'Movimentos de Stock',
+        'stock_transfers'    => 'Transferências entre Filiais',
         'stock_reviews'      => 'Revisões de Stock',
         'suppliers'          => 'Fornecedores',
         'ledger_accounts'    => 'Livro-Razão & Contas',

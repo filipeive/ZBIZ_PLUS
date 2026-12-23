@@ -2,6 +2,8 @@
 
 namespace App\Actions\Inventory;
 
+use App\Models\Branch;
+use App\Exceptions\InsufficientStockException;
 use App\Models\Product;
 use App\Models\ProductBranch;
 use App\Models\StockTransfer;
@@ -30,25 +32,47 @@ class TransferStockBetweenBranchesAction
 
         return DB::transaction(function () use ($productId, $fromBranchId, $toBranchId, $quantity, $notes, $userId): StockTransfer {
             $userId ??= auth()->id();
-            $product = Product::find($productId);
-            $tenantId = $product?->tenant_id ?: current_tenant_id();
+            $tenantId = current_tenant_id() ?? auth()->user()?->tenant_id;
+            if (!$tenantId) {
+                throw new \InvalidArgumentException('Não foi possível identificar a empresa desta transferência.');
+            }
+
+            $product = Product::query()
+                ->where('tenant_id', $tenantId)
+                ->whereIn('type', ['product', 'physical'])
+                ->where('is_active', true)
+                ->findOrFail($productId);
+
+            $branchIds = Branch::query()
+                ->where('tenant_id', $tenantId)
+                ->where('is_active', true)
+                ->whereIn('id', [$fromBranchId, $toBranchId])
+                ->pluck('id');
+
+            if ($branchIds->count() !== 2) {
+                throw new \InvalidArgumentException('As filiais devem estar activas e pertencer à mesma empresa.');
+            }
 
             // 1. Lock na filial de origem e verificação de saldo disponível
-            $source = ProductBranch::where('product_id', $productId)
+            $source = ProductBranch::where('tenant_id', $tenantId)
+                ->where('product_id', $productId)
                 ->where('branch_id', $fromBranchId)
                 ->lockForUpdate()
                 ->first();
 
             if (!$source || $source->stock_quantity < $quantity) {
-                throw new \Exception(
-                    'Stock insuficiente na filial de origem. Disponível: ' . ($source?->stock_quantity ?? 0)
+                throw new InsufficientStockException(
+                    productName: $product->name,
+                    available: (float) ($source?->stock_quantity ?? 0),
+                    requested: $quantity,
                 );
             }
 
             $source->decrement('stock_quantity', $quantity);
 
             // 2. Lock ou criação na filial de destino e incremento
-            $dest = ProductBranch::where('product_id', $productId)
+            $dest = ProductBranch::where('tenant_id', $tenantId)
+                ->where('product_id', $productId)
                 ->where('branch_id', $toBranchId)
                 ->lockForUpdate()
                 ->first();

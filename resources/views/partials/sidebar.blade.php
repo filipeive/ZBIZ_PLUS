@@ -204,9 +204,10 @@
                         $canProducts = tenant_has_feature('stock_basic') && App\Helpers\PermissionHelper::userCan('view_products');
                         $canCategories = App\Helpers\PermissionHelper::userCan('view_categories');
                         $canStockMovements = tenant_has_feature('stock_basic') && App\Helpers\PermissionHelper::userCan('view_stock_movements');
+                        $canStockTransfers = tenant_has_feature('stock_transfers') && App\Helpers\PermissionHelper::userCan('manage_stock');
                         $canSuppliers = App\Helpers\PermissionHelper::userCan('view_suppliers');
                     @endphp
-                    @if($canProducts || $canCategories || $canStockMovements || $canSuppliers)
+                    @if($canProducts || $canCategories || $canStockMovements || $canStockTransfers || $canSuppliers)
                     <div>
                         <div class="sidebar-section-title text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">{{ __('nav.sections.catalog_stock') }}</div>
                         <div class="space-y-1">
@@ -231,6 +232,14 @@
                                class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('stock-movements.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
                                 <i class="fa-solid fa-boxes-stacked w-4 text-center {{ request()->routeIs('stock-movements.*') ? $theme['text_accent'] : '' }}"></i>
                                 <span>{{ __('nav.items.stock_movements') }}</span>
+                            </a>
+                            @endif
+
+                            @if($canStockTransfers)
+                            <a href="{{ route('stock-transfers.index') }}"
+                               class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('stock-transfers.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
+                                <i class="fa-solid fa-right-left w-4 text-center {{ request()->routeIs('stock-transfers.*') ? $theme['text_accent'] : '' }}" aria-hidden="true"></i>
+                                <span>{{ __('nav.items.stock_transfers') }}</span>
                             </a>
                             @endif
 

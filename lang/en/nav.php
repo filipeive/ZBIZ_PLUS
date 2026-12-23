@@ -40,6 +40,7 @@ return [
         'catalog_items'      => 'Items & Products',
         'categories'         => 'Categories',
         'stock_movements'    => 'Stock Movements',
+        'stock_transfers'    => 'Branch Transfers',
         'stock_reviews'      => 'Stock Reviews',
         'suppliers'          => 'Suppliers',
         'ledger_accounts'    => 'Ledger & Accounts',
