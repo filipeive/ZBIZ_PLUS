@@ -78,7 +78,7 @@
             </a>
 
             <form method="POST" action="{{ route('owner.cms.reset-all') }}"
-                  onsubmit="return confirm('{{ __('owner.cms.confirm_reset_all') }}');">
+                  data-confirm="{{ __('owner.cms.confirm_reset_all') }}">
                 @csrf
                 <button type="submit"
                         class="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
@@ -148,7 +148,7 @@
                 </div>
 
                 <form method="POST" action="{{ route('owner.cms.reset', $activeKey) }}"
-                      onsubmit="return confirm('{{ __('owner.cms.confirm_reset_section') }}');">
+                      data-confirm="{{ __('owner.cms.confirm_reset_section') }}">
                     @csrf
                     <button type="submit"
                             class="px-3.5 py-2 rounded-xl bg-surface-base hover:bg-surface-hover text-content-dimmed hover:text-content-main border border-border-default text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">

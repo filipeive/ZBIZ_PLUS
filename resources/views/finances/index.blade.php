@@ -345,7 +345,7 @@
                                 </button>
 
                                 <!-- Botão Apagar / Desativar -->
-                                <form method="POST" action="{{ route('finances.accounts.destroy', $account->id) }}" onsubmit="return confirm('{{ __('finances.confirm_delete_prefix') }} {{ addslashes($account->name) }}{{ __('finances.confirm_delete_suffix') }}');" class="inline">
+                                <form method="POST" action="{{ route('finances.accounts.destroy', $account->id) }}" data-confirm="{{ __('finances.confirm_delete_prefix') }} {{ $account->name }}{{ __('finances.confirm_delete_suffix') }}" class="inline">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="w-7 h-7 rounded-lg bg-slate-900 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-800 flex items-center justify-center transition text-xs" :title="__('finances.delete_account_title')">

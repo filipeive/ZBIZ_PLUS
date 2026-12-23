@@ -612,7 +612,7 @@
                                         <i class="fa-solid fa-download"></i>
                                         <span class="hidden sm:inline">{{ __('settings.download') }}</span>
                                     </a>
-                                    <form action="{{ route('admin.backup.delete', $b['uuid']) }}" method="POST" class="inline" onsubmit="return confirm('{{ __('settings.confirm_delete_backup') }}');">
+                                    <form action="{{ route('admin.backup.delete', $b['uuid']) }}" method="POST" class="inline" data-confirm="{{ __('settings.confirm_delete_backup') }}">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" 

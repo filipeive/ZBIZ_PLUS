@@ -47,7 +47,7 @@
                                     class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center text-xs transition" title="{{ __('expenses.categories.edit_title') }}">
                                 <i class="fa-solid fa-pen"></i>
                             </button>
-                            <form action="{{ route('expense-categories.destroy', $category) }}" method="POST" onsubmit="return confirm('{{ addslashes(__('expenses.categories.delete_confirm')) }}')" class="inline">
+                            <form action="{{ route('expense-categories.destroy', $category) }}" method="POST" data-confirm="{{ __('expenses.categories.delete_confirm') }}" class="inline">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 flex items-center justify-center text-xs transition" title="{{ __('expenses.categories.delete_title') }}">

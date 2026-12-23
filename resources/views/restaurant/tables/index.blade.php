@@ -292,7 +292,7 @@
                                 <span>{{ __('restaurant_tables.view_order') }}</span>
                             </a>
 
-                            <form method="POST" action="{{ route('restaurant.tables.clear', $table) }}" onsubmit="return confirm('{{ __('restaurant_tables.confirm_clear') }}');">
+                            <form method="POST" action="{{ route('restaurant.tables.clear', $table) }}" data-confirm="{{ __('restaurant_tables.confirm_clear') }}">
                                 @csrf
                                 <button type="submit" 
                                         class="p-2 rounded-xl bg-slate-100 hover:bg-emerald-600 text-slate-600 hover:text-white dark:bg-slate-800 dark:hover:bg-emerald-600 dark:text-slate-300 transition shadow-sm" 
@@ -312,7 +312,7 @@
                         @endif
 
                         @if(!$hasActiveOrder)
-                            <form method="POST" action="{{ route('restaurant.tables.destroy', $table) }}" onsubmit="return confirm('{{ __('restaurant_tables.confirm_delete') }}');">
+                            <form method="POST" action="{{ route('restaurant.tables.destroy', $table) }}" data-confirm="{{ __('restaurant_tables.confirm_delete') }}">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" 

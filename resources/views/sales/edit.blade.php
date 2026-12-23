@@ -753,8 +753,8 @@
             };
 
             // Remover item
-            window.removeItem = function(index) {
-                if (confirm('{{ __('sales.edit.js_confirm_remove') }}')) {
+            window.removeItem = async function(index) {
+                if (await window.zbConfirm(@js(__('sales.edit.js_confirm_remove')))) {
                     const row = document.querySelector(`[data-index="${index}"]`);
                     row.classList.add('removing');
 

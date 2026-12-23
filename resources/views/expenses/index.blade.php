@@ -364,7 +364,7 @@
                         @endif
 
                         @if($canDelete)
-                            <form method="POST" action="{{ $deleteRoute }}" onsubmit="return confirm('{{ __('expenses.index.delete_confirm') }}');">
+                            <form method="POST" action="{{ $deleteRoute }}" data-confirm="{{ __('expenses.index.delete_confirm') }}">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-rose-400 flex items-center justify-center transition cursor-pointer" :title="__('expenses.index.delete_expense')">
@@ -495,7 +495,7 @@
                                         </button>
                                     @endif
                                     @if($canDelete)
-                                        <form method="POST" action="{{ $deleteRoute }}" onsubmit="return confirm('{{ __('expenses.index.delete_confirm') }}');" class="inline">
+                                        <form method="POST" action="{{ $deleteRoute }}" data-confirm="{{ __('expenses.index.delete_confirm') }}" class="inline">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-400 hover:text-rose-400 flex items-center justify-center transition cursor-pointer" :title="__('expenses.index.delete_expense')">

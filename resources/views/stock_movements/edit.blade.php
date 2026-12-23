@@ -484,12 +484,20 @@
                 return false;
             }
 
-            if (confirm(@js(__('stock_movements.edit.js_confirm_save')))) {
+            const form = e.currentTarget;
+            if (form.dataset.zbConfirmed === '1') {
+                delete form.dataset.zbConfirmed;
                 return true;
-            } else {
-                e.preventDefault();
-                return false;
             }
+
+            e.preventDefault();
+            window.zbConfirm(@js(__('stock_movements.edit.js_confirm_save'))).then((confirmed) => {
+                if (confirmed) {
+                    form.dataset.zbConfirmed = '1';
+                    form.submit();
+                }
+            });
+            return false;
         });
     });
 </script>

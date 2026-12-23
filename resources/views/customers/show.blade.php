@@ -29,7 +29,7 @@
                 <span>{{ __('customers.show.edit') }}</span>
             </a>
 
-            <form action="{{ route('customers.destroy', $customer->id) }}" method="POST" onsubmit="return confirm('{{ addslashes(__('customers.show.delete_confirm')) }}');">
+            <form action="{{ route('customers.destroy', $customer->id) }}" method="POST" data-confirm="{{ __('customers.show.delete_confirm') }}">
                 @csrf
                 @method('DELETE')
                 <button type="submit" 

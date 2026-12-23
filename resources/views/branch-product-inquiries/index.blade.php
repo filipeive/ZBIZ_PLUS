@@ -256,7 +256,7 @@
                                                 <i class="fa-solid fa-reply text-xs"></i>
                                             </button>
 
-                                            <form action="{{ route('branch-product-inquiries.cancel', $inquiry) }}" method="POST" class="inline" onsubmit="return confirm('{{ __('branch_product_inquiries.confirm_cancel') }}');">
+                                            <form action="{{ route('branch-product-inquiries.cancel', $inquiry) }}" method="POST" class="inline" data-confirm="{{ __('branch_product_inquiries.confirm_cancel') }}">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="p-1.5 bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 rounded-lg transition" title="__('branch_product_inquiries.cancel_title')" aria-label="__('branch_product_inquiries.cancel_aria')">

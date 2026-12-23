@@ -77,7 +77,7 @@
             @if($tenant->license_status === 'expired' || $tenant->status === 'suspended')
                 <form method="POST" action="{{ route('owner.tenants.reactivate', $tenant) }}" class="inline">
                     @csrf
-                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 text-xs font-bold transition flex items-center gap-1.5 shadow-sm" onclick="return confirm('{{ __('owner.tenants_show.confirm_reactivate_year') }}')" title="{{ __('owner.tenants_show.reactivate_year_title') }}">
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 text-xs font-bold transition flex items-center gap-1.5 shadow-sm" data-confirm="{{ __('owner.tenants_show.confirm_reactivate_year') }}" title="{{ __('owner.tenants_show.reactivate_year_title') }}">
                         <i class="fa-solid fa-rotate-left"></i>
                         <span class="hidden sm:inline">{{ __('owner.tenants_show.reactivate_year_btn') }}</span>
                     </button>
@@ -85,7 +85,7 @@
             @else
                 <form method="POST" action="{{ route('owner.tenants.simulate-expiration', $tenant) }}" class="inline">
                     @csrf
-                    <button type="submit" class="px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 border border-amber-500/30 text-xs font-bold transition flex items-center gap-1.5" onclick="return confirm('{{ __('owner.tenants_show.confirm_simulate_exp') }}')" title="{{ __('owner.tenants_show.simulate_exp_title') }}">
+                    <button type="submit" class="px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 border border-amber-500/30 text-xs font-bold transition flex items-center gap-1.5" data-confirm="{{ __('owner.tenants_show.confirm_simulate_exp') }}" title="{{ __('owner.tenants_show.simulate_exp_title') }}">
                         <i class="fa-solid fa-hourglass-end"></i>
                         <span class="hidden sm:inline">{{ __('owner.tenants_show.simulate_exp_btn') }}</span>
                     </button>
@@ -93,7 +93,7 @@
 
                 <form method="POST" action="{{ route('owner.tenants.suspend', $tenant) }}" class="inline">
                     @csrf
-                    <button type="submit" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 text-xs font-bold transition flex items-center gap-1.5" onclick="return confirm('{{ __('owner.tenants_show.confirm_suspend') }}')" title="{{ __('owner.tenants_show.suspend_title') }}">
+                    <button type="submit" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 text-xs font-bold transition flex items-center gap-1.5" data-confirm="{{ __('owner.tenants_show.confirm_suspend') }}" title="{{ __('owner.tenants_show.suspend_title') }}">
                         <i class="fa-solid fa-ban"></i>
                         <span class="hidden sm:inline">{{ __('owner.tenants_show.suspend_btn') }}</span>
                     </button>
@@ -516,7 +516,7 @@
                                             </a>
 
                                             @if($license->trashed())
-                                                <form method="POST" action="{{ route('owner.tenants.licenses.restore', [$tenant, $license->id]) }}" onsubmit="return confirm('{{ __('owner.tenants_show.confirm_restore') }}')">
+                                                <form method="POST" action="{{ route('owner.tenants.licenses.restore', [$tenant, $license->id]) }}" data-confirm="{{ __('owner.tenants_show.confirm_restore') }}">
                                                     @csrf
                                                     @method('PATCH')
                                                     <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 text-teal-300 border border-teal-500/30 font-bold text-[11px] transition flex items-center gap-1" title="{{ __('owner.tenants_show.restore_title') }}">
@@ -526,7 +526,7 @@
                                                 </form>
                                             @else
                                                 @if($license->status !== 'revoked')
-                                                    <form method="POST" action="{{ route('owner.tenants.licenses.revoke', [$tenant, $license]) }}" onsubmit="return confirm('{{ __('owner.tenants_show.confirm_revoke') }}')">
+                                                    <form method="POST" action="{{ route('owner.tenants.licenses.revoke', [$tenant, $license]) }}" data-confirm="{{ __('owner.tenants_show.confirm_revoke') }}">
                                                         @csrf
                                                         @method('PATCH')
                                                         <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 font-bold text-[11px] transition flex items-center gap-1" title="{{ __('owner.tenants_show.revoke_title') }}">
@@ -535,7 +535,7 @@
                                                         </button>
                                                     </form>
                                                 @else
-                                                    <form method="POST" action="{{ route('owner.tenants.licenses.reactivate', [$tenant, $license]) }}" onsubmit="return confirm('{{ __('owner.tenants_show.confirm_reactivate_license') }}')">
+                                                    <form method="POST" action="{{ route('owner.tenants.licenses.reactivate', [$tenant, $license]) }}" data-confirm="{{ __('owner.tenants_show.confirm_reactivate_license') }}">
                                                         @csrf
                                                         @method('PATCH')
                                                         <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 font-bold text-[11px] transition flex items-center gap-1" title="{{ __('owner.tenants_show.reactivate_license_title') }}">
@@ -544,7 +544,7 @@
                                                         </button>
                                                     </form>
 
-                                                    <form method="POST" action="{{ route('owner.tenants.licenses.archive', [$tenant, $license]) }}" onsubmit="return confirm('{{ __('owner.tenants_show.confirm_archive') }}')">
+                                                    <form method="POST" action="{{ route('owner.tenants.licenses.archive', [$tenant, $license]) }}" data-confirm="{{ __('owner.tenants_show.confirm_archive') }}">
                                                         @csrf
                                                         @method('DELETE')
                                                         <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-surface-base hover:bg-rose-500/10 text-content-dimmed hover:text-rose-500 border border-border-default hover:border-rose-500/30 font-bold text-[11px] transition flex items-center gap-1" title="{{ __('owner.tenants_show.archive_title') }}">

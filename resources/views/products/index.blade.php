@@ -412,7 +412,7 @@
                                     @if(auth()->user()->isAdmin() || auth()->user()->isSuperAdmin())
                                         <form action="{{ route('products.destroy', $product->id) }}"
                                               method="POST"
-                                              onsubmit="return confirm('{{ __('products.index.delete_confirm') }}');"
+                                              data-confirm="{{ __('products.index.delete_confirm') }}"
                                               class="inline">
                                             @csrf
                                             @method('DELETE')

@@ -266,8 +266,8 @@ function markAllAsRead() {
     });
 }
 
-function clearAllNotifications() {
-    if(!confirm('{{ __('notifications.js_confirm_clear') }}')) return;
+async function clearAllNotifications() {
+    if (!(await window.zbConfirm(@js(__('notifications.js_confirm_clear'))))) return;
     fetch('{{ url("notifications/clear-all") }}', {
         method: 'POST',
         headers: {

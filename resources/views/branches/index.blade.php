@@ -106,7 +106,7 @@
                         </a>
 
                         @if(!$branch->is_main)
-                            <form action="{{ route('branches.destroy', $branch->id) }}" method="POST" onsubmit="return confirm('{{ __('branches.index.delete_confirm_grid') }}')">
+                            <form action="{{ route('branches.destroy', $branch->id) }}" method="POST" data-confirm="{{ __('branches.index.delete_confirm_grid') }}">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="p-2 bg-slate-800/60 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 rounded-xl transition" :title="__('branches.index.delete_branch')">
@@ -202,7 +202,7 @@
                                     </a>
 
                                     @if(!$branch->is_main)
-                                        <form action="{{ route('branches.destroy', $branch->id) }}" method="POST" onsubmit="return confirm('{{ __('branches.index.delete_confirm_table') }}')" class="inline">
+                                        <form action="{{ route('branches.destroy', $branch->id) }}" method="POST" data-confirm="{{ __('branches.index.delete_confirm_table') }}" class="inline">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 flex items-center justify-center transition" :title="__('branches.index.delete_branch')">

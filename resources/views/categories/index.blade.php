@@ -237,7 +237,7 @@
                             <i class="fa-solid fa-pen-to-square text-xs"></i>
                         </button>
                         
-                        <form method="POST" action="{{ route('categories.destroy', $category->id) }}" onsubmit="return confirm('{{ __('categories.index.delete_confirm') }}');" class="inline">
+                        <form method="POST" action="{{ route('categories.destroy', $category->id) }}" data-confirm="{{ __('categories.index.delete_confirm') }}" class="inline">
                             @csrf
                             @method('DELETE')
                             <button type="submit" 
@@ -313,7 +313,7 @@
                                         <i class="fa-solid fa-pen-to-square text-xs"></i>
                                     </button>
                                     
-                                    <form method="POST" action="{{ route('categories.destroy', $category->id) }}" onsubmit="return confirm('{{ __('categories.index.delete_confirm') }}');" class="inline">
+                                    <form method="POST" action="{{ route('categories.destroy', $category->id) }}" data-confirm="{{ __('categories.index.delete_confirm') }}" class="inline">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" 

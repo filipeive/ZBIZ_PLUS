@@ -883,9 +883,9 @@
             });
 
             // ===== LIMPAR CARRINHO =====
-            document.getElementById('clear-cart')?.addEventListener('click', function() {
+            document.getElementById('clear-cart')?.addEventListener('click', async function() {
                 if (cart.length > 0) {
-                    if (confirm('{{ __('sales.create.js.confirm_clear_cart') }}')) {
+                    if (await window.zbConfirm(@js(__('sales.create.js.confirm_clear_cart')))) {
                         cart = [];
                         generalDiscount = { value: 0, type: 'fixed', reason: '' };
                         const qVal = document.getElementById('quick-discount-value');
