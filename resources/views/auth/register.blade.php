@@ -11,11 +11,11 @@
     }
 @endphp
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pré-Registo Empresarial - ZBIZ+ | Moçambique</title>
+    <title>{{ __('auth.register.meta_title') }}</title>
     <link rel="canonical" href="{{ url()->current() }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <x-public.schema-org />
@@ -120,7 +120,7 @@
                   }
 
                   if (pwd && pwdConf && pwd.value !== pwdConf.value) {
-                      pwdConf.setCustomValidity('A confirmação da palavra-passe não confere com a palavra-passe digitada.');
+                      pwdConf.setCustomValidity('{{ addslashes(__('auth.register.pwd_mismatch_full')) }}');
                       pwdConf.reportValidity();
                       return false;
                   }
@@ -161,7 +161,7 @@
               if (pwd && pwdConf && pwd.value !== pwdConf.value) {
                   this.step = 2;
                   this.$nextTick(() => {
-                      pwdConf.setCustomValidity('A confirmação da palavra-passe não confere.');
+                      pwdConf.setCustomValidity('{{ addslashes(__('auth.register.pwd_mismatch')) }}');
                       pwdConf.reportValidity();
                   });
                   e.preventDefault();
@@ -183,9 +183,9 @@
                 </div>
                 <span class="text-3xl font-black font-heading text-white">ZBIZ+</span>
             </a>
-            <h1 class="text-2xl font-black font-heading text-white mt-3">Pré-Registo Empresarial</h1>
+            <h1 class="text-2xl font-black font-heading text-white mt-3">{{ __('auth.register.heading') }}</h1>
             <p class="text-xs text-slate-300 mt-1 max-w-md mx-auto">
-                Preencha os dados da sua empresa. As credenciais de acesso oficiais serão enviadas imediatamente por <strong class="text-emerald-400">SMS</strong> para o seu telemóvel e por e-mail.
+                {!! __('auth.register.subtitle_html') !!}
             </p>
         </div>
 
@@ -194,19 +194,19 @@
             <div class="flex items-center space-x-2 cursor-pointer" @click="step = 1">
                 <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition"
                      :class="step >= 1 ? 'bg-emerald-500 text-slate-950 font-black shadow-lg shadow-emerald-500/30' : 'bg-slate-800 text-slate-400'">1</div>
-                <span class="text-xs font-semibold" :class="step >= 1 ? 'text-white' : 'text-slate-400'">Setor & Empresa</span>
+                <span class="text-xs font-semibold" :class="step >= 1 ? 'text-white' : 'text-slate-400'">{{ __('auth.register.step1_label') }}</span>
             </div>
             <div class="flex-1 h-0.5 mx-3 transition" :class="step >= 2 ? 'bg-emerald-500' : 'bg-slate-800'"></div>
             <div class="flex items-center space-x-2 cursor-pointer" @click="nextStep(1)">
                 <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition"
                      :class="step >= 2 ? 'bg-emerald-500 text-slate-950 font-black shadow-lg shadow-emerald-500/30' : 'bg-slate-800 text-slate-400'">2</div>
-                <span class="text-xs font-semibold" :class="step >= 2 ? 'text-white' : 'text-slate-400'">Responsável & Acesso</span>
+                <span class="text-xs font-semibold" :class="step >= 2 ? 'text-white' : 'text-slate-400'">{{ __('auth.register.step2_label') }}</span>
             </div>
             <div class="flex-1 h-0.5 mx-3 transition" :class="step >= 3 ? 'bg-emerald-500' : 'bg-slate-800'"></div>
             <div class="flex items-center space-x-2 cursor-pointer" @click="nextStep(2)">
                 <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition"
                      :class="step >= 3 ? 'bg-emerald-500 text-slate-950 font-black shadow-lg shadow-emerald-500/30' : 'bg-slate-800 text-slate-400'">3</div>
-                <span class="text-xs font-semibold" :class="step >= 3 ? 'text-white' : 'text-slate-400'">Plano</span>
+                <span class="text-xs font-semibold" :class="step >= 3 ? 'text-white' : 'text-slate-400'">{{ __('auth.register.step3_label') }}</span>
             </div>
         </div>
 
@@ -217,7 +217,7 @@
                 <div class="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs space-y-1.5 shadow-sm">
                     <div class="font-bold flex items-center gap-1.5 text-rose-800">
                         <i class="fa-solid fa-triangle-exclamation"></i>
-                        <span>Por favor, corrija os seguintes erros antes de prosseguir:</span>
+                        <span>{{ __('auth.register.errors_heading') }}</span>
                     </div>
                     @foreach($errors->all() as $error)
                         <div class="pl-4">• {{ $error }}</div>
@@ -232,52 +232,52 @@
 
                 <!-- STEP 1: Setor & Dados da Empresa -->
                 <div x-show="step === 1" id="step-1-container" class="space-y-5">
-                    <h2 class="text-sm font-bold text-slate-700 uppercase tracking-wider">Passo 1: Selecione o Ramo de Atividade</h2>
+                    <h2 class="text-sm font-bold text-slate-700 uppercase tracking-wider">{{ __('auth.register.step1_heading') }}</h2>
 
                     <!-- Grid de 5 Setores incluindo Restaurante -->
                     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                         <div @click="sector = 'retail'" :class="sector === 'retail' ? 'border-sky-500 bg-sky-50 text-sky-700 ring-2 ring-sky-500' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'" class="border rounded-2xl p-3.5 cursor-pointer text-center transition">
                             <i class="fa-solid fa-cart-shopping text-2xl mb-2"></i>
-                            <div class="text-xs font-bold">Retalho / Loja</div>
+                            <div class="text-xs font-bold">{{ __('auth.register.sector_retail') }}</div>
                         </div>
                         <div @click="sector = 'pharmacy'; selectedPlan = 'pharmacy_plus'" :class="sector === 'pharmacy' ? 'border-sky-500 bg-sky-50 text-sky-700 ring-2 ring-sky-500' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'" class="border rounded-2xl p-3.5 cursor-pointer text-center transition">
                             <i class="fa-solid fa-prescription-bottle-medical text-2xl mb-2"></i>
-                            <div class="text-xs font-bold">Farmácia</div>
+                            <div class="text-xs font-bold">{{ __('auth.register.sector_pharmacy') }}</div>
                         </div>
                         <div @click="sector = 'restaurant'" :class="sector === 'restaurant' ? 'border-sky-500 bg-sky-50 text-sky-700 ring-2 ring-sky-500' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'" class="border rounded-2xl p-3.5 cursor-pointer text-center transition">
                             <i class="fa-solid fa-utensils text-2xl mb-2"></i>
-                            <div class="text-xs font-bold">Restaurante / Bar</div>
+                            <div class="text-xs font-bold">{{ __('auth.register.sector_restaurant') }}</div>
                         </div>
                         <div @click="sector = 'reprography'" :class="sector === 'reprography' ? 'border-sky-500 bg-sky-50 text-sky-700 ring-2 ring-sky-500' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'" class="border rounded-2xl p-3.5 cursor-pointer text-center transition">
                             <i class="fa-solid fa-print text-2xl mb-2"></i>
-                            <div class="text-xs font-bold">Gráfica / Cópia</div>
+                            <div class="text-xs font-bold">{{ __('auth.register.sector_reprography') }}</div>
                         </div>
                         <div @click="sector = 'services'" :class="sector === 'services' ? 'border-sky-500 bg-sky-50 text-sky-700 ring-2 ring-sky-500' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'" class="border rounded-2xl p-3.5 cursor-pointer text-center transition col-span-2 sm:col-span-1">
                             <i class="fa-solid fa-briefcase text-2xl mb-2"></i>
-                            <div class="text-xs font-bold">Serviços / Geral</div>
+                            <div class="text-xs font-bold">{{ __('auth.register.sector_services') }}</div>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_company_name">Nome da Empresa / Negócio *</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_company_name">{{ __('auth.register.company_name') }}</label>
                             <input type="text" name="company_name" id="reg_company_name" value="{{ old('company_name') }}" required
-                                   placeholder="Ex: Farmácia Central / Restaurante Mar Azul"
+                                   placeholder="{{ __('auth.register.company_placeholder') }}"
                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none">
                             @error('company_name')
                                 <p class="text-[11px] text-rose-500 font-medium mt-1"><i class="fa-solid fa-circle-exclamation mr-1"></i> {{ $message }}</p>
                             @enderror
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_nuit">NUIT da Empresa (Opcional)</label>
-                            <input type="text" name="nuit" id="reg_nuit" value="{{ old('nuit') }}" placeholder="Ex: 400123456"
+                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_nuit">{{ __('auth.register.nuit') }}</label>
+                            <input type="text" name="nuit" id="reg_nuit" value="{{ old('nuit') }}" placeholder="{{ __('auth.register.nuit_placeholder') }}"
                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none">
                             @error('nuit')
                                 <p class="text-[11px] text-rose-500 font-medium mt-1"><i class="fa-solid fa-circle-exclamation mr-1"></i> {{ $message }}</p>
                             @enderror
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_province">Província *</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_province">{{ __('auth.register.province') }}</label>
                             <select name="province" id="reg_province" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none">
                                 <option value="Maputo Cidade" {{ old('province') === 'Maputo Cidade' ? 'selected' : '' }}>Maputo Cidade</option>
                                 <option value="Maputo Província" {{ old('province') === 'Maputo Província' ? 'selected' : '' }}>Maputo Província (Matola)</option>
@@ -296,8 +296,8 @@
                             @enderror
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_city">Cidade / Distrito (Opcional)</label>
-                            <input type="text" name="city" id="reg_city" value="{{ old('city') }}" placeholder="Ex: Quelimane Centro"
+                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_city">{{ __('auth.register.city') }}</label>
+                            <input type="text" name="city" id="reg_city" value="{{ old('city') }}" placeholder="{{ __('auth.register.city_placeholder') }}"
                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none">
                             @error('city')
                                 <p class="text-[11px] text-rose-500 font-medium mt-1"><i class="fa-solid fa-circle-exclamation mr-1"></i> {{ $message }}</p>
@@ -306,19 +306,19 @@
                     </div>
 
                     <button type="button" @click="nextStep(1)" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
-                        <span>Avançar para Responsável & Acesso</span>
+                        <span>{{ __('auth.register.next_step2') }}</span>
                         <i class="fa-solid fa-arrow-right"></i>
                     </button>
                 </div>
 
                 <!-- STEP 2: Dados do Administrador e Celular para SMS -->
                 <div x-cloak x-show="step === 2" id="step-2-container" class="space-y-4">
-                    <h2 class="text-sm font-bold text-slate-700 uppercase tracking-wider">Passo 2: Dados do Responsável</h2>
+                    <h2 class="text-sm font-bold text-slate-700 uppercase tracking-wider">{{ __('auth.register.step2_heading') }}</h2>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_admin_name">Nome Completo do Responsável *</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_admin_name">{{ __('auth.register.admin_name') }}</label>
                         <input type="text" name="admin_name" id="reg_admin_name" value="{{ old('admin_name') }}" required
-                               placeholder="Ex: Carlos Alberto"
+                               placeholder="{{ __('auth.register.admin_placeholder') }}"
                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none">
                         @error('admin_name')
                             <p class="text-[11px] text-rose-500 font-medium mt-1"><i class="fa-solid fa-circle-exclamation mr-1"></i> {{ $message }}</p>
@@ -327,9 +327,9 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_email">E-mail Corporativo *</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_email">{{ __('auth.register.email') }}</label>
                             <input type="email" name="email" id="reg_email" value="{{ old('email') }}" required
-                                   placeholder="seu.email@empresa.co.mz"
+                                   placeholder="{{ __('auth.register.email_placeholder') }}"
                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none">
                             @error('email')
                                 <p class="text-[11px] text-rose-500 font-medium mt-1"><i class="fa-solid fa-circle-exclamation mr-1"></i> {{ $message }}</p>
@@ -337,17 +337,17 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_phone">
-                                Telemóvel (Recebe SMS) *
+                                {{ __('auth.register.phone') }}
                             </label>
                             <div class="relative">
                                 <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500 text-xs font-bold">
                                     +258
                                 </span>
                                 <input type="text" name="phone" id="reg_phone" value="{{ old('phone') }}" required
-                                       placeholder="841234567 ou 862134230"
+                                       placeholder="{{ __('auth.register.phone_placeholder') }}"
                                        class="w-full pl-14 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none">
                             </div>
-                            <p class="text-[10px] text-sky-600 mt-1"><i class="fa-solid fa-mobile-screen mr-1"></i> As credenciais de acesso serão enviadas via SMS para este número.</p>
+                            <p class="text-[10px] text-sky-600 mt-1"><i class="fa-solid fa-mobile-screen mr-1"></i> {{ __('auth.register.phone_hint') }}</p>
                             @error('phone')
                                 <p class="text-[11px] text-rose-500 font-medium mt-1"><i class="fa-solid fa-circle-exclamation mr-1"></i> {{ $message }}</p>
                             @enderror
@@ -356,9 +356,9 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_password">Criar Senha de Acesso *</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_password">{{ __('auth.register.password') }}</label>
                             <div class="relative">
-                                <input :type="showPassword ? 'text' : 'password'" name="password" id="reg_password" required minlength="6" placeholder="Mínimo 6 caracteres"
+                                <input :type="showPassword ? 'text' : 'password'" name="password" id="reg_password" required minlength="6" placeholder="{{ __('auth.register.password_placeholder') }}"
                                        @input="document.getElementById('reg_password_confirmation')?.setCustomValidity('')"
                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none">
                                 <button type="button" @click="showPassword = !showPassword" tabindex="-1" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
@@ -370,8 +370,8 @@
                             @enderror
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_password_confirmation">Confirmar Senha *</label>
-                            <input :type="showPassword ? 'text' : 'password'" name="password_confirmation" id="reg_password_confirmation" required minlength="6" placeholder="Repita a senha"
+                            <label class="block text-xs font-bold text-slate-700 mb-1" for="reg_password_confirmation">{{ __('auth.register.password_confirm') }}</label>
+                            <input :type="showPassword ? 'text' : 'password'" name="password_confirmation" id="reg_password_confirmation" required minlength="6" placeholder="{{ __('auth.register.password_confirm_placeholder') }}"
                                    @input="$el.setCustomValidity('')"
                                    class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none">
                             @error('password_confirmation')
@@ -382,10 +382,10 @@
 
                     <div class="flex gap-3 pt-2">
                         <button type="button" @click="step = 1" class="w-1/3 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm transition">
-                            <i class="fa-solid fa-arrow-left mr-1"></i> Voltar
+                            <i class="fa-solid fa-arrow-left mr-1"></i> {{ __('auth.register.back') }}
                         </button>
                         <button type="button" @click="nextStep(2)" class="w-2/3 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
-                            <span>Avançar para Escolha do Plano</span>
+                            <span>{{ __('auth.register.next_step3') }}</span>
                             <i class="fa-solid fa-arrow-right"></i>
                         </button>
                     </div>
@@ -394,8 +394,8 @@
                 <!-- STEP 3: Escolha do Plano para Pré-Registo -->
                 <div x-cloak x-show="step === 3" id="step-3-container" class="space-y-5">
                     <div class="text-center pb-2">
-                        <h2 class="text-base font-black text-slate-800">Escolha o Plano para o Pré-Registo</h2>
-                        <p class="text-xs text-slate-500 mt-1">Configuramos a sua conta com todas as funcionalidades do plano selecionado.</p>
+                        <h2 class="text-base font-black text-slate-800">{{ __('auth.register.step3_heading') }}</h2>
+                        <p class="text-xs text-slate-500 mt-1">{{ __('auth.register.step3_subtitle') }}</p>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -406,13 +406,13 @@
                             <div>
                                 <div class="flex items-center justify-between">
                                     <h3 class="font-black text-sm text-slate-900">{{ $plan->name }}</h3>
-                                    <span class="text-xs font-bold text-sky-700 whitespace-nowrap">{{ number_format($plan->monthly_price, 2, ',', '.') }} MT/mês</span>
+                                    <span class="text-xs font-bold text-sky-700 whitespace-nowrap">{{ number_format($plan->monthly_price, 2, ',', '.') }} {{ __('auth.register.per_month') }}</span>
                                 </div>
                                 <p class="text-[11px] text-slate-500 mt-1">{{ $plan->description }}</p>
                             </div>
                             <div class="mt-3 text-[10px] text-slate-500">
-                                <span>Filiais: {{ $plan->max_branches === 0 ? 'Ilimitadas' : $plan->max_branches }}</span> •
-                                <span>Utilizadores: {{ $plan->max_users === 0 ? 'Ilimitados' : $plan->max_users }}</span>
+                                <span>{{ __('auth.register.branches_label') }} {{ $plan->max_branches === 0 ? __('auth.register.unlimited_f') : $plan->max_branches }}</span> •
+                                <span>{{ __('auth.register.users_label') }} {{ $plan->max_users === 0 ? __('auth.register.unlimited_m') : $plan->max_users }}</span>
                             </div>
                         </div>
                         @endforeach
@@ -424,12 +424,12 @@
                     <!-- Notice banner -->
                     <div class="p-3.5 bg-sky-50 border border-sky-200 rounded-xl text-xs text-sky-800 flex items-start gap-2.5">
                         <i class="fa-solid fa-paper-plane mt-0.5 text-sky-600 shrink-0"></i>
-                        <span>Ao concluir, o sistema configurará a sua conta e enviará instantaneamente uma mensagem <strong>SMS</strong> para o seu telemóvel com o link de acesso e credenciais de ativação.</span>
+                        <span>{!! __('auth.register.sms_notice_html') !!}</span>
                     </div>
 
                     <div class="flex gap-3 pt-2">
                         <button type="button" @click="step = 2" :disabled="isSubmitting" class="w-1/3 py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm transition">
-                            <i class="fa-solid fa-arrow-left mr-1"></i> Voltar
+                            <i class="fa-solid fa-arrow-left mr-1"></i> {{ __('auth.register.back') }}
                         </button>
                         <button type="submit"
                                 :disabled="isSubmitting"
@@ -437,7 +437,7 @@
                             <template x-if="!isSubmitting">
                                 <span class="flex items-center gap-2">
                                     <i class="fa-solid fa-check-circle"></i>
-                                    <span>CONCLUIR E RECEBER SMS</span>
+                                    <span>{{ __('auth.register.submit') }}</span>
                                 </span>
                             </template>
                             <template x-if="isSubmitting">
@@ -446,7 +446,7 @@
                                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                     </svg>
-                                    <span>A registar e a enviar SMS...</span>
+                                    <span>{{ __('auth.register.submitting') }}</span>
                                 </span>
                             </template>
                         </button>
@@ -457,8 +457,8 @@
 
             <div class="mt-6 pt-4 border-t border-slate-100 text-center">
                 <p class="text-xs text-slate-500">
-                    Já tem uma conta empresarial?
-                    <a href="{{ route('login') }}" class="text-sky-600 font-bold hover:underline ml-1">Entrar no Sistema</a>
+                    {{ __('auth.register.already_registered') }}
+                    <a href="{{ route('login') }}" class="text-sky-600 font-bold hover:underline ml-1">{{ __('auth.register.sign_in') }}</a>
                 </p>
             </div>
         </div>
