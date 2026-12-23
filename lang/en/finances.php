@@ -131,4 +131,28 @@ return [
     'label_tx_notes' => 'Internal Notes (Optional)',
     'placeholder_tx_notes' => 'Additional audit notes...',
     'btn_register_tx' => 'Register Entry',
+
+    // Show / Transaction detail view
+    'show' => [
+        'page_title' => 'Financial Entry #:id',
+        'back_to_ledger' => 'Back to Ledger',
+        'exclude_from_metrics' => 'Exclude from Metrics',
+        'include_in_metrics' => 'Include in Metrics',
+        'revert_btn' => 'Reverse Entry',
+        'reversed_notice' => 'This financial entry has been reversed/voided.',
+        'reversed_by' => '(Corresponding reversal transaction: #:id)',
+        'dir_in' => 'Inflow / Credit',
+        'dir_out' => 'Outflow / Debit',
+        'account_label' => 'Account:',
+        'account_general' => 'General',
+        'amount_label' => 'Entry Amount',
+        'date_label' => 'Entry Date',
+        'type_label' => 'Operation Type',
+        'registered_by' => 'Registered By',
+        'notes_label' => 'Notes & Remarks',
+        'modal_revert_title' => 'Confirm Financial Reversal',
+        'modal_revert_text' => 'Are you sure you want to void and reverse this transaction? The account balance will be automatically adjusted to reflect the reversal.',
+        'cancel' => 'Cancel',
+        'confirm_revert' => 'Yes, Confirm Reversal',
+    ],
 ];

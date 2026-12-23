@@ -131,4 +131,28 @@ return [
     'label_tx_notes' => 'Observações Internas (Opcional)',
     'placeholder_tx_notes' => 'Notas adicionais de auditoria...',
     'btn_register_tx' => 'Registar Lançamento',
+
+    // Show / Transaction detail view
+    'show' => [
+        'page_title' => 'Movimento Financeiro #:id',
+        'back_to_ledger' => 'Voltar ao Livro-Razão',
+        'exclude_from_metrics' => 'Excluir das Métricas',
+        'include_in_metrics' => 'Incluir nas Métricas',
+        'revert_btn' => 'Reverter Movimento',
+        'reversed_notice' => 'Este movimento financeiro foi revertido/anulado.',
+        'reversed_by' => '(Transação de estorno correspondente: #:id)',
+        'dir_in' => 'Entrada / Crédito',
+        'dir_out' => 'Saída / Débito',
+        'account_label' => 'Conta:',
+        'account_general' => 'Geral',
+        'amount_label' => 'Valor do Movimento',
+        'date_label' => 'Data do Movimento',
+        'type_label' => 'Tipo de Operação',
+        'registered_by' => 'Registado Por',
+        'notes_label' => 'Notas & Observações',
+        'modal_revert_title' => 'Confirmar Reversão Financeira',
+        'modal_revert_text' => 'Tem certeza que deseja anular e reverter esta transação? O saldo da conta será ajustado automaticamente para refletir o estorno.',
+        'cancel' => 'Cancelar',
+        'confirm_revert' => 'Sim, Confirmar Estorno',
+    ],
 ];
