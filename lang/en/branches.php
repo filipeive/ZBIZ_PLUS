@@ -61,4 +61,36 @@ return [
         'empty_table'        => 'No branch registered.',
     ],
 
+    'form' => [
+        'back'             => 'Back',
+        'name'             => 'Branch / Store Name *',
+        'name_ph'          => 'E.g.: Matola Rio Branch, Central Warehouse, Mall Store...',
+        'code'             => 'Code / Acronym',
+        'code_ph'          => 'E.g.: MAT-01',
+        'phone'            => 'Phone / Contact',
+        'phone_ph'         => 'E.g.: +258 84 123 4567',
+        'email'            => 'Branch Email',
+        'email_ph'         => 'E.g.: matola@company.co.mz',
+        'address'          => 'Address / Location',
+        'address_ph'       => 'E.g.: Av. 25 de Setembro, No. 123',
+        'is_main_html'     => 'Set as <strong>Head Office / Main HQ</strong> of the company',
+        'is_active'        => 'Active Branch for Sales, Stock and Cash Shifts',
+        'cancel'           => 'Cancel',
+    ],
+
+    'create' => [
+        'title'      => 'New Branch',
+        'page_title' => 'Register New Branch / Store',
+        'heading'    => 'Add Unit',
+        'subtitle'   => 'Register a new store, sales counter or warehouse.',
+        'submit'     => 'Register Branch',
+    ],
+
+    'edit' => [
+        'title'      => 'Edit Branch: :name',
+        'page_title' => 'Edit Branch',
+        'subtitle'   => 'Edit the registration information for this branch.',
+        'submit'     => 'Save Changes',
+    ],
+
 ];

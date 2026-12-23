@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Editar Filial: ' . $branch->name)
-@section('page-title', 'Editar Filial')
+@section('title', __('branches.edit.title', ['name' => $branch->name]))
+@section('page-title', __('branches.edit.page_title'))
 
 @php
     $theme = tenant_theme();
@@ -18,11 +18,11 @@
             </div>
             <div>
                 <h2 class="text-lg font-black font-heading text-white">{{ $branch->name }}</h2>
-                <p class="text-xs text-slate-400">Edite as informações cadastrais desta filial.</p>
+                <p class="text-xs text-slate-400">{{ __('branches.edit.subtitle') }}</p>
             </div>
         </div>
         <a href="{{ route('branches.index') }}" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl flex items-center gap-2 transition">
-            <i class="fa-solid fa-arrow-left"></i> Voltar
+            <i class="fa-solid fa-arrow-left"></i> {{ __('branches.form.back') }}
         </a>
     </div>
 
@@ -34,32 +34,32 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Nome da Filial / Loja *</label>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('branches.form.name') }}</label>
                     <input type="text" name="name" value="{{ old('name', $branch->name) }}" required
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
                     @error('name') <p class="text-rose-400 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Código / Sigla</label>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('branches.form.code') }}</label>
                     <input type="text" name="code" value="{{ old('code', $branch->code) }}"
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none uppercase font-mono">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Telefone / Contacto</label>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('branches.form.phone') }}</label>
                     <input type="text" name="phone" value="{{ old('phone', $branch->phone) }}"
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Email da Filial</label>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('branches.form.email') }}</label>
                     <input type="email" name="email" value="{{ old('email', $branch->email) }}"
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Endereço / Localização</label>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('branches.form.address') }}</label>
                     <input type="text" name="address" value="{{ old('address', $branch->address) }}"
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
                 </div>
@@ -67,20 +67,20 @@
                 <div class="sm:col-span-2 pt-2 space-y-3">
                     <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                         <input type="checkbox" name="is_main" value="1" {{ old('is_main', $branch->is_main) ? 'checked' : '' }} class="rounded bg-slate-950 border-slate-800 text-emerald-500">
-                        <span>Definir como <strong>Matriz / Sede Principal</strong> da empresa</span>
+                        <span>{!! __('branches.form.is_main_html') !!}</span>
                     </label>
 
                     <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                         <input type="checkbox" name="is_active" value="1" {{ old('is_active', $branch->is_active) ? 'checked' : '' }} class="rounded bg-slate-950 border-slate-800 text-emerald-500">
-                        <span>Filial Ativa para Vendas, Stock e Turnos de Caixa</span>
+                        <span>{{ __('branches.form.is_active') }}</span>
                     </label>
                 </div>
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
-                <a href="{{ route('branches.index') }}" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl transition">Cancelar</a>
+                <a href="{{ route('branches.index') }}" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl transition">{{ __('branches.form.cancel') }}</a>
                 <button type="submit" class="px-5 py-2.5 rounded-2xl {{ $theme['btn'] }} text-xs hover:scale-105 active:scale-95 transition">
-                    Guardar Alterações
+                    {{ __('branches.edit.submit') }}
                 </button>
             </div>
         </form>

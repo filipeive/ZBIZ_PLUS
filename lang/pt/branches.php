@@ -61,4 +61,36 @@ return [
         'empty_table'        => 'Nenhuma filial registada.',
     ],
 
+    'form' => [
+        'back'             => 'Voltar',
+        'name'             => 'Nome da Filial / Loja *',
+        'name_ph'          => 'Ex: Filial Matola Rio, Armazém Central, Loja Shopping...',
+        'code'             => 'Código / Sigla',
+        'code_ph'          => 'Ex: MAT-01',
+        'phone'            => 'Telefone / Contacto',
+        'phone_ph'         => 'Ex: +258 84 123 4567',
+        'email'            => 'Email da Filial',
+        'email_ph'         => 'Ex: matola@empresa.co.mz',
+        'address'          => 'Endereço / Localização',
+        'address_ph'       => 'Ex: Av. 25 de Setembro, Nº 123',
+        'is_main_html'     => 'Definir como <strong>Matriz / Sede Principal</strong> da empresa',
+        'is_active'        => 'Filial Ativa para Vendas, Stock e Turnos de Caixa',
+        'cancel'           => 'Cancelar',
+    ],
+
+    'create' => [
+        'title'      => 'Nova Filial',
+        'page_title' => 'Registar Nova Filial / Loja',
+        'heading'    => 'Adicionar Unidade',
+        'subtitle'   => 'Registe uma nova loja, balcão de vendas ou armazém.',
+        'submit'     => 'Registar Filial',
+    ],
+
+    'edit' => [
+        'title'      => 'Editar Filial: :name',
+        'page_title' => 'Editar Filial',
+        'subtitle'   => 'Edite as informações cadastrais desta filial.',
+        'submit'     => 'Guardar Alterações',
+    ],
+
 ];

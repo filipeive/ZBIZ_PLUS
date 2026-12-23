@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Nova Filial')
-@section('page-title', 'Registar Nova Filial / Loja')
+@section('title', __('branches.create.title'))
+@section('page-title', __('branches.create.page_title'))
 
 @php
     $theme = tenant_theme();
@@ -17,12 +17,12 @@
                 <i class="fa-solid fa-store text-lg"></i>
             </div>
             <div>
-                <h2 class="text-lg font-black font-heading text-white">Adicionar Unidade</h2>
-                <p class="text-xs text-slate-400">Registe uma nova loja, balcão de vendas ou armazém.</p>
+                <h2 class="text-lg font-black font-heading text-white">{{ __('branches.create.heading') }}</h2>
+                <p class="text-xs text-slate-400">{{ __('branches.create.subtitle') }}</p>
             </div>
         </div>
         <a href="{{ route('branches.index') }}" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl flex items-center gap-2 transition">
-            <i class="fa-solid fa-arrow-left"></i> Voltar
+            <i class="fa-solid fa-arrow-left"></i> {{ __('branches.form.back') }}
         </a>
     </div>
 
@@ -33,54 +33,54 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Nome da Filial / Loja *</label>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('branches.form.name') }}</label>
                     <input type="text" name="name" value="{{ old('name') }}" required
-                           placeholder="Ex: Filial Matola Rio, Armazém Central, Loja Shopping..."
+                           placeholder="{{ __('branches.form.name_ph') }}"
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
                     @error('name') <p class="text-rose-400 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Código / Sigla</label>
-                    <input type="text" name="code" value="{{ old('code') }}" placeholder="Ex: MAT-01"
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('branches.form.code') }}</label>
+                    <input type="text" name="code" value="{{ old('code') }}" placeholder="{{ __('branches.form.code_ph') }}"
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none uppercase font-mono">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Telefone / Contacto</label>
-                    <input type="text" name="phone" value="{{ old('phone') }}" placeholder="Ex: +258 84 123 4567"
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('branches.form.phone') }}</label>
+                    <input type="text" name="phone" value="{{ old('phone') }}" placeholder="{{ __('branches.form.phone_ph') }}"
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Email da Filial</label>
-                    <input type="email" name="email" value="{{ old('email') }}" placeholder="Ex: matola@empresa.co.mz"
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('branches.form.email') }}</label>
+                    <input type="email" name="email" value="{{ old('email') }}" placeholder="{{ __('branches.form.email_ph') }}"
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Endereço / Localização</label>
-                    <input type="text" name="address" value="{{ old('address') }}" placeholder="Ex: Av. 25 de Setembro, Nº 123"
+                    <label class="block text-xs font-bold text-slate-300 mb-1">{{ __('branches.form.address') }}</label>
+                    <input type="text" name="address" value="{{ old('address') }}" placeholder="{{ __('branches.form.address_ph') }}"
                            class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm text-white focus:ring-2 {{ $theme['ring'] }} outline-none">
                 </div>
 
                 <div class="sm:col-span-2 pt-2 space-y-3">
                     <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                         <input type="checkbox" name="is_main" value="1" {{ old('is_main') ? 'checked' : '' }} class="rounded bg-slate-950 border-slate-800 text-emerald-500">
-                        <span>Definir como <strong>Matriz / Sede Principal</strong> da empresa</span>
+                        <span>{!! __('branches.form.is_main_html') !!}</span>
                     </label>
 
                     <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                         <input type="checkbox" name="is_active" value="1" {{ old('is_active', true) ? 'checked' : '' }} class="rounded bg-slate-950 border-slate-800 text-emerald-500">
-                        <span>Filial Ativa para Vendas, Stock e Turnos de Caixa</span>
+                        <span>{{ __('branches.form.is_active') }}</span>
                     </label>
                 </div>
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
-                <a href="{{ route('branches.index') }}" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl transition">Cancelar</a>
+                <a href="{{ route('branches.index') }}" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl transition">{{ __('branches.form.cancel') }}</a>
                 <button type="submit" class="px-5 py-2.5 rounded-2xl {{ $theme['btn'] }} text-xs hover:scale-105 active:scale-95 transition">
-                    Registar Filial
+                    {{ __('branches.create.submit') }}
                 </button>
             </div>
         </form>
