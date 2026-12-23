@@ -54,4 +54,11 @@ return [
         'menu'               => 'Menu',
     ],
 
+    'a11y' => [
+        'close'           => 'Fechar',
+        'remove_item'     => 'Remover item',
+        'toggle_password' => 'Mostrar / ocultar palavra-passe',
+        'search'          => 'Pesquisar',
+    ],
+
 ];

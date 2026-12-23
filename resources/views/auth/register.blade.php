@@ -380,7 +380,7 @@
                                 <input :type="showPassword ? 'text' : 'password'" name="password" id="reg_password" required minlength="6" placeholder="{{ __('auth.register.password_placeholder') }}"
                                        @input="document.getElementById('reg_password_confirmation')?.setCustomValidity('')"
                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none">
-                                <button type="button" @click="showPassword = !showPassword" tabindex="-1" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+                                <button aria-label="{{ __('layout.a11y.toggle_password') }}" type="button" @click="showPassword = !showPassword" tabindex="-1" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
                                     <i class="fa-solid" :class="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
                                 </button>
                             </div>

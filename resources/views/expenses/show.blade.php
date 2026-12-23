@@ -108,7 +108,7 @@
         <div @click.away="showUploadModal = false" class="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-black text-white font-heading">{{ __('expenses.show.upload_modal_title') }}</h3>
-                <button @click="showUploadModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                <button aria-label="{{ __('layout.a11y.close') }}" @click="showUploadModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <form action="{{ route('expenses.receipt.upload', $expense->id) }}" method="POST" enctype="multipart/form-data" class="space-y-4">

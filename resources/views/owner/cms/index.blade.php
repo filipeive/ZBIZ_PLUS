@@ -384,7 +384,7 @@
                                             <input type="text" :name="`content[{{ $mKey }}][items][${idx}][label]`" x-model="it.label" placeholder="{{ __('owner.cms.ph_description') }}" class="col-span-5 px-2.5 py-1.5 bg-surface-card border border-border-default rounded-lg text-xs text-content-main">
                                             <input type="text" :name="`content[{{ $mKey }}][items][${idx}][price]`" x-model="it.price" placeholder="{{ __('owner.cms.ph_value') }}" class="col-span-3 px-2.5 py-1.5 bg-surface-card border border-border-default rounded-lg text-xs text-content-main">
                                             <input type="text" :name="`content[{{ $mKey }}][items][${idx}][meta]`" x-model="it.meta" placeholder="{{ __('owner.cms.ph_subnote') }}" class="col-span-3 px-2.5 py-1.5 bg-surface-card border border-border-default rounded-lg text-xs text-content-main">
-                                            <button type="button" @click="modes.{{ $mKey }}.items.splice(idx, 1)" class="col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                            <button aria-label="{{ __('layout.a11y.remove_item') }}" type="button" @click="modes.{{ $mKey }}.items.splice(idx, 1)" class="col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                                         </div>
                                     </template>
                                 </div>
@@ -407,7 +407,7 @@
                                     <input type="checkbox" :name="`content[items][${idx}][accent]`" value="1" x-model="item.accent" class="rounded border-border-default text-emerald-500">
                                     <span>{{ __('owner.cms.highlight_label') }}</span>
                                 </label>
-                                <button type="button" @click="items.splice(idx, 1)" class="md:col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                <button aria-label="{{ __('layout.a11y.remove_item') }}" type="button" @click="items.splice(idx, 1)" class="md:col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                             </div>
                         </template>
                     </div>
@@ -440,7 +440,7 @@
                                 <div class="flex items-center gap-2">
                                     <input type="text" :name="`content[items][${idx}][number]`" x-model="item.number" placeholder="01" class="w-16 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs font-mono text-content-main">
                                     <input type="text" :name="`content[items][${idx}][title]`" x-model="item.title" placeholder="{{ __('owner.cms.ft_ph_title') }}" class="flex-1 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main font-bold">
-                                    <button type="button" @click="items.splice(idx, 1)" class="px-2.5 py-2 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                    <button aria-label="{{ __('layout.a11y.remove_item') }}" type="button" @click="items.splice(idx, 1)" class="px-2.5 py-2 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                                 </div>
                                 <textarea :name="`content[items][${idx}][description]`" x-model="item.description" rows="2" placeholder="{{ __('owner.cms.ph_description_dots') }}" class="w-full px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main"></textarea>
                             </div>
@@ -486,7 +486,7 @@
                                     <input type="text" :name="`content[items][${idx}][key]`" x-model="seg.key" placeholder="slug (retail)" class="md:col-span-2 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs font-mono text-content-main">
                                     <input type="text" :name="`content[items][${idx}][tab_label]`" x-model="seg.tab_label" placeholder="{{ __('owner.cms.seg_ph_tab') }}" class="md:col-span-5 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main font-bold">
                                     <input type="text" :name="`content[items][${idx}][badge]`" x-model="seg.badge" placeholder="Badge" class="md:col-span-4 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main">
-                                    <button type="button" @click="items.splice(idx, 1)" class="md:col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                    <button aria-label="{{ __('layout.a11y.remove_item') }}" type="button" @click="items.splice(idx, 1)" class="md:col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                                 </div>
                                 <input type="text" :name="`content[items][${idx}][title]`" x-model="seg.title" placeholder="{{ __('owner.cms.seg_ph_title') }}" class="w-full px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main font-bold">
                                 <textarea :name="`content[items][${idx}][description]`" x-model="seg.description" rows="2" placeholder="{{ __('owner.cms.ph_description_dots') }}" class="w-full px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main"></textarea>
@@ -589,7 +589,7 @@
                                         <input type="text" :name="`content[cards][${idx}][name]`" x-model="card.name" placeholder="{{ __('owner.cms.plan_ph_name') }}" class="md:col-span-4 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main font-bold">
                                         <input type="number" step="0.01" min="0" :name="`content[cards][${idx}][monthly_price]`" x-model="card.monthly_price" placeholder="{{ __('owner.cms.plan_ph_price') }}" class="md:col-span-2 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs font-mono text-content-main">
                                         <input type="text" :name="`content[cards][${idx}][badge]`" x-model="card.badge" placeholder="{{ __('owner.cms.plan_ph_badge') }}" class="md:col-span-3 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main">
-                                        <button type="button" @click="cards.splice(idx, 1)" class="md:col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                        <button aria-label="{{ __('layout.a11y.remove_item') }}" type="button" @click="cards.splice(idx, 1)" class="md:col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                                     </div>
                                     <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 items-center">
                                         <input type="text" :name="`content[cards][${idx}][description]`" x-model="card.description" placeholder="{{ __('owner.cms.ph_short_desc') }}" class="px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main">
@@ -620,7 +620,7 @@
                                     <input type="text" :name="`content[comparison_rows][${idx}][pro]`" x-model="row.pro" placeholder="Pro" class="col-span-2 px-2 py-1.5 bg-surface-card border border-border-default rounded-lg text-xs text-center text-content-main">
                                     <input type="text" :name="`content[comparison_rows][${idx}][pharmacy_plus]`" x-model="row.pharmacy_plus" placeholder="Pharm+" class="col-span-1 px-2 py-1.5 bg-surface-card border border-border-default rounded-lg text-xs text-center text-content-main">
                                     <input type="text" :name="`content[comparison_rows][${idx}][business]`" x-model="row.business" placeholder="Bus." class="col-span-2 px-2 py-1.5 bg-surface-card border border-border-default rounded-lg text-xs text-center text-content-main">
-                                    <button type="button" @click="rows.splice(idx, 1)" class="col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                    <button aria-label="{{ __('layout.a11y.remove_item') }}" type="button" @click="rows.splice(idx, 1)" class="col-span-1 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                                 </div>
                             </template>
                         </div>
@@ -683,7 +683,7 @@
                             <div class="p-4 rounded-2xl bg-surface-base border border-border-default space-y-2.5">
                                 <div class="flex items-center gap-2">
                                     <input type="text" :name="`content[items][${idx}][question]`" x-model="item.question" placeholder="{{ __('owner.cms.faq_ph_question') }}" class="flex-1 px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main font-bold">
-                                    <button type="button" @click="items.splice(idx, 1)" class="px-2.5 py-2 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                                    <button aria-label="{{ __('layout.a11y.remove_item') }}" type="button" @click="items.splice(idx, 1)" class="px-2.5 py-2 text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                                 </div>
                                 <textarea :name="`content[items][${idx}][answer]`" x-model="item.answer" rows="2" placeholder="{{ __('owner.cms.faq_ph_answer') }}" class="w-full px-3 py-2 bg-surface-card border border-border-default rounded-xl text-xs text-content-main"></textarea>
                             </div>

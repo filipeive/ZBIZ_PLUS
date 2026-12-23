@@ -95,7 +95,7 @@
                 <h3 class="text-sm font-black text-rose-400 flex items-center gap-2">
                     <i class="fa-solid fa-triangle-exclamation"></i> {{ __('finances.show.modal_revert_title') }}
                 </h3>
-                <button @click="showRevertModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                <button aria-label="{{ __('layout.a11y.close') }}" @click="showRevertModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <p class="text-xs text-slate-300 leading-relaxed">

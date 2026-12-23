@@ -620,7 +620,7 @@
                         <p class="text-xs text-slate-400">{{ __('owner.tenants_index.create_modal_desc') }}</p>
                     </div>
                 </div>
-                <button type="button" @click="createModalOpen = false" class="text-slate-400 hover:text-white text-lg cursor-pointer">
+                <button aria-label="{{ __('layout.a11y.close') }}" type="button" @click="createModalOpen = false" class="text-slate-400 hover:text-white text-lg cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -743,7 +743,7 @@
                         <p class="text-xs text-slate-400">{{ __('owner.tenants_index.approve_modal_desc') }}</p>
                     </div>
                 </div>
-                <button type="button" @click="approveModalOpen = false" class="text-slate-400 hover:text-white text-sm cursor-pointer">
+                <button aria-label="{{ __('layout.a11y.close') }}" type="button" @click="approveModalOpen = false" class="text-slate-400 hover:text-white text-sm cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>

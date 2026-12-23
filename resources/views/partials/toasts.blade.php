@@ -41,7 +41,7 @@
                 </div>
 
                 <!-- Close Button -->
-                <button type="button" @click="removeToast(toast.id)" class="text-slate-400 hover:text-white transition p-1">
+                <button aria-label="{{ __('layout.a11y.remove_item') }}" type="button" @click="removeToast(toast.id)" class="text-slate-400 hover:text-white transition p-1">
                     <i class="fa-solid fa-xmark text-xs"></i>
                 </button>
             </div>

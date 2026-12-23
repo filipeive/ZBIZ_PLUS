@@ -184,7 +184,7 @@
         <div @click.away="showPayModal = false" class="bg-surface-card border border-border-default rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-border-default pb-3">
                 <h3 class="text-sm font-black text-content-main font-heading">{{ __('users.show.pay_modal_title', ['name' => $user->name]) }}</h3>
-                <button @click="showPayModal = false" class="text-content-dimmed hover:text-content-main"><i class="fa-solid fa-xmark"></i></button>
+                <button aria-label="{{ __('layout.a11y.close') }}" @click="showPayModal = false" class="text-content-dimmed hover:text-content-main"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <form method="POST" action="{{ route('users.salary-payments.store', $user) }}" class="space-y-4">
@@ -238,7 +238,7 @@
         <div @click.away="showUploadModal = false" class="bg-surface-card border border-border-default rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-border-default pb-3">
                 <h3 class="text-sm font-black text-content-main font-heading">{{ __('users.show.upload_modal_title') }}</h3>
-                <button @click="showUploadModal = false" class="text-content-dimmed hover:text-content-main"><i class="fa-solid fa-xmark"></i></button>
+                <button aria-label="{{ __('layout.a11y.close') }}" @click="showUploadModal = false" class="text-content-dimmed hover:text-content-main"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <form :action="`/users/{{ $user->id }}/salary-payments/${selectedPaymentId}/receipt/upload`" method="POST" enctype="multipart/form-data" class="space-y-4">

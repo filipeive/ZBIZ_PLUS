@@ -390,7 +390,7 @@
                 <h3 class="text-sm font-black text-rose-400 flex items-center gap-2">
                     <i class="fa-solid fa-triangle-exclamation"></i> {{ __('users.index.delete_title') }}
                 </h3>
-                <button type="button" @click="showDeleteModal = false" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                <button aria-label="{{ __('layout.a11y.close') }}" type="button" @click="showDeleteModal = false" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <p class="text-xs text-slate-300 leading-relaxed">

@@ -269,7 +269,7 @@
                 </td>
                 <td class="p-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 item-total">MT ${productPrice.toFixed(2)}</td>
                 <td class="p-3 text-center">
-                    <button type="button" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:dark:bg-rose-500/20 text-xs transition" onclick="removeItem(${itemIndex})">
+                    <button aria-label="{{ __('layout.a11y.remove_item') }}" type="button" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:dark:bg-rose-500/20 text-xs transition" onclick="removeItem(${itemIndex})">
                         <i class="fa-solid fa-trash"></i>
                     </button>
                 </td>

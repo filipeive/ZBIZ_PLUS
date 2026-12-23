@@ -563,7 +563,7 @@
                             <p class="text-[11px] text-slate-400">{{ __('expenses.index.modal_new_sub') }}</p>
                         </div>
                     </div>
-                    <button type="button" @click="showModal = false" class="w-8 h-8 rounded-xl bg-slate-800/80 text-slate-400 hover:text-white flex items-center justify-center transition">
+                    <button aria-label="{{ __('layout.a11y.close') }}" type="button" @click="showModal = false" class="w-8 h-8 rounded-xl bg-slate-800/80 text-slate-400 hover:text-white flex items-center justify-center transition">
                         <i class="fa-solid fa-xmark text-sm"></i>
                     </button>
                 </div>
@@ -756,7 +756,7 @@
                             <p class="text-[11px] text-slate-400">{{ __('expenses.index.edit_modal_sub') }}</p>
                         </div>
                     </div>
-                    <button type="button" @click="showEditModal = false" class="w-8 h-8 rounded-xl bg-slate-800/80 text-slate-400 hover:text-white flex items-center justify-center transition">
+                    <button aria-label="{{ __('layout.a11y.close') }}" type="button" @click="showEditModal = false" class="w-8 h-8 rounded-xl bg-slate-800/80 text-slate-400 hover:text-white flex items-center justify-center transition">
                         <i class="fa-solid fa-xmark text-sm"></i>
                     </button>
                 </div>
@@ -945,7 +945,7 @@
                             <p class="text-[11px] text-slate-400">{{ __('expenses.index.cat_modal_sub') }}</p>
                         </div>
                     </div>
-                    <button type="button" @click="showCategoryModal = false" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs transition">
+                    <button aria-label="{{ __('layout.a11y.close') }}" type="button" @click="showCategoryModal = false" class="w-7 h-7 rounded-lg bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs transition">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>

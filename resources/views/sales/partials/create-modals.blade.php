@@ -6,7 +6,7 @@
                 <i class="fa-solid fa-pen-to-square text-sky-500"></i>
                 <span>{{ __('sales.create.modals.edit_prices_title') }}</span>
             </h5>
-            <button type="button" data-close-modal="editPricesModal" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 text-sm cursor-pointer transition">
+            <button aria-label="{{ __('layout.a11y.close') }}" type="button" data-close-modal="editPricesModal" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 text-sm cursor-pointer transition">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
@@ -47,7 +47,7 @@
                 <i class="fa-solid fa-clipboard-list"></i>
                 <span>{{ __('sales.create.modals.convert_order_title') }}</span>
             </h5>
-            <button type="button" data-close-modal="orderCreationOffcanvas" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-950 hover:bg-amber-600/40 text-sm cursor-pointer transition">
+            <button aria-label="{{ __('layout.a11y.close') }}" type="button" data-close-modal="orderCreationOffcanvas" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-950 hover:bg-amber-600/40 text-sm cursor-pointer transition">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
@@ -121,7 +121,7 @@
                 <i class="fa-solid fa-hand-holding-dollar"></i>
                 <span>{{ __('sales.create.modals.debt_title') }}</span>
             </h5>
-            <button type="button" data-close-modal="debtCreationOffcanvas" class="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:bg-rose-700 text-sm cursor-pointer transition">
+            <button aria-label="{{ __('layout.a11y.close') }}" type="button" data-close-modal="debtCreationOffcanvas" class="w-8 h-8 rounded-lg flex items-center justify-center text-white hover:bg-rose-700 text-sm cursor-pointer transition">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>

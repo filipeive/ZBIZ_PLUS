@@ -504,7 +504,7 @@
                     <i class="fa-solid fa-university text-blue-400"></i>
                     <span x-text="accountModalMode === 'create' ? '{{ __('finances.modal_new_account') }}' : '{{ __('finances.modal_edit_account') }}'"></span>
                 </h3>
-                <button type="button" @click="showAccountModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                <button aria-label="{{ __('layout.a11y.close') }}" type="button" @click="showAccountModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <form :action="accountFormAction" method="POST" class="space-y-4">
@@ -580,7 +580,7 @@
                     </h3>
                     <p class="text-xs text-slate-400 mt-0.5">{{ __('finances.account_label') }} <strong class="text-white" x-text="adjustAccountData.name"></strong> ({{ __('finances.current_balance_label') }} <span class="text-emerald-400 font-mono font-bold" x-text="adjustAccountData.current_balance"></span> MT)</p>
                 </div>
-                <button type="button" @click="showAdjustModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                <button aria-label="{{ __('layout.a11y.close') }}" type="button" @click="showAdjustModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <form :action="adjustFormAction" method="POST" class="space-y-4">
@@ -629,7 +629,7 @@
                 <h3 class="text-base font-black text-white font-heading flex items-center gap-2">
                     <i class="fa-solid fa-plus-circle text-emerald-400"></i> {{ __('finances.modal_new_transaction') }}
                 </h3>
-                <button type="button" @click="showTransactionModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                <button aria-label="{{ __('layout.a11y.close') }}" type="button" @click="showTransactionModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <form action="{{ route('finances.transactions.store') }}" method="POST" class="space-y-4">

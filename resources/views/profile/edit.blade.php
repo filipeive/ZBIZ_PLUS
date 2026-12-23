@@ -365,7 +365,7 @@
                                        name="current_password" 
                                        required
                                        class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs pr-10 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 transition">
-                                <button type="button" 
+                                <button aria-label="{{ __('layout.a11y.toggle_password') }}" type="button" 
                                         @click="currentPasswordVisible = !currentPasswordVisible" 
                                         class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white">
                                     <i class="fa-solid" :class="currentPasswordVisible ? 'fa-eye-slash' : 'fa-eye'"></i>
@@ -384,7 +384,7 @@
                                        name="password" 
                                        required
                                        class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs pr-10 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 transition">
-                                <button type="button" 
+                                <button aria-label="{{ __('layout.a11y.toggle_password') }}" type="button" 
                                         @click="newPasswordVisible = !newPasswordVisible" 
                                         class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white">
                                     <i class="fa-solid" :class="newPasswordVisible ? 'fa-eye-slash' : 'fa-eye'"></i>
@@ -403,7 +403,7 @@
                                        name="password_confirmation" 
                                        required
                                        class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs pr-10 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 transition">
-                                <button type="button" 
+                                <button aria-label="{{ __('layout.a11y.toggle_password') }}" type="button" 
                                         @click="confirmPasswordVisible = !confirmPasswordVisible" 
                                         class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white">
                                     <i class="fa-solid" :class="confirmPasswordVisible ? 'fa-eye-slash' : 'fa-eye'"></i>
@@ -483,7 +483,7 @@
                 <h3 class="text-sm font-black text-white flex items-center gap-2">
                     <i class="fa-solid fa-camera {{ $theme['text_accent'] }}"></i> Alterar Foto de Perfil
                 </h3>
-                <button @click="showPhotoModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                <button aria-label="{{ __('layout.a11y.close') }}" @click="showPhotoModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <form method="POST" action="{{ route('profile.update-photo') }}" enctype="multipart/form-data" class="space-y-4">
@@ -514,7 +514,7 @@
                 <h3 class="text-sm font-black text-rose-400 flex items-center gap-2">
                     <i class="fa-solid fa-triangle-exclamation"></i> Confirmar Eliminação
                 </h3>
-                <button @click="showDeleteModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                <button aria-label="{{ __('layout.a11y.close') }}" @click="showDeleteModal = false" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <p class="text-xs text-slate-300 leading-relaxed">

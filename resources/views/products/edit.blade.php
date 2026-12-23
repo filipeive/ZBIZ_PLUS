@@ -273,7 +273,7 @@
             <div @click.away="showStockModal = false" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
                     <h3 class="text-sm font-black text-slate-900 dark:text-white font-heading">{{ __('products.edit.adjust_modal_title', ['name' => $product->name]) }}</h3>
-                    <button type="button" @click="showStockModal = false" class="text-slate-400 hover:text-slate-700 dark:hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+                    <button aria-label="{{ __('layout.a11y.close') }}" type="button" @click="showStockModal = false" class="text-slate-400 hover:text-slate-700 dark:hover:text-white"><i class="fa-solid fa-xmark"></i></button>
                 </div>
 
                 <form method="POST" action="{{ route('products.adjust-stock', $product->id) }}" class="space-y-4">

@@ -372,7 +372,7 @@
                     </div>
                     <h3 class="text-base font-black text-slate-900 dark:text-white font-heading">{{ __('restaurant_tables.modal_title') }}</h3>
                 </div>
-                <button type="button" @click="showModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white transition">
+                <button aria-label="{{ __('layout.a11y.close') }}" type="button" @click="showModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white transition">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>

@@ -292,7 +292,7 @@
 
                 <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                     <h3 class="text-base font-black text-slate-900 dark:text-white font-heading">{{ __('cash_shifts.show.modal_title') }}</h3>
-                    <button type="button" @click="showCorrection = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+                    <button aria-label="{{ __('layout.a11y.close') }}" type="button" @click="showCorrection = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
                         <i class="fa-solid fa-xmark text-lg"></i>
                     </button>
                 </div>

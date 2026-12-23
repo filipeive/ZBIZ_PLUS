@@ -201,7 +201,7 @@
                 <td class="p-3 text-right font-mono text-slate-300">${item.price.toFixed(2)} MT</td>
                 <td class="p-3 text-right font-mono font-bold text-white">${subtotal.toFixed(2)} MT</td>
                 <td class="p-3 text-center">
-                    <button type="button" onclick="removeItem(${index})" class="w-6 h-6 rounded-md bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center mx-auto">
+                    <button aria-label="{{ __('layout.a11y.remove_item') }}" type="button" onclick="removeItem(${index})" class="w-6 h-6 rounded-md bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center mx-auto">
                         <i class="fa-solid fa-trash-can text-[10px]"></i>
                     </button>
                 </td>

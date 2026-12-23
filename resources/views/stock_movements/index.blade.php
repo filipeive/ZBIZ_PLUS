@@ -382,7 +382,7 @@
                     <i class="fa-solid fa-boxes-packing text-emerald-500"></i>
                     <span>{{ __('stock_movements.modal_title') }}</span>
                 </h3>
-                <button type="button" @click="showModal = false" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+                <button aria-label="{{ __('layout.a11y.close') }}" type="button" @click="showModal = false" class="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
