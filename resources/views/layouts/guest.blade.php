@@ -119,8 +119,6 @@
         </div>
     </main>
 
-    <x-public.footer variant="auth" />
-
     @includeIf('partials.toasts')
     @stack('scripts')
 </body>
