@@ -18,6 +18,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Shared-hosting safety net: ensure i18n helper files are loaded even if
+        // vendor/composer/autoload_files.php has not been regenerated after deploy.
+        foreach (['dates.php', 'locale.php'] as $helper) {
+            $path = app_path('Helpers/' . $helper);
+            if (is_file($path)) {
+                require_once $path;
+            }
+        }
+
         $this->app->singleton(TenantContext::class, function () {
             return new TenantContext();
         });
