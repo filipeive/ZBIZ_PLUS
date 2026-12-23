@@ -28,14 +28,16 @@ echo     - Cria atalho na Área de Trabalho ligado diretamente ao servidor onlin
 echo.
 echo [3] Iniciar Servidor Local Agora
 echo [4] Sincronizar Dados com a Nuvem Agora (Manual)
+echo [5] Instalar / Iniciar via Docker Desktop (MySQL + Apache)
 echo [0] Sair
 echo.
-set /p OPTION="Digite a opção [1, 2, 3, 4 ou 0]: "
+set /p OPTION="Digite a opção [1, 2, 3, 4, 5 ou 0]: "
 
 if "%OPTION%"=="1" goto INSTALL_LOCAL_OFFLINE
 if "%OPTION%"=="2" goto INSTALL_TERMINAL_CLOUD
 if "%OPTION%"=="3" goto START_SERVER_NOW
 if "%OPTION%"=="4" goto SYNC_NOW
+if "%OPTION%"=="5" goto INSTALL_DOCKER
 if "%OPTION%"=="0" goto EXIT_SCRIPT
 
 echo Opção inválida.
@@ -216,6 +218,101 @@ goto EXIT_SCRIPT
 :SYNC_NOW
 cls
 call "%~dp0sincronizar-agora.bat"
+goto EXIT_SCRIPT
+
+:INSTALL_DOCKER
+cls
+echo ==============================================================================
+echo        INSTALAÇÃO VIA DOCKER DESKTOP (MYSQL + APACHE - WINDOWS)
+echo ==============================================================================
+echo.
+
+where docker >nul 2>nul
+if %errorlevel% neq 0 (
+    echo [ERRO] Docker Desktop não encontrado nesta máquina.
+    echo Instale em: https://www.docker.com/products/docker-desktop/
+    echo Após instalar e iniciar o Docker Desktop, execute novamente este script.
+    pause
+    goto EXIT_SCRIPT
+)
+
+docker info >nul 2>nul
+if %errorlevel% neq 0 (
+    echo [ERRO] O Docker Desktop está instalado, mas não está em execução.
+    echo Abra o Docker Desktop, aguarde ficar "Running" e tente novamente.
+    pause
+    goto EXIT_SCRIPT
+)
+
+echo [✓] Docker Desktop ativo!
+echo.
+
+set /p APP_PORT="Porta local do sistema [ENTER = 8000]: "
+if "%APP_PORT%"=="" set "APP_PORT=8000"
+
+set /p CLOUD_URL="URL da Nuvem para Sync [ENTER = https://zbizplus.online/api/sync/ingest]: "
+if "%CLOUD_URL%"=="" set "CLOUD_URL=https://zbizplus.online/api/sync/ingest"
+
+set /p SYNC_TOKEN="Token / Chave da Nuvem [ENTER = zbiz_sync_default_token]: "
+if "%SYNC_TOKEN%"=="" set "SYNC_TOKEN=zbiz_sync_default_token"
+
+set "APP_URL=http://localhost:%APP_PORT%"
+set "CLOUD_SYNC_URL=%CLOUD_URL%"
+set "CLOUD_SYNC_TOKEN=%SYNC_TOKEN%"
+
+(
+    echo APP_PORT=%APP_PORT%
+    echo APP_URL=%APP_URL%
+    echo DB_DATABASE=zbizplus_db
+    echo DB_USERNAME=zbiz_user
+    echo DB_PASSWORD=zbiz_secret_pass
+    echo DB_ROOT_PASSWORD=root_secure_password
+    echo CLOUD_SYNC_URL=%CLOUD_URL%
+    echo CLOUD_SYNC_TOKEN=%SYNC_TOKEN%
+) > "%APP_DIR%\.env.docker"
+
+echo.
+echo A construir e iniciar os contentores (Apache + PHP 8.3 + MySQL 8.0)...
+echo Nota: a primeira execução pode demorar alguns minutos.
+echo.
+docker compose --env-file "%APP_DIR%\.env.docker" up -d --build
+if %errorlevel% neq 0 (
+    echo [ERRO] Falha ao iniciar os contentores Docker.
+    pause
+    goto EXIT_SCRIPT
+)
+
+echo.
+echo [✓] Contentores em execução em %APP_URL%
+echo.
+
+set /p LIC_INPUT="Opcional: Chave ZBIZ-XXXX... para ativar licença agora [ENTER para pular]: "
+if not "%LIC_INPUT%"=="" (
+    docker compose --env-file "%APP_DIR%\.env.docker" exec -T app php artisan zbiz:offline-setup --db=mysql --cloud-url="%CLOUD_URL%" --sync-token="%SYNC_TOKEN%" --license-key="%LIC_INPUT%"
+)
+
+set "DOCKER_SYNC_BAT=%APP_DIR%\sincronizar-docker.bat"
+(
+    echo @echo off
+    echo chcp 65001 ^>nul
+    echo cd /d "%APP_DIR%"
+    echo docker compose --env-file "%APP_DIR%\.env.docker" exec app php artisan zbiz:sync-push
+    echo pause
+) > "%DOCKER_SYNC_BAT%"
+
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $d = [System.Environment]::GetFolderPath('Desktop'); $s1 = $ws.CreateShortcut($d + '\ZBIZ+ Docker Local.lnk'); $s1.TargetPath = '%APP_URL%'; $s1.Description = 'Abrir ZBIZ+ Docker Local'; $s1.Save(); $s2 = $ws.CreateShortcut($d + '\ZBIZ+ Sincronizar Nuvem (Docker).lnk'); $s2.TargetPath = '%DOCKER_SYNC_BAT%'; $s2.WorkingDirectory = '%APP_DIR%'; $s2.Description = 'Enviar dados locais (Docker) para a Nuvem'; $s2.Save()"
+
+echo.
+echo ==============================================================================
+echo [✓] ZBIZ+ DOCKER CONFIGURADO COM SUCESSO!
+echo     - Endereço local:  %APP_URL%
+echo     - Sincronização:   Local -^> Nuvem ^(%CLOUD_URL%^)
+echo     - Atalhos criados: "ZBIZ+ Docker Local" e "ZBIZ+ Sincronizar Nuvem (Docker)"
+echo ==============================================================================
+echo.
+set /p OPEN_DOCKER="Deseja abrir %APP_URL% no navegador agora? [S/N, Padrão: S]: "
+if "%OPEN_DOCKER%"=="" set "OPEN_DOCKER=S"
+if /i "%OPEN_DOCKER%"=="S" start "" "%APP_URL%"
 goto EXIT_SCRIPT
 
 :EXIT_SCRIPT

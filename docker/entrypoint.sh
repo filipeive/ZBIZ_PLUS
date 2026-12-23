@@ -53,13 +53,13 @@ if [ "${APP_ENV:-production}" = "production" ]; then
     php artisan view:cache
 fi
 
-# Iniciar daemon de sincronização híbrida em background (a cada 5 min)
-if [ -n "${CLOUD_SYNC_URL}" ]; then
+# Iniciar daemon de sincronização híbrida em background (apenas se modo automático)
+if [ -n "${CLOUD_SYNC_URL}" ] && [ "${SYNC_MODE:-auto}" = "auto" ]; then
     echo "🔄 Ativando daemon de sincronização híbrida com a nuvem central..."
     (
         while true; do
             sleep 300
-            php /var/www/html/artisan zbiz:sync-push > /dev/null 2>&1 || true
+            php /var/www/html/artisan zbiz:sync-push --auto > /dev/null 2>&1 || true
         done
     ) &
 fi

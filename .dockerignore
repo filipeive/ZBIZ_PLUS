@@ -12,6 +12,8 @@ storage/framework/views/*
 storage/logs/*
 *.log
 scratch/
+dist/
+marketing/
 .codex
 Homestead.json
 Homestead.yaml
