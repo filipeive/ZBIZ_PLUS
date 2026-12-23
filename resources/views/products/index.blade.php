@@ -240,11 +240,11 @@
                             <x-ui.badge variant="info" size="sm">{{ __('products.index.badge_service') }}</x-ui.badge>
                         @elseif($isLow)
                             <x-ui.badge variant="danger" size="sm">
-                                {{ $product->stock_quantity }} {{ $product->unit ?? __('products.index.unit_fallback') }}
+                                {{ format_qty($product->stock_quantity) }} {{ $product->unit ?? __('products.index.unit_fallback') }}
                             </x-ui.badge>
                         @else
                             <x-ui.badge variant="success" size="sm">
-                                {{ $product->stock_quantity }} {{ $product->unit ?? __('products.index.unit_fallback') }}
+                                {{ format_qty($product->stock_quantity) }} {{ $product->unit ?? __('products.index.unit_fallback') }}
                             </x-ui.badge>
                         @endif
                     </div>
@@ -382,11 +382,11 @@
                                     <x-ui.badge variant="info" size="sm">{{ __('products.index.badge_service') }}</x-ui.badge>
                                 @elseif($isLow)
                                     <x-ui.badge variant="danger" size="sm">
-                                        {{ $product->stock_quantity }} {{ $product->unit ?? __('products.index.unit_fallback') }}
+                                        {{ format_qty($product->stock_quantity) }} {{ $product->unit ?? __('products.index.unit_fallback') }}
                                     </x-ui.badge>
                                 @else
                                     <x-ui.badge variant="success" size="sm">
-                                        {{ $product->stock_quantity }} {{ $product->unit ?? __('products.index.unit_fallback') }}
+                                        {{ format_qty($product->stock_quantity) }} {{ $product->unit ?? __('products.index.unit_fallback') }}
                                     </x-ui.badge>
                                 @endif
                             </td>

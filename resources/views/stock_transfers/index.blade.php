@@ -131,7 +131,7 @@
                             </div>
                             <div class="text-right">
                                 <span class="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">{{ __('stock_transfers.total_qty') }}</span>
-                                <span class="font-mono font-bold text-slate-900 dark:text-white">{{ number_format($guide->total_qty, 3, ',', '.') }}</span>
+                                <span class="font-mono font-bold text-slate-900 dark:text-white">{{ format_qty($guide->total_qty) }}</span>
                             </div>
                         </div>
 
@@ -208,7 +208,7 @@
                                     {{ __('stock_transfers.items_count', ['count' => $guide->items_count]) }}
                                 </td>
                                 <td class="whitespace-nowrap px-5 py-4 text-right font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
-                                    {{ number_format($guide->total_qty, 3, ',', '.') }}
+                                    {{ format_qty($guide->total_qty) }}
                                 </td>
                                 <td class="whitespace-nowrap px-5 py-4 text-sm text-slate-600 dark:text-slate-400">{{ $guide->user?->name ?? '—' }}</td>
                                 <td class="whitespace-nowrap px-5 py-4">

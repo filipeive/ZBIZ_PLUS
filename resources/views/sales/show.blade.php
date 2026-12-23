@@ -375,7 +375,7 @@
                             <div class="mt-2 flex flex-wrap gap-1.5">
                                 @foreach($ret->items as $rItem)
                                     <span class="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700 border border-slate-200 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300">
-                                        {{ number_format((float) $rItem->quantity, 3, ',', '.') }}× {{ $rItem->product?->name ?? '—' }}
+                                        {{ format_qty($rItem->quantity) }}× {{ $rItem->product?->name ?? '—' }}
                                         <span class="text-[10px] {{ $rItem->restock ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">
                                             ({{ $rItem->restock ? __('sale_returns.restocked_badge') : __('sale_returns.damaged_badge') }})
                                         </span>

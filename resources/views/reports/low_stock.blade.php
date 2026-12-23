@@ -148,7 +148,7 @@
                                     </td>
                                     <td class="px-4 py-3.5 text-center">
                                         <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold {{ $isOut ? 'bg-rose-100 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400' : 'bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400' }}">
-                                            {{ $product->stock_quantity }} {{ $product->unit }}
+                                            {{ format_qty($product->stock_quantity) }} {{ $product->unit }}
                                         </span>
                                     </td>
                                     <td class="px-4 py-3.5 text-center">
@@ -280,7 +280,7 @@
                                         <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ $batch->batch_number ?? 'S/N' }}</span>
                                     </td>
                                     <td class="px-4 py-3.5 text-center">
-                                        <span class="text-xs font-bold text-slate-700 dark:text-slate-200">{{ $batch->quantity }} un</span>
+                                        <span class="text-xs font-bold text-slate-700 dark:text-slate-200">{{ format_qty($batch->quantity) }} {{ $product->unit ?? 'un' }}</span>
                                     </td>
                                     <td class="px-4 py-3.5 text-center">
                                         <span class="text-xs font-mono {{ $isExpired ? 'text-rose-600 dark:text-rose-400 font-black' : ($isToday ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-600 dark:text-slate-300') }}">

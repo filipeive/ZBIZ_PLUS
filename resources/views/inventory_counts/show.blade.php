@@ -85,7 +85,7 @@
                                     <input type="hidden" name="items[{{ $idx }}][id]" value="{{ $item->id }}">
                                 </td>
                                 <td class="px-4 py-3 text-right font-mono text-slate-700 dark:text-slate-300">
-                                    {{ number_format((float) $item->system_quantity, 3, ',', '.') }}
+                                    {{ format_qty($item->system_quantity) }}
                                 </td>
                                 <td class="px-4 py-3 text-center">
                                     @if($isDraft)
@@ -95,13 +95,13 @@
                                                class="w-28 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-center font-mono text-xs font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
                                     @else
                                         <span class="font-mono font-bold text-slate-900 dark:text-white">
-                                            {{ $item->counted_quantity !== null ? number_format((float) $item->counted_quantity, 3, ',', '.') : '—' }}
+                                            {{ $item->counted_quantity !== null ? format_qty($item->counted_quantity) : '—' }}
                                         </span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 text-right font-mono font-bold {{ $diffClass }}">
                                     @if($item->counted_quantity !== null)
-                                        {{ $diff > 0 ? '+' : '' }}{{ number_format($diff, 3, ',', '.') }}
+                                        {{ $diff > 0 ? '+' : '' }}{{ format_qty($diff) }}
                                     @else
                                         —
                                     @endif

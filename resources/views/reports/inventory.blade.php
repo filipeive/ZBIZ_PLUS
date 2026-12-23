@@ -152,7 +152,7 @@
                             </td>
                             <td class="py-3 text-center font-mono">
                                 <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold {{ $p->stock_quantity <= $p->min_stock_level ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : 'bg-slate-800 text-slate-200' }}">
-                                    {{ $p->stock_quantity }} {{ $p->unit ?? 'un' }}
+                                    {{ format_qty($p->stock_quantity) }} {{ $p->unit ?? 'un' }}
                                 </span>
                             </td>
                             <td class="py-3 text-right font-mono font-bold text-emerald-400">

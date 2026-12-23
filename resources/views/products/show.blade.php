@@ -82,7 +82,7 @@
         />
         <x-ui.stat-card
             :title="__('products.show.stat_stock')"
-            :value="$product->type === 'service' ? __('products.index.badge_service') : ($product->stock_quantity . ' ' . ($product->unit ?? 'un'))"
+            :value="$product->type === 'service' ? __('products.index.badge_service') : (format_qty($product->stock_quantity) . ' ' . ($product->unit ?? 'un'))"
             :subtitle="__('products.show.reorder_label') . ' ' . ($product->min_stock_level ?? 0) . ' un'"
             icon="fa-solid fa-boxes-stacked"
             :color="$product->type !== 'service' && $product->stock_quantity <= $product->min_stock_level ? 'rose' : 'teal'"
@@ -112,7 +112,7 @@
             <span class="text-slate-300 dark:text-slate-700">|</span>
             <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
                 <i class="fa-solid fa-boxes-stacked text-teal-500"></i>
-                {{ __('products.show.sum_stock') }} <strong class="font-mono font-bold text-slate-900 dark:text-white">{{ $product->stock_quantity }} {{ $product->unit ?? 'un' }}</strong>
+                {{ __('products.show.sum_stock') }} <strong class="font-mono font-bold text-slate-900 dark:text-white">{{ format_qty($product->stock_quantity) }} {{ $product->unit ?? 'un' }}</strong>
             </span>
         </div>
         <button type="button" @click="toggleStats()" class="text-[11px] font-bold text-sky-600 dark:text-sky-400 hover:underline">
@@ -179,7 +179,7 @@
                                         {{ $isExp ? __('products.show.expired') : $days . ' ' . __('products.show.days') }}
                                     </x-ui.badge>
                                 </td>
-                                <td class="p-3 text-right font-bold text-slate-900 dark:text-white font-mono">{{ $b->quantity }} un</td>
+                                <td class="p-3 text-right font-bold text-slate-900 dark:text-white font-mono">{{ format_qty($b->quantity) }} {{ $product->unit ?? 'un' }}</td>
                                 <td class="p-3 text-center">
                                     <x-ui.badge :variant="$b->status === 'active' ? 'success' : 'neutral'" size="sm">
                                         {{ $b->status === 'active' ? __('products.show.active') : __('products.show.depleted') }}

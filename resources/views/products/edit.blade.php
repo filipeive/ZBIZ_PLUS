@@ -127,7 +127,7 @@
                     <div class="sm:col-span-2 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
                         <div>
                             <div class="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">{{ __('products.edit.stock_current') }}</div>
-                            <div class="text-xl font-black font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">{{ $product->stock_quantity }} {{ $product->unit ?? 'un' }}</div>
+                            <div class="text-xl font-black font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">{{ format_qty($product->stock_quantity) }} {{ $product->unit ?? 'un' }}</div>
                         </div>
                         <button type="button" @click="showStockModal = true" class="px-4 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-400 font-bold text-xs hover:bg-amber-500/25 transition flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-boxes-packing"></i> {{ __('products.edit.adjust_inventory') }}
@@ -239,7 +239,7 @@
                         <option value="">{{ __('products.edit.no_link') }}</option>
                         @foreach ($physicalProducts as $p)
                             <option value="{{ $p->id }}" @selected(old('linked_product_id', $product->linked_product_id) == $p->id)>
-                                {{ $p->name }} (Stock: {{ $p->stock_quantity }} {{ $p->unit }})
+                                {{ $p->name }} (Stock: {{ format_qty($p->stock_quantity) }} {{ $p->unit }})
                             </option>
                         @endforeach
                     </select>

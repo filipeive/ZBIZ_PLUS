@@ -76,9 +76,9 @@
                                         {{ $item->product_name }}
                                         <input type="hidden" name="items[{{ $idx }}][sale_item_id]" value="{{ $item->id }}">
                                     </td>
-                                    <td class="px-4 py-3 text-right font-mono text-slate-600 dark:text-slate-400">{{ number_format($item->sold_qty, 3, ',', '.') }}</td>
-                                    <td class="px-4 py-3 text-right font-mono text-slate-600 dark:text-slate-400">{{ number_format($item->returned_qty, 3, ',', '.') }}</td>
-                                    <td class="px-4 py-3 text-right font-mono font-bold text-slate-900 dark:text-white">{{ number_format($item->available_qty, 3, ',', '.') }}</td>
+                                    <td class="px-4 py-3 text-right font-mono text-slate-600 dark:text-slate-400">{{ format_qty($item->sold_qty) }}</td>
+                                    <td class="px-4 py-3 text-right font-mono text-slate-600 dark:text-slate-400">{{ format_qty($item->returned_qty) }}</td>
+                                    <td class="px-4 py-3 text-right font-mono font-bold text-slate-900 dark:text-white">{{ format_qty($item->available_qty) }}</td>
                                     <td class="px-4 py-3 text-right font-mono text-slate-700 dark:text-slate-300">{{ number_format($item->unit_price, 2, ',', '.') }} MT</td>
                                     <td class="px-4 py-3 text-center">
                                         <input type="number"

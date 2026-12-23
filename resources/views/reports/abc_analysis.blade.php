@@ -255,7 +255,7 @@
                                 </span>
                             </td>
                             <td class="py-3 text-center font-mono font-bold text-white">
-                                {{ $p->total_quantity }} un
+                                {{ format_qty($p->total_quantity) }} un
                             </td>
                             <td class="py-3 text-right font-mono font-bold text-white">
                                 {{ number_format($p->total_revenue, 2, ',', '.') }} MT

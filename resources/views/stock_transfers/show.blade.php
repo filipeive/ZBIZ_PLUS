@@ -114,7 +114,7 @@
                                 @endif
                             </td>
                             <td class="whitespace-nowrap px-4 py-3 text-right font-mono text-sm font-bold text-slate-900 dark:text-white">
-                                {{ number_format((float) $item->quantity, 3, ',', '.') }} {{ $item->product?->unit ?? '' }}
+                                {{ format_qty($item->quantity) }} {{ $item->product?->unit ?? '' }}
                             </td>
                         </tr>
                     @endforeach
@@ -122,7 +122,7 @@
                 <tfoot class="bg-slate-50 dark:bg-slate-950/60">
                     <tr>
                         <th scope="row" class="px-4 py-3 text-xs font-bold uppercase text-slate-600 dark:text-slate-400">{{ __('stock_transfers.total_qty') }}</th>
-                        <td class="px-4 py-3 text-right font-mono text-sm font-black text-slate-900 dark:text-white">{{ number_format($totalQty, 3, ',', '.') }}</td>
+                        <td class="px-4 py-3 text-right font-mono text-sm font-black text-slate-900 dark:text-white">{{ format_qty($totalQty) }}</td>
                     </tr>
                 </tfoot>
             </table>

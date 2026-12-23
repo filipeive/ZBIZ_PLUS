@@ -312,7 +312,7 @@
                                 @endif
                             </td>
                             <td class="p-3.5 text-right font-mono font-black text-sm {{ $batch->quantity <= 0 ? 'text-slate-400' : 'text-slate-900 dark:text-white' }}">
-                                {{ $batch->quantity }} <span class="text-xs text-slate-400 font-normal">{{ $product->unit ?? 'un' }}</span>
+                                {{ format_qty($batch->quantity) }} <span class="text-xs text-slate-400 font-normal">{{ $product->unit ?? 'un' }}</span>
                             </td>
                             <td class="p-3.5 text-right font-mono text-slate-700 dark:text-slate-300">
                                 {{ number_format($batch->cost_price, 2, ',', '.') }} MT

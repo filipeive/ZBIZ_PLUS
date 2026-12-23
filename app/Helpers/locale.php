@@ -26,3 +26,29 @@ if (! function_exists('tenant_document_locale')) {
         return $fallback;
     }
 }
+
+if (! function_exists('format_qty')) {
+    /**
+     * Formata uma quantidade removendo zeros decimais à direita.
+     * Ex.: 33.000 -> "33", 33.500 -> "33,5", 1500.000 -> "1.500", 0.125 -> "0,125".
+     */
+    function format_qty($value, int $maxDecimals = 3): string
+    {
+        if ($value === null || $value === '') {
+            return '0';
+        }
+
+        $num = (float) $value;
+        if (abs($num) < 1e-9) {
+            return '0';
+        }
+
+        $formatted = number_format($num, $maxDecimals, ',', '.');
+        if (str_contains($formatted, ',')) {
+            $formatted = rtrim($formatted, '0');
+            $formatted = rtrim($formatted, ',');
+        }
+
+        return $formatted === '-0' ? '0' : $formatted;
+    }
+}
