@@ -243,6 +243,14 @@
                             </a>
                             @endif
 
+                            @if(tenant_has_feature('stock_basic') && App\Helpers\PermissionHelper::userCan('manage_stock'))
+                            <a href="{{ route('inventory-counts.index') }}"
+                               class="flex items-center space-x-3 px-3 py-2 rounded-xl transition {{ request()->routeIs('inventory-counts.*') ? 'bg-slate-800 text-white font-bold border-l-2 ' . $theme['border'] : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200' }}">
+                                <i class="fa-solid fa-clipboard-check w-4 text-center {{ request()->routeIs('inventory-counts.*') ? $theme['text_accent'] : '' }}" aria-hidden="true"></i>
+                                <span>{{ __('nav.items.inventory_counts') }}</span>
+                            </a>
+                            @endif
+
                             @if($canStockMovements)
                             @php
                                 $pendingStockReviews = rescue(fn () => \App\Models\StockReview::query()->where('status', 'pending')->count(), 0, false);

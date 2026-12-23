@@ -525,6 +525,19 @@ Route::middleware(['auth', 'tenant.required', 'permissions', 'temp.password', 's
             Route::post('/{guideNumber}/cancel', [StockTransferController::class, 'cancel'])->name('cancel');
         });
 
+    // Inventário físico (contagem, divergências e aprovação de ajustes)
+    Route::prefix('inventory-counts')->name('inventory-counts.')
+        ->middleware(['feature:stock_basic', 'permissions:manage_stock'])
+        ->group(function () {
+            Route::get('/', [\App\Http\Controllers\InventoryCountController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\InventoryCountController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\InventoryCountController::class, 'store'])->name('store');
+            Route::get('/{inventoryCount}', [\App\Http\Controllers\InventoryCountController::class, 'show'])->name('show');
+            Route::put('/{inventoryCount}', [\App\Http\Controllers\InventoryCountController::class, 'update'])->name('update');
+            Route::post('/{inventoryCount}/apply', [\App\Http\Controllers\InventoryCountController::class, 'apply'])->name('apply');
+            Route::post('/{inventoryCount}/cancel', [\App\Http\Controllers\InventoryCountController::class, 'cancel'])->name('cancel');
+        });
+
     // ===== RELATÓRIOS =====
     Route::prefix('reports')->name('reports.')->group(function () {
         // Relatórios Operacionais / Leitura de Stock (acessíveis a quem pode visualizar produtos/dashboard)

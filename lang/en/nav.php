@@ -41,6 +41,7 @@ return [
         'categories'         => 'Categories',
         'stock_movements'    => 'Stock Movements',
         'stock_transfers'    => 'Branch Transfers',
+        'inventory_counts'   => 'Physical Inventory',
         'stock_reviews'      => 'Stock Reviews',
         'suppliers'          => 'Suppliers',
         'ledger_accounts'    => 'Ledger & Accounts',

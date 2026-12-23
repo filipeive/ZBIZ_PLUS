@@ -54,6 +54,7 @@ class TranslationCoverageTest extends TestCase
             ['cash_shifts.php'],
             ['stock_movements.php'],
             ['stock_transfers.php'],
+            ['inventory_counts.php'],
             ['stock_reviews.php'],
             ['notifications.php'],
             ['branch_product_inquiries.php'],

@@ -41,6 +41,7 @@ return [
         'categories'         => 'Categorias',
         'stock_movements'    => 'Movimentos de Stock',
         'stock_transfers'    => 'Transferências entre Filiais',
+        'inventory_counts'   => 'Inventário Físico',
         'stock_reviews'      => 'Revisões de Stock',
         'suppliers'          => 'Fornecedores',
         'ledger_accounts'    => 'Livro-Razão & Contas',
