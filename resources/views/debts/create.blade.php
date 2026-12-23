@@ -315,11 +315,11 @@
             const select = document.getElementById('product-select');
             const option = select.options[select.selectedIndex];
             if (!option.value) {
-                alert('{{ __('debts.create.js_select_product') }}');
+                Swal.fire({ icon: 'warning', text: @js(__('debts.create.js_select_product')) });
                 return;
             }
             if (option.disabled) {
-                alert('{{ __('debts.create.js_no_stock') }}');
+                Swal.fire({ icon: 'warning', text: @js(__('debts.create.js_no_stock')) });
                 return;
             }
 
@@ -339,7 +339,7 @@
                 if (existing.quantity < product.stock) {
                     existing.quantity++;
                 } else {
-                    alert('{{ __('debts.create.js_max_stock') }}' + product.name);
+                    Swal.fire({ icon: 'warning', text: @js(__('debts.create.js_max_stock')) + product.name });
                     return;
                 }
             } else {
@@ -399,7 +399,7 @@
             @if ($type === 'product')
                 if (productsCart.length === 0) {
                     e.preventDefault();
-                    alert('{{ __('debts.create.js_add_one_product') }}');
+                    Swal.fire({ icon: 'warning', text: @js(__('debts.create.js_add_one_product')) });
                     return false;
                 }
             @endif

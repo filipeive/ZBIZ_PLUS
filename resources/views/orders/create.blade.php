@@ -333,7 +333,7 @@
             const validItems = cartItems.filter(item => item !== null);
             if (validItems.length === 0) {
                 e.preventDefault();
-                alert('{{ __('orders.create.js_add_item') }}');
+                Swal.fire({ icon: 'warning', text: @js(__('orders.create.js_add_item')) });
                 return false;
             }
             document.getElementById('items-json').value = JSON.stringify(validItems);
