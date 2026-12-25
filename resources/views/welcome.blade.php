@@ -18,7 +18,7 @@
   $firstSegmentKey = $segments['items'][0]['key'] ?? 'retail';
 @endphp
 <!DOCTYPE html>
-<html lang="pt" class="scroll-smooth">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -29,7 +29,7 @@
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="{{ url()->current() }}">
 <meta property="og:type" content="website">
-<meta property="og:locale" content="pt_MZ">
+<meta property="og:locale" content="{{ app()->getLocale() === 'en' ? 'en_US' : 'pt_MZ' }}">
 <meta property="og:site_name" content="ZBizPlus · FDS Multiservices">
 <meta property="og:title" content="{{ $seo['title'] ?? 'ZBIZ+ | Sistema de gestão' }}">
 <meta property="og:description" content="{{ $seo['meta_description'] ?? '' }}">
@@ -69,6 +69,10 @@ x-data="{
     const val = (Math.round(Number(base) * f * 100) / 100).toFixed(2);
     const [intPart, decPart] = val.split('.');
     return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + decPart;
+  },
+  perDay(base) {
+    const f = this.cycle === 'annual' ? 0.8 : (this.cycle === 'semiannual' ? 0.9 : 1);
+    return String(Math.ceil(Number(base) * f / 30)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
 }">
 
@@ -135,6 +139,7 @@ x-data="{
     </nav>
 
     <div class="flex items-center gap-2 text-sm whitespace-nowrap shrink-0">
+      <x-public.locale-switcher variant="light" />
       @auth
         <a href="{{ route('dashboard.index') }}"
            class="inline-flex items-center justify-center bg-brand hover:bg-brand-dark text-white font-semibold px-4 py-2 rounded-lg shadow-sm transition-colors">
@@ -167,7 +172,7 @@ x-data="{
     <a href="#segmentos" @click="mobileMenu = false" class="block px-3 py-2 rounded-lg font-medium text-ink hover:bg-surface">{{ $header['nav_segments'] ?? 'Segmentos' }}</a>
     <a href="#aplicacao" @click="mobileMenu = false" class="flex items-center justify-between px-3 py-2 rounded-lg font-medium text-brand bg-brand-soft/60">
       <span>{{ $header['nav_app'] ?? 'Aplicação' }} ({{ $header['nav_app_badge'] ?? 'Android & iOS' }})</span>
-      <span class="text-xs font-semibold">Instalar →</span>
+      <span class="text-xs font-semibold">{{ app()->getLocale() === 'en' ? 'Install →' : 'Instalar →' }}</span>
     </a>
     <a href="#planos" @click="mobileMenu = false" class="block px-3 py-2 rounded-lg font-medium text-ink hover:bg-surface">{{ $header['nav_plans'] ?? 'Planos e Preços' }}</a>
     <a href="#experimente-gratis" @click="mobileMenu = false" class="block px-3 py-2 rounded-lg font-medium text-ink hover:bg-surface">{{ $header['nav_trial'] ?? 'Experimente Grátis' }}</a>
@@ -528,6 +533,9 @@ x-data="{
             <span class="text-2xl xl:text-[1.75rem] font-bold tracking-tight whitespace-nowrap {{ $isFeatured ? 'text-brand' : 'text-ink' }}" x-text="price({{ json_encode($priceVal) }})">{{ number_format($priceVal, 2, ',', '.') }}</span>
             <span class="text-sm text-muted whitespace-nowrap">MT/mês</span>
           </p>
+          @if($priceVal > 0)
+            <p class="mt-1 text-xs text-muted">≈ <span x-text="perDay({{ json_encode($priceVal) }})">{{ number_format(ceil($priceVal / 30), 0, ',', '.') }}</span> MT por dia</p>
+          @endif
           <ul class="mt-5 mb-6 space-y-2.5 text-sm text-muted flex-1">
             @foreach($card['features'] ?? [] as $feat)
               <li class="flex gap-2"><span class="text-brand font-bold">✓</span> {{ $feat }}</li>

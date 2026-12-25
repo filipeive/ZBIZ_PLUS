@@ -63,6 +63,8 @@
 
                     <!-- Mobile sidebar toggle -->
                     <button @click="sidebarOpen = !sidebarOpen"
+                            :aria-expanded="sidebarOpen.toString()"
+                            aria-controls="main-sidebar"
                             class="w-9 h-9 flex-shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-white flex items-center justify-center lg:hidden transition"
                             aria-label="Menu">
                         <i class="fa-solid fa-bars text-sm"></i>
@@ -328,15 +330,26 @@
                             </a>
                         @endif
 
-                        <!-- POS Button -->
-                        @if(!$isOwnerConsole && tenant_has_feature('pos') && (auth()->user()->isCashier() || auth()->user()->isManager() || auth()->user()->isAdmin() || auth()->user()->hasPermission('create_sales')))
-                        <a href="{{ route('pos.index') }}"
-                           class="flex items-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-xl bg-tenant hover:bg-tenant-hover text-tenant-contrast text-xs font-bold transition shadow-sm shadow-tenant/20 flex-shrink-0"
-                           title="{{ __('nav.items.pos') }}">
-                            <i class="fa-solid fa-cash-register text-xs"></i>
-                            <span class="inline">POS</span>
-                        </a>
-                        @endif
+                        <!-- Language Toggle PT/EN -->
+                        <form method="POST" action="{{ route('locale.update') }}" class="hidden sm:flex items-center gap-0.5 h-9 px-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60">
+                            @csrf
+                            @foreach(config('app.supported_locales', []) as $code => $label)
+                                <button type="submit" name="locale" value="{{ $code }}"
+                                        class="px-2 py-1 rounded-lg text-[10px] font-bold transition {{ app()->getLocale() === $code ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-sm' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200' }}"
+                                        title="{{ $label }}">
+                                    {{ strtoupper($code) }}
+                                </button>
+                            @endforeach
+                        </form>
+
+                        <!-- Theme Toggle -->
+                        <button @click="toggleTheme()" type="button"
+                                class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center transition border border-slate-200 dark:border-slate-700/60"
+                                :title="isDarkMode ? '{{ __('topbar.theme.to_light') }}' : '{{ __('topbar.theme.to_dark') }}'"
+                                :aria-label="isDarkMode ? '{{ __('topbar.theme.to_light') }}' : '{{ __('topbar.theme.to_dark') }}'">
+                            <i x-show="isDarkMode" class="fa-solid fa-sun text-sm"></i>
+                            <i x-show="!isDarkMode" class="fa-solid fa-moon text-sm"></i>
+                        </button>
 
                         <!-- ═══ User Avatar Dropdown ═══ -->
                         <div class="relative" x-data="{ userMenuOpen: false }">
